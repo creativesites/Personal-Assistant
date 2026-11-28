@@ -37,4 +37,18 @@
     <string name="mission_open">Open chat</string>
     <string name="mission_done">Done</string>
     <string name="mission_skip">Not now</string>
+    <string name="today_live">Listening</string>
+    <string name="today_orrery_desc">Your day. It’s %1$s now.</string>
+    <plurals name="today_orrery_ahead">
+        <item quantity="one">%d thing in the next 24 hours.</item>
+        <item quantity="other">%d things in the next 24 hours.</item>
+    </plurals>
+    <string name="today_stat_waiting">Waiting</string>
+    <string name="today_stat_commitments">Promises</string>
+    <string name="today_stat_events">Coming up</string>
+    <string name="today_ahead">Ahead of you</string>
+    <string name="today_kind_promise">You promised</string>
+    <string name="today_kind_request">Asked of you</string>
+    <string name="today_kind_event">Event</string>
+    <string name="today_overdue">Overdue</string>
 </resources>

@@ -47,15 +47,20 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
     // Re-check relationships and resolve missions the owner has already acted on.
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { viewModel.refreshMissions(); onPauseOrDispose { } }
     TodayContent(
         state, onOpenPrivacy, onOpenSources, onOpenMemory = onOpenMemory, onOpenConversation = onOpenConversation,
-        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip,
+        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip, photos = photos,
     )
 }
 
-/** P01 in its first-day state: honest about having nothing yet, and about why. */
+/**
+ * P01 Today, in the Universe: the day as an orrery (your sun inside a tilted 24-hour ring, "now" a
+ * comet at the front, what's coming as moons), three stat planets, missions in depth, the people
+ * waiting on you on a curved carousel, and everything you owe on one glowing rail.
+ */
 @Composable
 fun TodayContent(
     state: TodayState,
@@ -66,19 +71,38 @@ fun TodayContent(
     onOpenConversation: (ConversationId) -> Unit = {},
     onMissionDone: (app.zuri.android.domain.people.Mission) -> Unit = {},
     onMissionSkip: (app.zuri.android.domain.people.Mission) -> Unit = {},
+    photos: Map<String, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
 ) {
+    val u = Zuri.universe
     val greeting = stringResource(
         when (state.dayPart) { DayPart.Morning -> R.string.today_morning; DayPart.Afternoon -> R.string.today_afternoon; DayPart.Evening -> R.string.today_evening },
     )
+    val now = if (state.nowMillis > 0) state.nowMillis else androidx.compose.runtime.remember { System.currentTimeMillis() }
+    val ahead = androidx.compose.runtime.remember(state.promises, state.upcoming) {
+        (state.promises + state.upcoming).sortedWith(compareBy(nullsLast()) { it.dueAtMillis })
+    }
+    val moons = ahead.filter { it.dueAtMillis != null && it.dueAtMillis!! in now..(now + 24L * 60 * 60 * 1000) }.map {
+        OrreryMoon(it.dueAtMillis!!, it.personName.ifBlank { it.text }, if (it.kind == app.zuri.android.domain.memory.MemoryKind.EVENT) u.sun else u.star)
+    }
+    val nowText = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).let { "%02d:%02d".format(it.hour, it.minute) }
+    val orreryDescription = stringResource(R.string.today_orrery_desc, nowText) + " " +
+        pluralStringResource(R.plurals.today_orrery_ahead, moons.size, moons.size)
+
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            app.zuri.android.core.ui.universe.Eyebrow(state.dateLabel)
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                app.zuri.android.core.ui.universe.Eyebrow(state.dateLabel, Modifier.weight(1f))
+                if (state.capture == CaptureHealth.LISTENING) app.zuri.android.core.ui.universe.LivePill(stringResource(R.string.today_live))
+            }
             app.zuri.android.core.ui.universe.ScreenTitle(greeting)
         }
+        DayOrrery(state.dayPart, now, moons, orreryDescription)
+        StatPlanets(state.waiting.size, state.promises.size, state.upcoming.size)
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
         if (state.missions.isNotEmpty() || state.tally.total > 0) {
             MissionsDeck(state.missions, state.tally, onOpen = { onOpenConversation(it.conversationId) }, onDone = onMissionDone, onSkip = onMissionSkip)
         }
-        if (state.promises.isEmpty() && state.upcoming.isEmpty() && state.waiting.isEmpty() && state.missions.isEmpty()) {
+        if (ahead.isEmpty() && state.waiting.isEmpty() && state.missions.isEmpty()) {
             EmptyState(
                 icon = Icons.Rounded.WbSunny,
                 title = stringResource(R.string.today_empty_title),
@@ -87,15 +111,11 @@ fun TodayContent(
         }
         if (state.waiting.isNotEmpty()) {
             SectionHeader(stringResource(R.string.today_waiting))
-            ZuriListGroup(rows = state.waiting.map { chat -> { WaitingRow(chat) { onOpenConversation(chat.id) } } })
+            WaitingCarousel(state.waiting, photos) { onOpenConversation(it.id) }
         }
-        if (state.promises.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.today_promises), action = stringResource(R.string.today_all), onAction = onOpenMemory)
-            ZuriListGroup(rows = state.promises.map { item -> { MemoryRow(item, Icons.Rounded.TaskAlt, onOpenMemory) } })
-        }
-        if (state.upcoming.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.today_upcoming), action = stringResource(R.string.today_all), onAction = onOpenMemory)
-            ZuriListGroup(rows = state.upcoming.map { item -> { MemoryRow(item, Icons.Rounded.Event, onOpenMemory) } })
+        if (ahead.isNotEmpty()) {
+            SectionHeader(stringResource(R.string.today_ahead), action = stringResource(R.string.today_all), onAction = onOpenMemory)
+            CommitmentRail(ahead, now) { onOpenMemory() }
         }
         SectionHeader(stringResource(R.string.today_what_now))
         ZuriListGroup(rows = listOf(
@@ -122,38 +142,6 @@ fun TodayContent(
                 )
             },
         ))
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp))
     }
-}
-
-@Composable
-private fun MemoryRow(item: MemoryItem, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    val due = item.dueAtMillis?.let {
-        java.time.format.DateTimeFormatter.ofPattern(if (item.dueHasTime) "EEE d MMM, HH:mm" else "EEE d MMM", java.util.Locale.getDefault())
-            .format(java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()))
-    } ?: item.dueText
-    ZuriListRow(
-        title = item.text,
-        supporting = listOfNotNull(item.personName, due).joinToString(" · "),
-        leading = { IconChip(icon) },
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun WaitingRow(chat: WaitingChat, onClick: () -> Unit) {
-    val since = java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.getDefault())
-        .format(java.time.Instant.ofEpochMilli(chat.waitingSinceMillis).atZone(java.time.ZoneId.systemDefault()))
-    val detail = buildList {
-        if (chat.questions > 0) add(pluralStringResource(R.plurals.today_waiting_questions, chat.questions, chat.questions))
-        if (chat.mood == Mood.TENSE) add(stringResource(R.string.today_waiting_tense))
-        if (chat.mood == Mood.LOW) add(stringResource(R.string.today_waiting_low))
-        add(stringResource(R.string.today_waiting_since, since))
-    }
-    ZuriListRow(
-        title = chat.title,
-        supporting = (chat.lastText?.take(80) ?: stringResource(R.string.today_waiting_media)) + "\n" + detail.joinToString(" · "),
-        leading = { IconChip(Icons.Rounded.MarkChatUnread, tone = if (chat.mood == Mood.TENSE) Tone.Warn else Tone.Neutral) },
-        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Zuri.colors.muted) },
-        onClick = onClick,
-    )
 }
