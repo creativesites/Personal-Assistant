@@ -34,6 +34,9 @@ const batchBody = z.object({
   items: z.array(item).min(1).max(200),
 })
 
+// WhatsApp's own notices (backup, "N new messages" summaries), not chats.
+const SYSTEM_TITLES = new Set(['WhatsApp', 'WhatsApp Business', 'Backup in progress', "Couldn't complete backup"])
+
 export async function deviceMessageRoutes(fastify: FastifyInstance) {
   // '::' is Fastify's escape for a literal ':' in the path.
   fastify.post('/api/device/messages::batch', { preHandler: authenticate }, async (request, reply) => {
@@ -45,6 +48,18 @@ export async function deviceMessageRoutes(fastify: FastifyInstance) {
 
     const results = []
     for (const it of parsed.data.items) {
+      // Zuri links exactly one WhatsApp account per owner (the com.whatsapp
+      // app's). Captures from any other app — WhatsApp Business on the same
+      // phone is a different number — would put messages into the main
+      // account's chats that never happened there. Older builds still send them.
+      if (it.source !== 'whatsapp') {
+        results.push({ clientId: it.clientId, status: 'skipped', reason: 'other_account' })
+        continue
+      }
+      if (!it.isGroup && it.chatKeyKind === 'title' && SYSTEM_TITLES.has(it.chatKey.trim())) {
+        results.push({ clientId: it.clientId, status: 'skipped', reason: 'system_notice' })
+        continue
+      }
       if (!it.text?.trim() && !it.placeholderKind) {
         results.push({ clientId: it.clientId, status: 'skipped', reason: 'empty' })
         continue
