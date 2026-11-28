@@ -197,21 +197,6 @@ class ConversationViewModel @Inject constructor(
         }
     }
 
-    init {
-        cloudSync.syncNow()
-        // The server drafts every new incoming message on its own: show that draft at once, if there is one.
-        viewModelScope.launch { showLatestDraft() }
-        // G7: a push says the server finished a draft; show it if the owner isn't already working on one.
-        viewModelScope.launch { cloudSync.tickles.collect { if ("draft" in it) showLatestDraft() } }
-    }
-
-    private suspend fun showLatestDraft() {
-        val ready = cloudReplies.latest(id.value) ?: return
-        val now = draftState.value
-        if (now == DraftsState.Idle || now == DraftsState.NothingToAnswer || (now is DraftsState.Cloud && now.draftId != ready.draftId && now.question == null)) {
-            draftState.value = DraftsState.Cloud(ready.draftId, ready.model, ready.options, ready.question)
-        }
-    }
 
     val allWorkspaces: StateFlow<List<Workspace>> = workspaces.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -343,6 +328,24 @@ class ConversationViewModel @Inject constructor(
     fun deleteMessage(message: MessageId) = viewModelScope.launch { inbox.deleteMessage(message) }
     fun deleteConversation() = viewModelScope.launch { inbox.deleteConversation(id) }
     fun exclude() = viewModelScope.launch { inbox.excludeConversation(id) }
+
+    // Last in the class: init runs in declaration order, and launch on Main.immediate runs at once,
+    // so every property it touches (id, draftState) must already exist.
+    init {
+        cloudSync.syncNow()
+        // The server drafts every new incoming message on its own: show that draft at once, if there is one.
+        viewModelScope.launch { showLatestDraft() }
+        // G7: a push says the server finished a draft; show it if the owner isn't already working on one.
+        viewModelScope.launch { cloudSync.tickles.collect { if ("draft" in it) showLatestDraft() } }
+    }
+
+    private suspend fun showLatestDraft() {
+        val ready = cloudReplies.latest(id.value) ?: return
+        val now = draftState.value
+        if (now == DraftsState.Idle || now == DraftsState.NothingToAnswer || (now is DraftsState.Cloud && now.draftId != ready.draftId && now.question == null)) {
+            draftState.value = DraftsState.Cloud(ready.draftId, ready.model, ready.options, ready.question)
+        }
+    }
 }
 
 data class OlderState(val loading: Boolean = false, val exhausted: Boolean = false)
