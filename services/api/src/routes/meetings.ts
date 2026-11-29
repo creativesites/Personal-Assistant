@@ -136,7 +136,7 @@ export async function meetingRoutes(fastify: FastifyInstance) {
            source_quote, source_sent_at, meeting_id)
          VALUES ($1, 'meetingmind', $2, $3, $4, $5, $6, $7, $8, 'suggested', $9, $10, $11) RETURNING id`,
         [ownerId, it.kind, it.text, it.contactId, it.dueAt ?? null, it.dueText ?? null,
-         !!it.dueAt && !/T00:00:00(\.000)?(Z|[+-]00:00)$/.test(it.dueAt), it.status ?? 'open', it.quote ?? null, m.startedAt, meetingId])
+         !!it.dueAt && !/T00:00(:00(\.0+)?)?(Z|[+-]\d\d:?\d\d)$/.test(it.dueAt), it.status ?? 'open', it.quote ?? null, m.startedAt, meetingId])
       createdIds.push(r.id)
     }
     for (const a of m.actionItems) {
