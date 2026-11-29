@@ -2,4 +2,6 @@
 <paths>
     <!-- Only the decrypted viewing copies of cloud media; never the encrypted store or the database. -->
     <cache-path name="media" path="media-view/" />
+    <!-- Business documents downloaded to view or share (M11); removed on disconnect. -->
+    <cache-path name="docs" path="docs/" />
 </paths>

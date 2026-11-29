@@ -70,7 +70,11 @@ object SyncModule {
     @Provides fun cloudReplies(impl: app.zuri.android.engine.sync.CloudAiImpl): app.zuri.android.domain.cloud.CloudReplies = impl
     @Provides @Singleton
     fun businessStudio(api: CloudApi, store: CloudAccountStore, db: ZuriDatabase): app.zuri.android.domain.business.BusinessStudio =
-        app.zuri.android.engine.sync.BusinessStudioImpl(api, store, db.cloudCacheDao())
+        app.zuri.android.engine.sync.BusinessStudioImpl(api, store, db.cloudCacheDao(), chatFor = { cid -> db.cloudSyncDao().conversationsOfContact(cid).firstOrNull { !it.isGroup }?.id })
+
+    @Provides @Singleton
+    fun documents(@ApplicationContext context: Context, api: CloudApi, store: CloudAccountStore, db: ZuriDatabase, @Named("apiBaseUrl") base: String): app.zuri.android.domain.documents.Documents =
+        app.zuri.android.engine.sync.DocumentsImpl(api, store, java.io.File(context.cacheDir, "docs"), db.cloudCacheDao(), base)
 
     @Provides @Singleton
     fun cloudAdvisor(api: CloudApi, prefs: SyncPrefs, store: CloudAccountStore): app.zuri.android.domain.cloud.CloudAdvisor =

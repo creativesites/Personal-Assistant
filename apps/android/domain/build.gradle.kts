@@ -11,4 +11,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit4)
     testImplementation(libs.truth)
+    // Parsing the server-generated golden totals (DocumentMathTest).
+    testImplementation(libs.kotlinx.serialization.json)
 }

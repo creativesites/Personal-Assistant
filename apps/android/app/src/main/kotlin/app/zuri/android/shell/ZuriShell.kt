@@ -87,6 +87,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class WorkspaceDest(val id: String)
 @Serializable data class StudioHubDest(val start: String? = null)
 @Serializable data class ContactDest(val id: String)
+@Serializable data object DocsHubDest
+@Serializable data class DocDest(val id: String)
+@Serializable data class DocEditDest(val id: String? = null, val type: String? = null)
+@Serializable data class DocPdfDest(val id: String)
 @Serializable data class DealDest(val id: String)
 @Serializable data class ProductDest(val id: String)
 @Serializable data class SupplierDest(val id: String)
@@ -156,7 +160,7 @@ fun ZuriShell(
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
-                    onStudio = { nav.navigate(StudioHubDest()) })
+                    onStudio = { nav.navigate(StudioHubDest()) }, onDocuments = { nav.navigate(DocsHubDest) })
             }
         }
         composable<SettingsDest> {
@@ -199,7 +203,25 @@ fun ZuriShell(
         composable<ProductDest> { Detail { app.zuri.android.feature.studio.ProductDetailRoute(onBack = { nav.popBackStack() }) } }
         composable<SupplierDest> { Detail { app.zuri.android.feature.studio.SupplierDetailRoute(onBack = { nav.popBackStack() }) } }
         composable<ProjectDest> { Detail { app.zuri.android.feature.studio.ProjectRoute(onBack = { nav.popBackStack() }) } }
-        composable<DocumentsDest> { RootFrame(nav, state, { switcherOpen = true }) { DocumentsRoute(onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }) } }
+        composable<DocumentsDest> {
+            RootFrame(nav, state, { switcherOpen = true }) {
+                app.zuri.android.feature.documents.DocumentsHomeRoute(onOpen = { nav.navigate(DocDest(it)) }, onNew = { nav.navigate(DocEditDest(type = it.wire)) })
+            }
+        }
+        composable<DocsHubDest> { Detail { app.zuri.android.feature.documents.DocumentsHomeRoute(onOpen = { nav.navigate(DocDest(it)) }, onNew = { nav.navigate(DocEditDest(type = it.wire)) }, onBack = { nav.popBackStack() }) } }
+        composable<DocDest> {
+            Detail {
+                app.zuri.android.feature.documents.DocumentRoute(
+                    onBack = { nav.popBackStack() }, onOpenDoc = { nav.navigate(DocDest(it)) }, onEdit = { nav.navigate(DocEditDest(id = it)) }, onPdf = { nav.navigate(DocPdfDest(it)) },
+                )
+            }
+        }
+        composable<DocEditDest> {
+            Detail {
+                app.zuri.android.feature.documents.EditorRoute(onBack = { nav.popBackStack() }, onSaved = { id -> nav.popBackStack(); nav.navigate(DocDest(id)) })
+            }
+        }
+        composable<DocPdfDest> { Detail { app.zuri.android.feature.documents.PdfRoute(onBack = { nav.popBackStack() }) } }
         composable<WorkspacesDest> { Detail { WorkspacesRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspaceDest> { entry -> Detail { WorkspaceSettingsRoute(id = entry.toRoute<WorkspaceDest>().id, onBack = { nav.popBackStack() }) } }
         composable<TrajectoryDest> { Detail { app.zuri.android.feature.life.TrajectoryRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }

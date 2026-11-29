@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ fun MoreTab(
     onSettings: () -> Unit, onPrivacy: () -> Unit, onSecurity: () -> Unit, onModels: () -> Unit, onMemory: () -> Unit,
     onCalendar: () -> Unit = {}, onGoals: () -> Unit = {}, onTimeline: () -> Unit = {}, onNotes: () -> Unit = {},
     onStudio: () -> Unit = {},
+    onDocuments: () -> Unit = {},
 ) {
     @Composable fun chevron() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Zuri.colors.muted)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -56,6 +58,7 @@ fun MoreTab(
         // Business Studio (M10): reachable from Personal too, since the account's business is one.
         ZuriListGroup(rows = listOf(
             { ZuriListRow(stringResource(app.zuri.android.feature.studio.R.string.studio_more_row), supporting = stringResource(app.zuri.android.feature.studio.R.string.studio_more_row_s), leading = { IconChip(Icons.Rounded.Storefront) }, trailing = { chevron() }, onClick = onStudio) },
+            { ZuriListRow(stringResource(app.zuri.android.feature.documents.R.string.docs_more_row), supporting = stringResource(app.zuri.android.feature.documents.R.string.docs_more_row_s), leading = { IconChip(Icons.Rounded.Description) }, trailing = { chevron() }, onClick = onDocuments) },
         ))
         // Your life, kept on this phone (M6).
         ZuriListGroup(rows = listOf(

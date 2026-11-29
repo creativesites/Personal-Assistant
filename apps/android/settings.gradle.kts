@@ -43,6 +43,7 @@ include(
     ":feature:inbox",
     ":feature:people",
     ":feature:studio",
+    ":feature:documents",
     ":feature:life",
     ":feature:models",
     ":feature:memory",

@@ -155,6 +155,7 @@ class CloudSyncImpl(
         prefs.clear()
         // The account's business data (Studio's offline copy) doesn't outlive the sign-in.
         db.cloudCacheDao().clear()
+        java.io.File(context.cacheDir, "docs").deleteRecursively()
     }
 
     suspend fun removeCloudData() {
