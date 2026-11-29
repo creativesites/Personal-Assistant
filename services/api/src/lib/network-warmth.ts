@@ -84,11 +84,18 @@ export async function warmthFor(ownerId: string, contactIds: string[]): Promise<
   const out = new Map<string, Warmth>()
   if (!contactIds.length) return out
   const { rows } = await db.query<{ contact_id: string; ts: Date; from_me: boolean }>(
-    `SELECT cv.contact_id, m.whatsapp_timestamp AS ts, (m.sender_type = 'user') AS from_me
-     FROM messages m JOIN conversations cv ON cv.id = m.conversation_id
-     WHERE cv.user_id = $1 AND cv.contact_id = ANY($2::uuid[])
-       AND m.whatsapp_timestamp > NOW() - INTERVAL '730 days' AND NOT m.is_deleted
-     ORDER BY cv.contact_id, m.whatsapp_timestamp`,
+    `SELECT contact_id, ts, from_me FROM (
+       SELECT cv.contact_id, m.whatsapp_timestamp AS ts, (m.sender_type = 'user') AS from_me
+       FROM messages m JOIN conversations cv ON cv.id = m.conversation_id
+       WHERE cv.user_id = $1 AND cv.contact_id = ANY($2::uuid[])
+         AND m.whatsapp_timestamp > NOW() - INTERVAL '730 days' AND NOT m.is_deleted
+       UNION ALL
+       -- A meeting together (MeetingMind handoff) counts as contact, both ways.
+       SELECT a.contact_id, mi.started_at, true
+       FROM meeting_import_attendees a JOIN meeting_imports mi ON mi.id = a.meeting_id
+       WHERE mi.user_id = $1 AND a.contact_id = ANY($2::uuid[]) AND NOT a.is_me
+         AND mi.started_at > NOW() - INTERVAL '730 days'
+     ) t ORDER BY contact_id, ts`,
     [ownerId, contactIds],
   )
   const by = new Map<string, { ts: Date; fromMe: boolean }[]>()

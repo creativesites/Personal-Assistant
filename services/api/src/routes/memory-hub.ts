@@ -15,6 +15,7 @@ import { db } from '../lib/db'
 import { redis } from '../lib/redis'
 import { authenticate } from '../plugins/authenticate'
 import { getEffectiveScope } from '../lib/org-scope'
+import { matchContact } from '../lib/contact-match'
 
 const INTELLIGENCE = () => process.env.INTELLIGENCE_SERVICE_URL ?? 'http://localhost:8000'
 const NAME = `COALESCE(NULLIF(co.custom_name, ''), NULLIF(co.display_name, ''), '+' || co.phone_number)`
@@ -51,7 +52,7 @@ const SRC_MSG = (col: string) => `LEFT JOIN LATERAL (
     SELECT m.id, m.whatsapp_message_id, m.conversation_id FROM messages m
     WHERE m.id = CASE WHEN (${col}->>0) ~ '^[0-9a-fA-F-]{36}$' THEN (${col}->>0)::uuid END) sm ON true`
 
-function itemShape(r: any) {
+export function itemShape(r: any) {
   return {
     id: r.id, origin: r.origin, deviceId: r.device_id, kind: r.kind, text: r.text,
     contactId: r.contact_id, contactName: r.contact_name ?? null, conversationId: r.conversation_id,
@@ -59,13 +60,14 @@ function itemShape(r: any) {
     dueAt: r.due_at, dueText: r.due_text, dueHasTime: r.due_has_time, remindAt: r.remind_at,
     confidence: r.confidence, status: r.status, review: r.review, pinned: r.pinned,
     eventId: r.event_id, eventStart: r.event_start ?? null, deviceCalendarRef: r.device_calendar_ref,
+    meetingId: r.meeting_id ?? null,
     followupDraft: typeof r.followup_draft === 'string' ? JSON.parse(r.followup_draft) : r.followup_draft,
     derivedFrom: r.derived_from_source ? { source: r.derived_from_source, id: r.derived_from_id } : null,
     createdAt: r.created_at, updatedAt: r.updated_at, deletedAt: r.deleted_at,
   }
 }
 
-async function loadItem(ownerId: string, id: string) {
+export async function loadItem(ownerId: string, id: string) {
   const { rows } = await db.query(`${ITEM_SELECT} WHERE mi.user_id = $1 AND mi.id = $2`, [ownerId, id])
   return rows[0] ?? null
 }
@@ -632,22 +634,9 @@ export async function memoryHubRoutes(fastify: FastifyInstance) {
     const created: unknown[] = []
     const needsPerson: Array<{ itemId: string; personName: string; candidates: Array<{ contactId: string; name: string }> }> = []
     for (const it of parsed.items ?? []) {
-      let contactId: string | null = null
-      let candidates: Array<{ contactId: string; name: string }> = []
-      if (it.personName) {
-        const { rows } = await db.query<{ id: string; name: string; exact: boolean }>(
-          `SELECT co.id, ${NAME} AS name, (lower(${NAME}) = lower($2)) AS exact
-           FROM contacts co LEFT JOIN conversations cv ON cv.contact_id = co.id
-           WHERE co.user_id = $1 AND NOT co.is_group AND co.merged_into_id IS NULL
-             AND (lower(${NAME}) = lower($2) OR ${NAME} ILIKE $2 || ' %' OR ${NAME} ILIKE '% ' || $2 OR ${NAME} ILIKE $2 || '%')
-           GROUP BY co.id
-           ORDER BY bool_or(lower(${NAME}) = lower($2)) DESC, max(cv.last_message_at) DESC NULLS LAST LIMIT 5`,
-          [ownerId, it.personName])
-        const exact = rows.filter((r) => r.exact)
-        if (exact.length === 1) contactId = exact[0].id
-        else if (rows.length === 1) contactId = rows[0].id
-        else candidates = rows.map((r) => ({ contactId: r.id, name: r.name }))
-      }
+      const m = it.personName ? await matchContact(ownerId, { name: it.personName }) : { contactId: null, candidates: [] }
+      const contactId = m.contactId
+      const candidates = m.candidates
       const { rows: [row] } = await db.query(
         `INSERT INTO memory_items (user_id, origin, kind, text, contact_id, due_at, due_has_time, remind_at, review, pinned)
          VALUES ($1, 'teach', $2, $3, $4, $5, $6, $7, 'confirmed', $8) RETURNING id`,
