@@ -91,6 +91,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ContactDest(val id: String)
 @Serializable data object DocsHubDest
 @Serializable data object CompaniesDest
+@Serializable data class ImportDest(val kind: String? = null)
 @Serializable data class DocDest(val id: String, val send: Boolean = false)
 @Serializable data class DocEditDest(val id: String? = null, val type: String? = null, val contactId: String? = null, val contactName: String? = null, val dealId: String? = null)
 @Serializable data class DocPdfDest(val id: String)
@@ -239,6 +240,7 @@ fun ZuriShell(
                 app.zuri.android.feature.documents.EditorRoute(onBack = { nav.popBackStack() }, onSaved = { id, send -> nav.popBackStack(); nav.navigate(DocDest(id, send)) })
             }
         }
+        composable<ImportDest> { Detail { app.zuri.android.feature.studio.ImportRoute(onBack = { nav.popBackStack() }) } }
         composable<CompaniesDest> { Detail { app.zuri.android.feature.documents.CompaniesRoute(onBack = { nav.popBackStack() }) } }
         composable<DocPdfDest> { Detail { app.zuri.android.feature.documents.PdfRoute(onBack = { nav.popBackStack() }) } }
         composable<WorkspacesDest> { Detail { WorkspacesRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(WorkspaceDest(it.value)) }) } }
@@ -322,4 +324,5 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
 private fun studioNav(nav: androidx.navigation.NavController) = app.zuri.android.feature.studio.StudioNav(
     contact = { nav.navigate(ContactDest(it)) }, deal = { nav.navigate(DealDest(it)) }, project = { nav.navigate(ProjectDest(it)) },
     product = { nav.navigate(ProductDest(it)) }, supplier = { nav.navigate(SupplierDest(it)) },
+    import = { nav.navigate(ImportDest(it)) },
 )

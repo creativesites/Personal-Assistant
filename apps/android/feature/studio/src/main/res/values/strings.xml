@@ -208,4 +208,25 @@
     <string name="studio_new_quote">New quote</string>
     <string name="studio_new_invoice">New invoice</string>
     <string name="studio_their_docs">Quotes, invoices and agreements</string>
+    <string name="imp_title">Import</string>
+    <string name="imp_subtitle">Bring your records in from a file</string>
+    <string name="imp_what">What are you importing?</string>
+    <string name="imp_everything">Everything (one file)</string>
+    <string name="imp_step1">Get the format</string>
+    <string name="imp_copy_prompt">Copy AI prompt</string>
+    <string name="imp_prompt_copied">Prompt copied</string>
+    <string name="imp_sample_json">Share sample (JSON)</string>
+    <string name="imp_sample_csv">Share sample (CSV)</string>
+    <string name="imp_prompt_hint">Paste the prompt into the AI you use every day (ChatGPT, Claude, Gemini), add your notes or spreadsheet, and save its answer as a file, or just copy it.</string>
+    <string name="imp_step2">Bring it in</string>
+    <string name="imp_open_file">Open the file</string>
+    <string name="imp_paste">…or paste what your AI gave you</string>
+    <string name="imp_check">Check it</string>
+    <string name="imp_step3">Check and import</string>
+    <string name="imp_nothing">Nothing to import here. Check the format, or pick what you’re importing.</string>
+    <string name="imp_and_more">and %1$d more</string>
+    <string name="imp_go">Import %1$d records</string>
+    <string name="imp_progress">%1$d of %2$d…</string>
+    <string name="imp_done">Imported %1$d records</string>
+    <string name="studio_import">Import</string>
 </resources>

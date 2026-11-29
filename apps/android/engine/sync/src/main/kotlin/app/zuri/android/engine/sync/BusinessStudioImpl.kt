@@ -227,11 +227,14 @@ class BusinessStudioImpl(
         })
     }
 
-    override suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?) = act("create_product") {
+    override suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?, category: String?, costCents: Long?, sku: String?) = act("create_product") {
         api.sendRaw("POST", "/api/products", buildString {
             append("""{"name":${js(name)},"currency":${js(currency)},"itemType":"${if (service) "service" else "product"}","trackInventory":${!service}""")
             priceCents?.let { append(""","sellingPrice":${it / 100.0}""") }
             if (!service) { stock?.let { append(""","stock":$it""") }; minimum?.let { append(""","minimumStock":$it""") } }
+            if (!category.isNullOrBlank()) append(""","category":${js(category)}""")
+            costCents?.let { append(""","purchaseCost":${it / 100.0}""") }
+            if (!sku.isNullOrBlank()) append(""","sku":${js(sku)}""")
             append("}")
         })
     }
@@ -247,8 +250,15 @@ class BusinessStudioImpl(
         CloudApi.JSON.parseToJsonElement(api.sendRaw("POST", "/api/studio/customers", body)).obj["customer"].obj.str("id")
     }.onFailure { ZuriLog.w("STUDIO", "add_client_failed", "detail" to (it.message ?: "").take(160)) }.getOrNull()
 
-    override suspend fun createSupplier(company: String, phone: String?) = act("create_supplier") {
-        api.sendRaw("POST", "/api/suppliers", """{"company":${js(company)}${if (!phone.isNullOrBlank()) ""","phone":${js(phone)}""" else ""}}""")
+    override suspend fun createSupplier(company: String, phone: String?, contact: String?, email: String?, terms: String?) = act("create_supplier") {
+        api.sendRaw("POST", "/api/suppliers", buildString {
+            append("""{"company":${js(company)}""")
+            if (!phone.isNullOrBlank()) append(""","phone":${js(phone)}""")
+            if (!contact.isNullOrBlank()) append(""","contact":${js(contact)}""")
+            if (!email.isNullOrBlank()) append(""","email":${js(email)}""")
+            if (!terms.isNullOrBlank()) append(""","paymentTerms":${js(terms)}""")
+            append("}")
+        })
     }
 
     override suspend fun createProject(title: String, contactId: String?, dueDate: String?) = act("create_project") {

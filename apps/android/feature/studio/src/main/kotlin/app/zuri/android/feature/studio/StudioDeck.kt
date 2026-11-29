@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.PersonSearch
@@ -54,6 +55,8 @@ import kotlinx.coroutines.launch
 data class StudioNav(
     val contact: (String) -> Unit, val deal: (String) -> Unit, val project: (String) -> Unit,
     val product: (String) -> Unit, val supplier: (String) -> Unit,
+    /** Opens Import, preset to a kind ("customers", "products"…) or everything (null). */
+    val import: (String?) -> Unit = {},
 )
 
 private data class Page(val section: StudioSection?, val icon: ImageVector, val label: Int)
@@ -88,7 +91,16 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.studio_back), tint = u.ink) }
             else androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineSmall, color = u.ink)
+            Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineSmall, color = u.ink, modifier = Modifier.weight(1f))
+            val kind = when (pages.getOrNull(pager.currentPage)?.section) {
+                StudioSection.CUSTOMERS, StudioSection.LEADS -> "customers"; StudioSection.CATALOG -> "products"; StudioSection.SUPPLIERS -> "suppliers"
+                StudioSection.DEALS -> "deals"; StudioSection.PROJECTS -> "projects"; null -> null
+            }
+            Row(Modifier.glass(RoundedCornerShape(14.dp)).tiltClickable { nav.import(kind) }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(androidx.compose.material.icons.Icons.Rounded.FileOpen, null, tint = u.ion, modifier = Modifier.size(16.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.studio_import), style = MaterialTheme.typography.labelLarge, color = u.ink)
+            }
         }
         LazyRow(
             state = strip, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),

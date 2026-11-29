@@ -231,17 +231,14 @@ class DocumentsImpl(
         }
         opt("templateId", d.templateId); opt("businessProfileId", d.businessProfileId)
         d.dealId?.let { put("dealId", it) }
-        // The addressee rides in structuredData so it survives until the server reads it natively.
-        d.billTo?.let { b ->
-            put("structuredData", buildJsonObject {
-                put("billTo", buildJsonObject {
-                    put("name", b.name)
-                    b.company?.takeIf { it.isNotBlank() }?.let { put("company", it) }; b.email?.takeIf { it.isNotBlank() }?.let { put("email", it) }
-                    b.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }; b.address?.takeIf { it.isNotBlank() }?.let { put("address", it) }
-                    b.contactId?.let { put("contactId", it) }
-                })
-            })
-        }
+        // The addressee ("Bill to"); on an edit, null clears a previous one.
+        val b = d.billTo
+        if (b != null) put("billTo", buildJsonObject {
+            put("name", b.name)
+            b.company?.takeIf { it.isNotBlank() }?.let { put("company", it) }; b.email?.takeIf { it.isNotBlank() }?.let { put("email", it) }
+            b.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }; b.address?.takeIf { it.isNotBlank() }?.let { put("address", it) }
+            b.contactId?.let { put("contactId", it) }
+        }) else if (!creating) put("billTo", JsonNull)
     }.toString()
 
     private fun doc(o: JsonObject): Document {
