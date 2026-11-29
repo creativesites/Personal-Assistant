@@ -39,16 +39,23 @@ function changed(ownerId: string): void {
 }
 
 const ITEM_SELECT = `
-  SELECT mi.*, ${NAME} AS contact_name, ev.event_datetime AS event_start
+  SELECT mi.*, ${NAME} AS contact_name, ev.event_datetime AS event_start, sm.id AS source_message_id
   FROM memory_items mi
   LEFT JOIN contacts co ON co.id = mi.contact_id
-  LEFT JOIN events ev ON ev.id = mi.event_id`
+  LEFT JOIN events ev ON ev.id = mi.event_id
+  LEFT JOIN LATERAL (SELECT m.id FROM messages m WHERE mi.source_wa_message_id IS NOT NULL
+    AND m.whatsapp_message_id = mi.source_wa_message_id AND m.conversation_id = mi.conversation_id LIMIT 1) sm ON true`
+
+// First source message of a JSONB id array → its conversation and WhatsApp id.
+const SRC_MSG = (col: string) => `LEFT JOIN LATERAL (
+    SELECT m.id, m.whatsapp_message_id, m.conversation_id FROM messages m
+    WHERE m.id = CASE WHEN (${col}->>0) ~ '^[0-9a-fA-F-]{36}$' THEN (${col}->>0)::uuid END) sm ON true`
 
 function itemShape(r: any) {
   return {
     id: r.id, origin: r.origin, deviceId: r.device_id, kind: r.kind, text: r.text,
     contactId: r.contact_id, contactName: r.contact_name ?? null, conversationId: r.conversation_id,
-    sourceWaMessageId: r.source_wa_message_id, sourceQuote: r.source_quote, sourceSentAt: r.source_sent_at,
+    sourceWaMessageId: r.source_wa_message_id, sourceMessageId: r.source_message_id ?? null, sourceQuote: r.source_quote, sourceSentAt: r.source_sent_at,
     dueAt: r.due_at, dueText: r.due_text, dueHasTime: r.due_has_time, remindAt: r.remind_at,
     confidence: r.confidence, status: r.status, review: r.review, pinned: r.pinned,
     eventId: r.event_id, eventStart: r.event_start ?? null, deviceCalendarRef: r.device_calendar_ref,
@@ -301,7 +308,8 @@ export async function memoryHubRoutes(fastify: FastifyInstance) {
     const want = (s: Source) => !q.source || q.source === s
     const sync = await cloudSyncOn(ownerId)
     type Row = { source: Source; id: string; kind: string; text: string; contactId: string | null; contactName: string | null
-      confidence: number | null; createdAt: Date; status: string; pinned: boolean; dueAt: Date | null; review?: string }
+      confidence: number | null; createdAt: Date; status: string; pinned: boolean; dueAt: Date | null; review?: string
+      conversationId: string | null; messageId: string | null; waMessageId: string | null }
     const out: Row[] = []
 
     if (want('item')) {
@@ -311,28 +319,33 @@ export async function memoryHubRoutes(fastify: FastifyInstance) {
          ORDER BY mi.created_at DESC LIMIT $4`, [ownerId, contact, before, limit, sync])
       out.push(...rows.map((r) => ({ source: 'item' as const, id: r.id, kind: r.kind, text: r.text, contactId: r.contact_id,
         contactName: r.contact_name, confidence: r.confidence, createdAt: r.created_at, status: r.status, pinned: r.pinned,
-        dueAt: r.due_at, review: r.review })))
+        dueAt: r.due_at, review: r.review, conversationId: r.conversation_id, messageId: r.source_message_id ?? null,
+        waMessageId: r.source_wa_message_id })))
     }
     if (want('insight')) {
       const { rows } = await db.query(
-        `SELECT ci.id, ci.insight_key, ci.insight_value, ci.contact_id, ${NAME} AS contact_name, ci.confidence, ci.created_at
-         FROM contact_insights ci JOIN contacts co ON co.id = ci.contact_id
+        `SELECT ci.id, ci.insight_key, ci.insight_value, ci.contact_id, ${NAME} AS contact_name, ci.confidence, ci.created_at,
+                sm.id AS message_id, sm.whatsapp_message_id, sm.conversation_id
+         FROM contact_insights ci JOIN contacts co ON co.id = ci.contact_id ${SRC_MSG('ci.source_message_ids')}
          WHERE ci.user_id = $1 AND ci.is_active AND ci.rejected_at IS NULL AND NOT co.is_group
            AND ($2::uuid IS NULL OR ci.contact_id = $2) AND ci.created_at < $3
          ORDER BY ci.created_at DESC LIMIT $4`, [ownerId, contact, before, limit])
       out.push(...rows.map((r) => ({ source: 'insight' as const, id: r.id, kind: r.insight_key,
         text: `${humanKey(r.insight_key)}: ${r.insight_value}`, contactId: r.contact_id, contactName: r.contact_name,
-        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null })))
+        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null,
+        conversationId: r.conversation_id, messageId: r.message_id, waMessageId: r.whatsapp_message_id })))
     }
     if (want('life_event')) {
       const { rows } = await db.query(
-        `SELECT le.id, le.event_type, le.title, le.event_date, le.contact_id, ${NAME} AS contact_name, le.created_at
-         FROM contact_life_events le LEFT JOIN contacts co ON co.id = le.contact_id
+        `SELECT le.id, le.event_type, le.title, le.event_date, le.contact_id, ${NAME} AS contact_name, le.created_at,
+                sm.id AS message_id, sm.whatsapp_message_id, sm.conversation_id
+         FROM contact_life_events le LEFT JOIN contacts co ON co.id = le.contact_id ${SRC_MSG('le.source_message_ids')}
          WHERE le.user_id = $1 AND ($2::uuid IS NULL OR le.contact_id = $2) AND le.created_at < $3
          ORDER BY le.created_at DESC LIMIT $4`, [ownerId, contact, before, limit])
       out.push(...rows.map((r) => ({ source: 'life_event' as const, id: r.id, kind: r.event_type, text: r.title,
         contactId: r.contact_id, contactName: r.contact_name, confidence: null, createdAt: r.created_at, status: 'open',
-        pinned: false, dueAt: r.event_date })))
+        pinned: false, dueAt: r.event_date, conversationId: r.conversation_id, messageId: r.message_id,
+        waMessageId: r.whatsapp_message_id })))
     }
     if (!contact && want('business_fact')) {
       const { rows } = await db.query(
@@ -340,7 +353,8 @@ export async function memoryHubRoutes(fastify: FastifyInstance) {
          WHERE user_id = $1 AND is_active AND created_at < $2 ORDER BY created_at DESC LIMIT $3`, [ownerId, before, limit])
       out.push(...rows.map((r) => ({ source: 'business_fact' as const, id: r.id, kind: r.category,
         text: `${humanKey(r.fact_key)}: ${r.fact_value}`, contactId: null, contactName: null,
-        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null })))
+        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null,
+        conversationId: null, messageId: null, waMessageId: null })))
     }
     if (!contact && want('advisor_memory')) {
       const { rows } = await db.query(
@@ -348,7 +362,8 @@ export async function memoryHubRoutes(fastify: FastifyInstance) {
          WHERE user_id = $1 AND is_active AND created_at < $2 ORDER BY created_at DESC LIMIT $3`, [ownerId, before, limit])
       out.push(...rows.map((r) => ({ source: 'advisor_memory' as const, id: r.id, kind: r.memory_type,
         text: `${humanKey(r.memory_key)}: ${r.memory_value}`, contactId: null, contactName: null,
-        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null })))
+        confidence: r.confidence === null ? null : Number(r.confidence), createdAt: r.created_at, status: 'open', pinned: false, dueAt: null,
+        conversationId: null, messageId: null, waMessageId: null })))
     }
 
     out.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())

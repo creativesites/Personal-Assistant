@@ -34,7 +34,7 @@ The item shape:
 
 ```ts
 { id, origin, deviceId, kind, text, contactId, contactName, conversationId,
-  sourceWaMessageId, sourceQuote, sourceSentAt, dueAt, dueText, dueHasTime, remindAt,
+  sourceWaMessageId, sourceMessageId, sourceQuote, sourceSentAt, dueAt, dueText, dueHasTime, remindAt,
   confidence, status: 'open'|'done'|'dismissed', review: 'suggested'|'confirmed', pinned,
   eventId, eventStart, deviceCalendarRef, followupDraft: { messages: string[], model, createdAt } | null,
   derivedFrom: { source, id } | null, createdAt, updatedAt, deletedAt }
@@ -67,7 +67,8 @@ The item shape:
 
 `GET /api/memory/feed?contactId=&source=&before=&limit=50` returns `{ memories, nextBefore, upcoming? }`.
 
-- Each memory: `{ source, id, kind, text, contactId, contactName, confidence, createdAt, status, pinned, dueAt, review? }`.
+- Each memory: `{ source, id, kind, text, contactId, contactName, confidence, createdAt, status, pinned, dueAt, review?, conversationId, messageId, waMessageId }`.
+- `conversationId`, `messageId` (Zuri's id) and `waMessageId` point at the message the memory came from, for "Open chat at the message". They are null when unknown; insights don't record their source yet.
 - `source` is one of:
   - `item`;
   - `insight`: AI observations about a contact;
