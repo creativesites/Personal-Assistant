@@ -198,6 +198,13 @@ class DocumentsImpl(
             .onFailure { ZuriLog.w("DOCS", "logo_failed", "detail" to (it.message ?: "").take(120)) }.isSuccess
     override suspend fun logo(id: String) = runCatching { api.getBytes("/api/documents/assets/$id/logo") }.getOrNull()
 
+    override suspend fun addressees(query: String) = runCatching {
+        api.getRaw("/api/documents/addressees", mapOf("q" to query, "limit" to "20")).obj["addressees"].arr.mapNotNull { a ->
+            val o = a.obj
+            o.str("name")?.let { app.zuri.android.domain.documents.BillTo(it, o.str("company"), o.str("email"), o.str("phone"), o.str("address"), o.str("contactId")) }
+        }
+    }.getOrDefault(emptyList())
+
     override fun shareLink(token: String) = "$apiBase/api/documents/shared/$token"
 
     // ── mapping ─────────────────────────────────────────────────────────────

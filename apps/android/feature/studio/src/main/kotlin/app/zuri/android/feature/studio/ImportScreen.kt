@@ -70,55 +70,43 @@ import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-data class ImportRun(val done: Int, val total: Int, val failed: List<String>, val finished: Boolean)
-
 @HiltViewModel
-class ImportViewModel @Inject constructor(saved: SavedStateHandle, private val studio: BusinessStudio) : ViewModel() {
+class ImportViewModel @Inject constructor(saved: SavedStateHandle, private val importer: app.zuri.android.domain.imports.Importer) : ViewModel() {
     /** null = "everything in one file". */
     val kind = MutableStateFlow(saved.get<String>("kind")?.let { ImportKind.of(it) })
     val parsed = MutableStateFlow<Parsed?>(null)
-    val run = MutableStateFlow<ImportRun?>(null)
+    val plan = MutableStateFlow<Result<app.zuri.android.domain.imports.ImportPlan>?>(null)
+    val working = MutableStateFlow(false)
+    val done = MutableStateFlow<Result<app.zuri.android.domain.imports.ImportDone>?>(null)
+    val note = MutableStateFlow<String?>(null)
+    val history = MutableStateFlow<List<app.zuri.android.domain.imports.PastImport>>(emptyList())
+    private var source: String? = null
 
-    fun read(text: String) { parsed.value = ImportFormat.parse(text, kind.value); run.value = null }
+    init { loadHistory() }
+    fun loadHistory() = viewModelScope.launch { history.value = importer.history() }
 
-    /** Creates every row through the same endpoints as the app's own forms, one at a time. */
-    fun import() = viewModelScope.launch {
+    /** Checks the file on the phone, then asks the server what it would create or fill (nothing is written). */
+    fun read(text: String, name: String? = null) = viewModelScope.launch {
+        source = name ?: "Pasted from AI"
+        val p = ImportFormat.parse(text, kind.value)
+        parsed.value = p; done.value = null; plan.value = null
+        if (p.total > 0) { working.value = true; plan.value = importer.preview(p, source); working.value = false }
+    }
+
+    fun commit() = viewModelScope.launch {
         val p = parsed.value ?: return@launch
-        val total = p.total
-        val failed = mutableListOf<String>()
-        var done = 0
-        run.value = ImportRun(0, total, emptyList(), false)
-        // People for deals: match by name before adding someone new.
-        val people = HashMap<String, String>()
-        if (p.rows.containsKey(ImportKind.DEALS)) {
-            (studio.customers() as? Loaded.Ok)?.value?.forEach { people[it.name.lowercase()] = it.id }
-            (studio.leads() as? Loaded.Ok)?.value?.forEach { people.putIfAbsent(it.name.lowercase(), it.id) }
-        }
-        for ((k, rows) in p.rows) for (r in rows) {
-            val label = r["name"] ?: r["company"] ?: r["title"] ?: "row"
-            val ok = runCatching {
-                when (k) {
-                    ImportKind.CUSTOMERS -> studio.addClient(r["name"]!!, r["phone"], r["email"], r["company"]) != null
-                    ImportKind.PRODUCTS -> studio.createProduct(
-                        r["name"]!!, ImportFormat.number(r["price"])?.let { (it * 100).roundToLong() }, "ZMW", r["type"]?.lowercase()?.startsWith("serv") == true,
-                        ImportFormat.number(r["stock"])?.toInt(), ImportFormat.number(r["reorder_at"])?.toInt(),
-                        r["category"], ImportFormat.number(r["cost"])?.let { (it * 100).roundToLong() }, r["sku"],
-                    )
-                    ImportKind.SUPPLIERS -> studio.createSupplier(r["company"]!!, r["phone"], r["contact"], r["email"], r["payment_terms"])
-                    ImportKind.DEALS -> {
-                        val who = r["customer"]!!.trim()
-                        val id = people[who.lowercase()] ?: studio.addClient(who, null, null, null)?.also { people[who.lowercase()] = it }
-                        id != null && studio.createDeal(id, r["title"]!!, ImportFormat.number(r["value"])?.let { (it * 100).roundToLong() },
-                            DealStage.entries.firstOrNull { s -> r["stage"]?.lowercase()?.let { it == s.wire || it == s.name.lowercase() } == true } ?: DealStage.DISCOVERY)
-                    }
-                    ImportKind.PROJECTS -> studio.createProject(r["title"]!!, null, r["due_date"]?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) })
-                }
-            }.getOrDefault(false)
-            done++
-            if (!ok) failed += "${k.label}: $label"
-            run.value = ImportRun(done, total, failed.toList(), false)
-        }
-        run.value = ImportRun(done, total, failed.toList(), true)
+        working.value = true
+        done.value = importer.commit(p, source)
+        working.value = false
+        loadHistory()
+    }
+
+    fun undo(id: String) = viewModelScope.launch {
+        working.value = true
+        note.value = importer.undo(id).fold({ it }, { it.message })
+        working.value = false
+        if (done.value?.getOrNull()?.id == id) { done.value = null; plan.value = null; parsed.value = null }
+        loadHistory()
     }
 }
 
@@ -139,7 +127,11 @@ private fun shareSample(ctx: Context, name: String, mime: String, body: String) 
 fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
     val kind by vm.kind.collectAsStateWithLifecycle()
     val parsed by vm.parsed.collectAsStateWithLifecycle()
-    val run by vm.run.collectAsStateWithLifecycle()
+    val plan by vm.plan.collectAsStateWithLifecycle()
+    val working by vm.working.collectAsStateWithLifecycle()
+    val done by vm.done.collectAsStateWithLifecycle()
+    val note by vm.note.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
     val u = Zuri.universe
     val ctx = LocalContext.current
     val clip = LocalClipboardManager.current
@@ -147,15 +139,16 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
     var copied by remember { mutableStateOf(false) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
-        ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size < 5_000_000 }?.let { vm.read(String(it, Charsets.UTF_8)) }
+        val name = runCatching { ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull()
+        ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size < 5_000_000 }?.let { vm.read(String(it, Charsets.UTF_8), name) }
     }
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(stringResource(R.string.imp_title), onBack, subtitle = stringResource(R.string.imp_subtitle))
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.imp_what), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(kind == null, { vm.kind.value = null; vm.parsed.value = null }, { Text(stringResource(R.string.imp_everything)) })
-                ImportKind.entries.forEach { k -> FilterChip(kind == k, { vm.kind.value = k; vm.parsed.value = null }, { Text(k.label) }) }
+                FilterChip(kind == null, { vm.kind.value = null; vm.parsed.value = null; vm.plan.value = null }, { Text(stringResource(R.string.imp_everything)) })
+                ImportKind.entries.forEach { k -> FilterChip(kind == k, { vm.kind.value = k; vm.parsed.value = null; vm.plan.value = null }, { Text(k.label) }) }
             }
 
             // Step 1: get the format.
@@ -200,14 +193,41 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                         Spacer(Modifier.height(6.dp))
                     }
                     p.problems.take(6).forEach { Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = u.star) }
-                    val r = run
+                    plan?.let { r ->
+                        r.onSuccess { pl ->
+                            Text(stringResource(R.string.imp_plan), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(top = 8.dp))
+                            p.rows.keys.forEach { k ->
+                                val c = pl.count(k, "create"); val upd = pl.count(k, "update"); val e = pl.count(k, "error")
+                                Text("${k.label}: " + listOfNotNull(c.takeIf { it > 0 }?.let { "$it new" }, upd.takeIf { it > 0 }?.let { "$it fill gaps in existing" }, e.takeIf { it > 0 }?.let { "$it can't import" }).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall, color = u.ink)
+                            }
+                            pl.errors.take(6).forEach { e -> Text("✕ ${e.kind.label} row ${e.index + 1}: ${e.reason ?: ""}", style = MaterialTheme.typography.bodySmall, color = u.ember) }
+                            Text(stringResource(R.string.imp_safe), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.padding(top = 4.dp))
+                        }.onFailure { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 6.dp)) }
+                    }
                     when {
-                        r == null -> LaunchButton(stringResource(R.string.imp_go, p.total), { vm.import() }, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = p.total > 0, height = 50.dp)
-                        !r.finished -> { LinearProgressIndicator({ r.done / r.total.coerceAtLeast(1).toFloat() }, Modifier.fillMaxWidth().padding(top = 12.dp)); Text(stringResource(R.string.imp_progress, r.done, r.total), color = u.inkSoft, modifier = Modifier.padding(top = 6.dp)) }
-                        else -> {
-                            Text(stringResource(R.string.imp_done, r.total - r.failed.size), style = MaterialTheme.typography.titleMedium, color = u.aurora, modifier = Modifier.padding(top = 10.dp))
-                            r.failed.take(8).forEach { Text("✕ $it", style = MaterialTheme.typography.bodySmall, color = u.ember) }
+                        working -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+                        done != null -> done!!.fold(onSuccess = { d ->
+                            Text(stringResource(R.string.imp_done2, d.created, d.updated), style = MaterialTheme.typography.titleMedium, color = u.aurora, modifier = Modifier.padding(top = 10.dp))
+                            d.errors.take(6).forEach { Text("✕ $it", style = MaterialTheme.typography.bodySmall, color = u.ember) }
+                            Text(stringResource(R.string.imp_undo), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp).tiltClickable { vm.undo(d.id) })
+                        }, onFailure = { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 10.dp)) })
+                        else -> LaunchButton(stringResource(R.string.imp_go, plan?.getOrNull()?.willWrite ?: p.total), { vm.commit() }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                            enabled = p.total > 0 && plan?.getOrNull()?.willWrite != 0, height = 50.dp)
+                    }
+                }
+            }
+            note?.let { Text(it, color = u.inkSoft, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
+            if (history.isNotEmpty()) {
+                Text(stringResource(R.string.imp_history), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(start = 20.dp, top = 18.dp))
+                history.take(10).forEach { h ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(h.source ?: "Import", style = MaterialTheme.typography.bodyMedium, color = u.ink)
+                            Text(listOfNotNull(h.createdAt?.take(16)?.replace('T', ' '), h.summary.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                         }
+                        if (h.undone) UChip(stringResource(R.string.imp_undone), u.inkMuted)
+                        else Text(stringResource(R.string.imp_undo_short), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(h.id) }.padding(6.dp))
                     }
                 }
             }

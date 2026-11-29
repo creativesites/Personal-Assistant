@@ -158,6 +158,8 @@ interface Documents {
     suspend fun uploadLogo(id: String, bytes: ByteArray, mime: String): Boolean = false
     /** The logo image, for showing on the phone. */
     suspend fun logo(id: String): ByteArray? = null
+    /** Past addressees first, then matching contacts: for the Bill to picker. */
+    suspend fun addressees(query: String): List<BillTo> = emptyList()
     /** The public link a client can open (records views). */
     fun shareLink(token: String): String
 }

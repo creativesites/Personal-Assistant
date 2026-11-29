@@ -129,10 +129,16 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                     Field(b.address.orEmpty(), stringResource(R.string.docs_f_address)) { v -> vm.update { it.copy(billTo = b.copy(address = v)) } }
                     Field(b.phone.orEmpty(), stringResource(R.string.docs_f_phone)) { v -> vm.update { it.copy(billTo = b.copy(phone = v)) } }
                     Field(b.email.orEmpty(), stringResource(R.string.docs_f_email)) { v -> vm.update { it.copy(billTo = b.copy(email = v)) } }
-                    if (b.name.isBlank()) {
-                        Text(stringResource(R.string.docs_or_pick), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.padding(top = 4.dp))
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            s.people.take(12).forEach { p -> FilterChip(false, { vm.update { it.copy(billTo = b.copy(name = p.second, contactId = p.first)) } }, { Text(p.second) }) }
+                    if (b.company.isNullOrBlank() && b.address.isNullOrBlank()) {
+                        // Past addressees and contacts matching what's typed: one tap fills every field.
+                        LaunchedEffect(b.name) { vm.searchAddressees(b.name) }
+                        val found by vm.addressees.collectAsStateWithLifecycle()
+                        if (found.isNotEmpty()) Text(stringResource(R.string.docs_or_pick), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.padding(top = 4.dp))
+                        found.take(5).forEach { a ->
+                            Column(Modifier.fillMaxWidth().padding(top = 4.dp).glass(RoundedCornerShape(14.dp)).tiltClickable { vm.update { it.copy(billTo = a) } }.padding(10.dp)) {
+                                Text(a.name, style = MaterialTheme.typography.bodyMedium, color = u.ink)
+                                listOfNotNull(a.company, a.address?.lines()?.firstOrNull(), a.phone).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = u.inkMuted) }
+                            }
                         }
                     }
                 }

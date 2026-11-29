@@ -85,6 +85,9 @@ object SyncModule {
         app.zuri.android.engine.sync.MemoryHubImpl(context, api, store, db, prefs)
 
     @Provides @Singleton
+    fun importer(api: CloudApi): app.zuri.android.domain.imports.Importer = app.zuri.android.engine.sync.ImporterImpl(api)
+
+    @Provides @Singleton
     fun meetingHandoff(api: CloudApi, store: CloudAccountStore): app.zuri.android.domain.meetings.MeetingHandoff =
         app.zuri.android.engine.sync.MeetingHandoffImpl(api, store)
 

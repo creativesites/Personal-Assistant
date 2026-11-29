@@ -203,6 +203,11 @@ class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val d
         done(saved != null)
     }
 
+    /** Past addressees first, then matching contacts, for the Bill to picker. */
+    val addressees = MutableStateFlow<List<app.zuri.android.domain.documents.BillTo>>(emptyList())
+    private var search: kotlinx.coroutines.Job? = null
+    fun searchAddressees(q: String) { search?.cancel(); search = viewModelScope.launch { kotlinx.coroutines.delay(250); addressees.value = docs.addressees(q) } }
+
     /** Adds a new client to the account and picks them. */
     fun addClient(name: String, phone: String?, email: String?, company: String?, done: (Boolean) -> Unit) = viewModelScope.launch {
         update { it.copy(addingClient = true) }

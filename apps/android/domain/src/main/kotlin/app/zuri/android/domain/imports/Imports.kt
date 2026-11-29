@@ -51,6 +51,25 @@ data class Parsed(val rows: Map<ImportKind, List<Map<String, String>>>, val prob
     val total: Int get() = rows.values.sumOf { it.size }
 }
 
+/** What the server would do with each row (nothing is written yet). */
+data class RowPlan(val kind: ImportKind, val index: Int, val action: String, val reason: String?)
+data class ImportPlan(val rows: List<RowPlan>) {
+    fun count(kind: ImportKind, action: String) = rows.count { it.kind == kind && it.action == action }
+    val errors: List<RowPlan> get() = rows.filter { it.action == "error" }
+    val willWrite: Int get() = rows.count { it.action != "error" }
+}
+data class ImportDone(val id: String, val created: Int, val updated: Int, val errors: List<String>)
+data class PastImport(val id: String, val source: String?, val createdAt: String?, val undone: Boolean, val summary: String)
+
+/** The server side of imports (/api/import): preview, commit, undo, history. */
+interface Importer {
+    suspend fun preview(p: Parsed, source: String?): Result<ImportPlan>
+    suspend fun commit(p: Parsed, source: String?): Result<ImportDone>
+    /** Removes what an import created and restores what it filled; returns a one-line summary. */
+    suspend fun undo(id: String): Result<String>
+    suspend fun history(): List<PastImport>
+}
+
 object ImportFormat {
     fun sampleJson(kind: ImportKind): String = buildString {
         append("{\n  \"").append(kind.key).append("\": [\n")

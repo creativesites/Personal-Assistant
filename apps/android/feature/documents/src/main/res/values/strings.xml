@@ -124,7 +124,7 @@
     <string name="docs_same_as_client">Same as the client</string>
     <string name="docs_bill_to_s">Turn off to address it to someone else, e.g. a company’s accounts office.</string>
     <string name="docs_f_address">Address</string>
-    <string name="docs_or_pick">Or pick from your contacts</string>
+    <string name="docs_or_pick">Past addressees and contacts</string>
     <string name="docs_save_send">Save &amp; send</string>
     <string name="docs_bill_vs_send">Billed to %1$s · sent to %2$s</string>
     <string name="docs_client_is">For %1$s</string>
