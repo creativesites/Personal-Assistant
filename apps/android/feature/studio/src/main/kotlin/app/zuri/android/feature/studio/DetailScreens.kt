@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Inventory
@@ -75,7 +76,11 @@ private fun LeaveWhenGone(gone: Boolean, onBack: () -> Unit) { LaunchedEffect(go
  * they buy, their deals and what they've bought. From here: open the chat, call, start a deal, edit.
  */
 @Composable
-fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenDeal: (String) -> Unit, vm: ContactDetailViewModel = hiltViewModel()) {
+fun ContactDetailRoute(
+    onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenDeal: (String) -> Unit,
+    onNewDoc: (type: String, contactId: String, name: String, dealId: String?) -> Unit = { _, _, _, _ -> }, onOpenDoc: (String) -> Unit = {},
+    vm: ContactDetailViewModel = hiltViewModel(),
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
@@ -100,6 +105,8 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
             c.conversationId?.let { add(Action(Icons.Rounded.Chat, stringResource(R.string.studio_open_chat)) { onOpenChat(it) }) }
             if (c.conversationId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
             c.phone?.let { p -> add(Action(Icons.Rounded.Call, stringResource(R.string.studio_call)) { dial(ctx, p) }) }
+            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.star) { onNewDoc("quotation", c.id, c.name, null) })
+            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.star) { onNewDoc("invoice", c.id, c.name, null) })
             add(Action(Icons.Rounded.Add, stringResource(R.string.studio_new_deal)) { newDeal = true })
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
             if (c.customerStatus != "customer") add(Action(Icons.Rounded.Star, stringResource(R.string.studio_make_customer), u.aurora) { vm.edit(Entity.CONTACT, mapOf("customerStatus" to "customer")) })
@@ -129,6 +136,18 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
                         Text(stageLabel(d.stage), style = MaterialTheme.typography.labelSmall, color = stageColor(d.stage))
                     }
                     Text(money(d.valueCents, d.currency), style = MaterialTheme.typography.titleSmall, color = u.ink)
+                }
+            }
+        }
+        if (v.docs.isNotEmpty()) {
+            SectionHeader(stringResource(R.string.studio_their_docs))
+            v.docs.take(8).forEachIndexed { i, doc ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).rise(i).glass(RoundedCornerShape(18.dp)).tiltClickable { onOpenDoc(doc.id) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(listOfNotNull(doc.type.label, doc.number).joinToString(" "), style = MaterialTheme.typography.titleSmall, color = u.ink)
+                        Text(doc.status.label, style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
+                    }
+                    Text(money(doc.totalCents, doc.currency), style = MaterialTheme.typography.titleSmall, color = u.ink)
                 }
             }
         }
@@ -293,7 +312,10 @@ fun ProductDetailRoute(onBack: () -> Unit, vm: ProductDetailViewModel = hiltView
 // ── Deal ────────────────────────────────────────────────────────────────────
 
 @Composable
-fun DealDetailRoute(onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenProject: () -> Unit, vm: DealDetailViewModel = hiltViewModel()) {
+fun DealDetailRoute(
+    onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenProject: () -> Unit,
+    onNewDoc: (type: String, contactId: String, name: String, dealId: String?) -> Unit = { _, _, _, _ -> }, vm: DealDetailViewModel = hiltViewModel(),
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
@@ -311,6 +333,10 @@ fun DealDetailRoute(onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenP
         ActionPills(buildList {
             d.contactId?.let { add(Action(Icons.Rounded.Person, d.contactName ?: stringResource(R.string.studio_person)) { onOpenContact(it) }) }
             if (d.contactId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
+            if (d.contactId != null) {
+                add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.star) { onNewDoc("quotation", d.contactId!!, d.contactName ?: "", d.id) })
+                if (d.stage == DealStage.WON || d.stage == DealStage.NEGOTIATION) add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.star) { onNewDoc("invoice", d.contactId!!, d.contactName ?: "", d.id) })
+            }
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
             if (d.stage != DealStage.WON) add(Action(Icons.Rounded.Star, stringResource(R.string.studio_mark_won), u.aurora) { vm.move(DealStage.WON) })
             if (d.stage == DealStage.WON) add(Action(Icons.Rounded.RocketLaunch, stringResource(R.string.studio_start_project), u.aurora) {

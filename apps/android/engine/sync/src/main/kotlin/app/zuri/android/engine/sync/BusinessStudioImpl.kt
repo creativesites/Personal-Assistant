@@ -236,6 +236,17 @@ class BusinessStudioImpl(
         })
     }
 
+    override suspend fun addClient(name: String, phone: String?, email: String?, company: String?): String? = runCatching {
+        val body = buildString {
+            append("""{"name":${js(name.trim())}""")
+            if (!phone.isNullOrBlank()) append(""","phone":${js(phone.trim())}""")
+            if (!email.isNullOrBlank()) append(""","email":${js(email.trim())}""")
+            if (!company.isNullOrBlank()) append(""","company":${js(company.trim())}""")
+            append("}")
+        }
+        CloudApi.JSON.parseToJsonElement(api.sendRaw("POST", "/api/studio/customers", body)).obj["customer"].obj.str("id")
+    }.onFailure { ZuriLog.w("STUDIO", "add_client_failed", "detail" to (it.message ?: "").take(160)) }.getOrNull()
+
     override suspend fun createSupplier(company: String, phone: String?) = act("create_supplier") {
         api.sendRaw("POST", "/api/suppliers", """{"company":${js(company)}${if (!phone.isNullOrBlank()) ""","phone":${js(phone)}""" else ""}}""")
     }

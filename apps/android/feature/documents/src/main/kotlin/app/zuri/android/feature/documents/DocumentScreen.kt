@@ -69,7 +69,11 @@ private data class Act(val icon: ImageVector, val label: String, val color: Colo
 
 /** One document (M11): the paper, where it is in its life, the next best step, and everything you can do with it. */
 @Composable
-fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (String) -> Unit, onPdf: (String) -> Unit, vm: DocumentViewModel = hiltViewModel()) {
+fun DocumentRoute(
+    onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (String) -> Unit, onPdf: (String) -> Unit,
+    onOpenContact: (String) -> Unit = {}, vm: DocumentViewModel = hiltViewModel(),
+) {
+    val people by vm.people.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val note by vm.note.collectAsStateWithLifecycle()
@@ -83,6 +87,9 @@ fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (Stri
     val ctx = LocalContext.current
     var sending by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    // Straight after "Save & send": open the send step once the document has loaded.
+    var autoSend by remember { mutableStateOf(vm.sendOnOpen) }
+    LaunchedEffect(ui) { if (autoSend && ui is DocsUi.Ready) { autoSend = false; sending = true; vm.loadPeople() } }
     val title = (ui as? DocsUi.Ready)?.value?.doc?.let { listOfNotNull(it.type.label, it.number).joinToString(" ") } ?: stringResource(R.string.docs_title)
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(title, onBack, subtitle = (ui as? DocsUi.Ready)?.value?.doc?.clientName)
@@ -90,8 +97,18 @@ fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (Stri
             DocsState(ui, { vm.load() }) { v ->
                 val d = v.doc
                 PaperPreview(d, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp))
+                // Who it's linked to (and sent to), when the addressee is someone else: tap to open them.
+                d.contactId?.let { cid ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).glass(RoundedCornerShape(16.dp)).tiltClickable { onOpenContact(cid) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (d.billTo != null && d.billTo!!.name != d.recipientName) stringResource(R.string.docs_bill_vs_send, d.billTo!!.name, d.recipientName ?: "") else stringResource(R.string.docs_client_is, d.recipientName ?: ""),
+                            style = MaterialTheme.typography.bodyMedium, color = u.ink, modifier = Modifier.weight(1f),
+                        )
+                        Text(stringResource(R.string.docs_open_client), style = MaterialTheme.typography.labelLarge, color = u.ion)
+                    }
+                }
                 Lifecycle(d)
-                NextStep(d, busy, onSend = { sending = true }, onPaid = { vm.setStatus(DocStatus.PAID) }, onConvert = { vm.convert() }, onAccept = { vm.setStatus(DocStatus.ACCEPTED) })
+                NextStep(d, busy, onSend = { sending = true; vm.loadPeople() }, onPaid = { vm.setStatus(DocStatus.PAID) }, onConvert = { vm.convert() }, onAccept = { vm.setStatus(DocStatus.ACCEPTED) })
                 note?.let { n ->
                     Text(
                         if (n == "SENT") stringResource(R.string.docs_sent_ok) else n, color = if (n == "SENT") u.aurora else u.ember,
@@ -100,7 +117,7 @@ fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (Stri
                 }
                 Actions(buildList {
                     add(Act(Icons.Rounded.PictureAsPdf, stringResource(R.string.docs_view_pdf), null) { onPdf(d.id) })
-                    if (d.contactId != null) add(Act(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.docs_send_wa), u.aurora) { sending = true })
+                    add(Act(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.docs_send_wa), u.aurora) { sending = true; vm.loadPeople() })
                     d.shareToken?.let { t -> add(Act(Icons.Rounded.Link, stringResource(R.string.docs_share_link), null) {
                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${d.type.label} ${d.number.orEmpty()}: ${vm.shareLink(t)}"), null))
                     }) }
@@ -139,8 +156,8 @@ fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (Stri
                         }
                     }
                 }
-                Spacer(Modifier.height(32.dp))
-                if (sending) SendDialog(d, { sending = false }) { caption -> sending = false; vm.send(caption) }
+                Spacer(Modifier.height(96.dp))
+                if (sending) SendDialog(d, people, { sending = false }) { caption, to -> sending = false; vm.send(caption, to) }
                 if (deleting) AlertDialog(
                     onDismissRequest = { deleting = false },
                     title = { Text(stringResource(if (d.editable) R.string.docs_delete_t else R.string.docs_archive_t)) },
@@ -148,6 +165,13 @@ fun DocumentRoute(onBack: () -> Unit, onOpenDoc: (String) -> Unit, onEdit: (Stri
                     confirmButton = { TextButton(onClick = { deleting = false; vm.delete() }) { Text(stringResource(if (d.editable) R.string.docs_delete else R.string.docs_archive), color = u.ember) } },
                     dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.docs_cancel)) } },
                 )
+            }
+        }
+        (ui as? DocsUi.Ready)?.value?.doc?.let { d ->
+            Row(Modifier.fillMaxWidth().padding(12.dp).deepCard(RoundedCornerShape(24.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                app.zuri.android.core.ui.universe.GhostButton(stringResource(R.string.docs_view_pdf), { onPdf(d.id) }, Modifier.weight(1f))
+                LaunchButton(stringResource(R.string.docs_send_wa), { sending = true; vm.loadPeople() }, Modifier.weight(1.4f), loading = busy == "send", height = 50.dp,
+                    icon = { Icon(Icons.AutoMirrored.Rounded.Send, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
             }
         }
     }
@@ -247,18 +271,31 @@ private fun QualityCard(q: app.zuri.android.domain.documents.QualityReport) {
 }
 
 @Composable
-private fun SendDialog(d: Document, onDismiss: () -> Unit, onSend: (String?) -> Unit) {
+private fun SendDialog(d: Document, people: List<Pair<String, String>>, onDismiss: () -> Unit, onSend: (String?, String?) -> Unit) {
+    val u = Zuri.universe
     var caption by remember { mutableStateOf("${d.title.ifBlank { d.type.label }} — ${d.number.orEmpty()}") }
+    // null = the linked person; otherwise someone else's contact id.
+    var to by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var picking by remember { mutableStateOf(d.contactId == null) }
+    var query by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.docs_send_t, d.clientName ?: "")) },
+        title = { Text(stringResource(R.string.docs_send_t, to?.second ?: d.recipientName ?: "")) },
         text = {
             Column {
                 Text(stringResource(R.string.docs_send_b), style = MaterialTheme.typography.bodySmall)
+                if (!picking) Text(stringResource(R.string.docs_send_someone_else), color = u.ion, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 8.dp).tiltClickable { picking = true })
+                else {
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text(stringResource(R.string.docs_search_people)) }, singleLine = true)
+                    people.filter { query.isBlank() || it.second.contains(query, true) }.take(5).forEach { p ->
+                        Text(p.second, color = if (to == p) u.aurora else u.ink, modifier = Modifier.fillMaxWidth().tiltClickable { to = p }.padding(vertical = 8.dp))
+                    }
+                }
                 OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.docs_caption)) })
             }
         },
-        confirmButton = { TextButton(onClick = { onSend(caption) }) { Text(stringResource(R.string.docs_send)) } },
+        confirmButton = { TextButton(onClick = { onSend(caption, to?.first) }, enabled = d.contactId != null || to != null) { Text(stringResource(R.string.docs_send)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.docs_cancel)) } },
     )
 }

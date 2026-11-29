@@ -165,6 +165,8 @@ interface BusinessStudio {
     suspend fun setLeadStage(id: String, stage: String?): Boolean
     suspend fun createDeal(contactId: String, title: String, valueCents: Long?, stage: DealStage): Boolean
     suspend fun createCustomer(name: String, phone: String?, company: String?): Boolean
+    /** Adds a client and returns its id (for picking them straight away). */
+    suspend fun addClient(name: String, phone: String?, email: String?, company: String?): String? = null
     suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?): Boolean
     suspend fun createSupplier(company: String, phone: String?): Boolean
     suspend fun createProject(title: String, contactId: String?, dueDate: String?): Boolean

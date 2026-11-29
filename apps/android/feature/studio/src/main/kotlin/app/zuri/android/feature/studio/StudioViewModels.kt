@@ -171,15 +171,19 @@ abstract class DetailVm<T>(protected val studio: BusinessStudio, private val sav
     }
 }
 
-data class ContactView(val contact: app.zuri.android.domain.business.ContactDetail, val deals: List<Deal>)
+data class ContactView(val contact: app.zuri.android.domain.business.ContactDetail, val deals: List<Deal>, val docs: List<app.zuri.android.domain.documents.Document> = emptyList())
 
 @HiltViewModel
 class ContactDetailViewModel @Inject constructor(
     saved: SavedStateHandle, studio: BusinessStudio, ai: app.zuri.android.domain.business.BusinessAi, replies: app.zuri.android.domain.cloud.CloudReplies,
+    private val docs: app.zuri.android.domain.documents.Documents,
 ) : DetailVm<ContactView>(studio, saved) {
     val coach = Coach(viewModelScope, ai, replies)
     override suspend fun fetch(): Loaded<ContactView> = when (val c = studio.contact(id)) {
-        is Loaded.Ok -> Loaded.Ok(ContactView(c.value, (studio.deals() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id }).also { coach.bind(it.contact, it.deals) }, c.cachedAt)
+        is Loaded.Ok -> Loaded.Ok(ContactView(
+            c.value, (studio.deals() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id },
+            (docs.list() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id || it.billTo?.contactId == id },
+        ).also { coach.bind(it.contact, it.deals) }, c.cachedAt)
         Loaded.NotConnected -> Loaded.NotConnected
         is Loaded.Failed -> c
     }

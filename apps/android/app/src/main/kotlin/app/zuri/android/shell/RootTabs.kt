@@ -51,6 +51,7 @@ fun MoreTab(
     onCalendar: () -> Unit = {}, onGoals: () -> Unit = {}, onTimeline: () -> Unit = {}, onNotes: () -> Unit = {},
     onStudio: () -> Unit = {},
     onDocuments: () -> Unit = {},
+    onCompanies: () -> Unit = {},
 ) {
     @Composable fun chevron() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Zuri.colors.muted)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -59,6 +60,7 @@ fun MoreTab(
         ZuriListGroup(rows = listOf(
             { ZuriListRow(stringResource(app.zuri.android.feature.studio.R.string.studio_more_row), supporting = stringResource(app.zuri.android.feature.studio.R.string.studio_more_row_s), leading = { IconChip(Icons.Rounded.Storefront) }, trailing = { chevron() }, onClick = onStudio) },
             { ZuriListRow(stringResource(app.zuri.android.feature.documents.R.string.docs_more_row), supporting = stringResource(app.zuri.android.feature.documents.R.string.docs_more_row_s), leading = { IconChip(Icons.Rounded.Description) }, trailing = { chevron() }, onClick = onDocuments) },
+            { ZuriListRow(stringResource(app.zuri.android.feature.documents.R.string.co_title), supporting = stringResource(app.zuri.android.feature.documents.R.string.co_subtitle), leading = { IconChip(Icons.Rounded.Storefront) }, trailing = { chevron() }, onClick = onCompanies) },
         ))
         // Your life, kept on this phone (M6).
         ZuriListGroup(rows = listOf(

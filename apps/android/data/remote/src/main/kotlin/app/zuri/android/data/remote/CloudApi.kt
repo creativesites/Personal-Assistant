@@ -251,6 +251,24 @@ class CloudApi(
 
     private fun q(s: String) = kotlinx.serialization.json.JsonPrimitive(s).toString()
 
+    /** A multipart upload of one file (company logos). */
+    suspend fun uploadFile(path: String, query: Map<String, String>, field: String, filename: String, mime: String, bytes: ByteArray): String = withContext(Dispatchers.IO) {
+        val body = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+            .addFormDataPart(field, filename, bytes.toRequestBody(mime.toMediaType())).build()
+        authorized { token -> Request.Builder().url(resolve(path, query)).header("Authorization", "Bearer $token").post(body).build() }.use { r ->
+            val text = r.body.string()
+            if (!r.isSuccessful) throw HttpError(r.code, text)
+            text
+        }
+    }
+
+    /** Raw bytes of an authenticated GET (company logos), or null when there's nothing. */
+    suspend fun getBytes(path: String): ByteArray? = withContext(Dispatchers.IO) {
+        authorized { token -> Request.Builder().url(resolve(path, emptyMap())).header("Authorization", "Bearer $token").get().build() }.use { r ->
+            if (!r.isSuccessful) null else r.body.bytes()
+        }
+    }
+
     /** Raw JSON for screens that read many server shapes (Business Studio, M10). */
     suspend fun getRaw(path: String, query: Map<String, String> = emptyMap()): kotlinx.serialization.json.JsonElement =
         getJson(path, query, kotlinx.serialization.json.JsonElement.serializer())

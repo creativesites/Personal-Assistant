@@ -67,8 +67,10 @@ class DocumentsHomeViewModel @Inject constructor(private val docs: Documents, pr
 data class DocView(val doc: Document, val events: List<DocEvent>, val versions: List<Document>, val chat: List<Pair<String, String>>)
 
 @HiltViewModel
-class DocumentViewModel @Inject constructor(saved: SavedStateHandle, private val docs: Documents) : ViewModel() {
+class DocumentViewModel @Inject constructor(saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio) : ViewModel() {
     private val id: String = checkNotNull(saved.get<String>("id"))
+    /** Opened straight after "Save & send": show the send step at once. */
+    val sendOnOpen: Boolean = saved.get<Boolean>("send") ?: false
     private val _ui = MutableStateFlow<DocsUi<DocView>>(DocsUi.Loading)
     val ui: StateFlow<DocsUi<DocView>> = _ui
     val busy = MutableStateFlow<String?>(null)
@@ -103,7 +105,9 @@ class DocumentViewModel @Inject constructor(saved: SavedStateHandle, private val
     fun revise() = run("revise") { docs.revise(id).msg(openOther = true) }
     fun duplicate() = run("duplicate") { docs.duplicate(id).msg(openOther = true) }
     fun render() = run("render") { docs.render(id) }
-    fun send(caption: String?) = run("send") { docs.sendOnWhatsApp(id, caption) ?: "SENT" }
+    fun send(caption: String?, toContactId: String? = null) = run("send") { docs.sendOnWhatsApp(id, caption, toContactId) ?: "SENT" }
+    val people = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    fun loadPeople() = viewModelScope.launch { if (people.value.isEmpty()) people.value = studio.people() }
     fun delete() = viewModelScope.launch {
         busy.value = "delete"
         val p = docs.delete(id)
@@ -147,6 +151,10 @@ data class EditorState(
     val catalog: List<app.zuri.android.domain.business.Product> = emptyList(),
     val saving: Boolean = false,
     val problem: String? = null,
+    /** A different addressee ("Bill to") than the person it's sent to; null = same as the client. */
+    val billTo: app.zuri.android.domain.documents.BillTo? = null,
+    val dealId: String? = null,
+    val addingClient: Boolean = false,
 ) {
     val defaultTax: Double? get() = profiles.firstOrNull { it.id == profileId }?.taxRate?.takeIf { it > 0 }
 }
@@ -155,8 +163,12 @@ data class EditorState(
 class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio) : ViewModel() {
     private val editId: String? = saved.get<String>("id")
     private val startType: String? = saved.get<String>("type")
+    private val startContact: String? = saved.get<String>("contactId")
+    private val startContactName: String? = saved.get<String>("contactName")
+    private val startDeal: String? = saved.get<String>("dealId")
     val state = MutableStateFlow(EditorState())
-    val saved = MutableStateFlow<String?>(null)
+    /** The saved document's id, and whether to open the send step straight away. */
+    val saved = MutableStateFlow<Pair<String, Boolean>?>(null)
 
     init {
         viewModelScope.launch {
@@ -164,12 +176,13 @@ class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val d
             val profiles = docs.profiles()
             val default = profiles.firstOrNull { it.isDefault } ?: profiles.firstOrNull()
             var s = EditorState(loading = false, templates = templates, profiles = profiles, profileId = default?.id,
-                currency = default?.currency ?: "ZMW", terms = default?.terms.orEmpty(), type = DocType.of(startType ?: "quotation"))
+                currency = default?.currency ?: "ZMW", terms = default?.terms.orEmpty(), type = DocType.of(startType ?: "quotation"),
+                contactId = startContact, contactName = startContactName, dealId = startDeal)
             if (editId != null) (docs.get(editId) as? Loaded.Ok)?.value?.first?.let { d ->
                 s = s.copy(existingId = d.id, type = d.type, title = d.title, currency = d.currency, items = d.items, sections = d.sections,
                     notes = d.notes.orEmpty(), terms = d.terms.orEmpty(), validUntil = d.validUntil.orEmpty(), dueDate = d.dueDate.orEmpty(),
                     contactId = d.contactId, contactName = d.contactName, manual = d.manualContact, templateId = d.templateId,
-                    profileId = d.businessProfileId ?: s.profileId)
+                    profileId = d.businessProfileId ?: s.profileId, billTo = d.billTo)
             }
             if (s.items.isEmpty() && s.type.priced) s = s.copy(items = listOf(LineItem("", 1.0, 0, taxPct = s.defaultTax)))
             state.value = s
@@ -180,18 +193,38 @@ class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val d
 
     fun update(change: (EditorState) -> EditorState) { state.value = change(state.value).copy(problem = null) }
 
-    fun save() = viewModelScope.launch {
+    /** Creates a company (brand profile) from the editor, uploads its logo, and picks it. */
+    fun addCompany(c: app.zuri.android.domain.documents.CompanyProfile, logo: Pair<ByteArray, String>?, done: (Boolean) -> Unit) = viewModelScope.launch {
+        update { it.copy(saving = true) }
+        val saved = docs.saveCompany(c).getOrNull()
+        if (saved?.id != null && logo != null) docs.uploadLogo(saved.id!!, logo.first, logo.second)
+        val profiles = docs.profiles()
+        update { it.copy(saving = false, profiles = profiles, profileId = saved?.id ?: it.profileId, problem = if (saved == null) "Couldn't save the company" else null) }
+        done(saved != null)
+    }
+
+    /** Adds a new client to the account and picks them. */
+    fun addClient(name: String, phone: String?, email: String?, company: String?, done: (Boolean) -> Unit) = viewModelScope.launch {
+        update { it.copy(addingClient = true) }
+        val id = studio.addClient(name, phone, email, company)
+        if (id != null) update { it.copy(contactId = id, contactName = name.trim(), manual = null, people = listOf(id to name.trim()) + it.people, addingClient = false) }
+        else update { it.copy(addingClient = false, problem = "Couldn't add the client. Check the connection") }
+        done(id != null)
+    }
+
+    fun save(andSend: Boolean = false) = viewModelScope.launch {
         val s = state.value
         val items = s.items.filter { it.description.isNotBlank() && it.quantity > 0 }
         if (s.contactId == null && s.manual?.name.isNullOrBlank()) { update { it.copy(problem = "Choose who it's for") }; return@launch }
         if (s.type.priced && items.isEmpty()) { update { it.copy(problem = "Add at least one line with a description") }; return@launch }
         state.value = s.copy(saving = true)
         val d = DocDraft(s.type, s.title.ifBlank { null }, s.currency, items, s.sections, s.notes.ifBlank { null }, s.terms.ifBlank { null },
-            s.validUntil.ifBlank { null }, s.dueDate.ifBlank { null }, s.contactId, s.manual.takeIf { s.contactId == null }, s.templateId, s.profileId)
+            s.validUntil.ifBlank { null }, s.dueDate.ifBlank { null }, s.contactId, s.manual.takeIf { s.contactId == null }, s.templateId, s.profileId,
+            billTo = s.billTo?.takeIf { it.name.isNotBlank() }, dealId = s.dealId)
         val r = if (s.existingId != null) docs.update(s.existingId, d) else docs.create(d)
         state.value = state.value.copy(saving = false)
         when (r) {
-            is DocResult.Ok -> saved.value = r.document.id
+            is DocResult.Ok -> saved.value = r.document.id to andSend
             is DocResult.Failed -> update { it.copy(problem = r.message) }
         }
     }

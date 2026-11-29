@@ -124,8 +124,11 @@ class DocumentsImpl(
         }
     }
 
-    override suspend fun sendOnWhatsApp(id: String, caption: String?) = act("send") {
-        api.sendRaw("POST", "/api/documents/$id/send", caption?.takeIf { it.isNotBlank() }?.let { buildJsonObject { put("caption", it) }.toString() } ?: "{}")
+    override suspend fun sendOnWhatsApp(id: String, caption: String?, toContactId: String?) = act("send") {
+        api.sendRaw("POST", "/api/documents/$id/send", buildJsonObject {
+            caption?.takeIf { it.isNotBlank() }?.let { put("caption", it) }
+            toContactId?.let { put("toContactId", it) }
+        }.toString())
     }
 
     override suspend fun chatHistory(id: String) = runCatching {
@@ -155,6 +158,45 @@ class DocumentsImpl(
                 o.str("defaultCurrency"), o.double("defaultTaxRate") ?: 0.0, o.str("defaultTerms"))
         }
     }.getOrDefault(emptyList())
+
+    override suspend fun companies() = runCatching {
+        api.getRaw("/api/business-profiles").obj["profiles"].arr.map { company(it.obj) }
+    }.getOrDefault(emptyList())
+
+    private fun company(o: JsonObject): app.zuri.android.domain.documents.CompanyProfile {
+        val bank = o["bankDetails"].obj; val momo = o["mobileMoney"].obj
+        return app.zuri.android.domain.documents.CompanyProfile(
+            id = o.str("id"), name = o.str("name") ?: o.str("companyName").orEmpty(), companyName = o.str("companyName").orEmpty(), tagline = o.str("tagline").orEmpty(),
+            phone = o.str("phone").orEmpty(), email = o.str("email").orEmpty(), website = o.str("website").orEmpty(), address = o.str("address").orEmpty(),
+            taxId = o.str("taxId").orEmpty(), registrationNumber = o.str("registrationNumber").orEmpty(),
+            bankName = bank.str("bankName").orEmpty(), accountName = bank.str("accountName").orEmpty(), accountNumber = bank.str("accountNumber").orEmpty(), branchCode = bank.str("branchCode").orEmpty(),
+            momoProvider = momo.str("provider").orEmpty(), momoNumber = momo.str("number").orEmpty(),
+            currency = o.str("defaultCurrency") ?: "ZMW", taxRate = o.double("defaultTaxRate") ?: 0.0, terms = o.str("defaultTerms").orEmpty(),
+            paymentInstructions = o.str("paymentInstructions").orEmpty(), footer = o.str("footerText").orEmpty(), logoUrl = o.str("logoUrl"), isDefault = o.bool("isDefault") ?: false,
+        )
+    }
+
+    override suspend fun saveCompany(c: app.zuri.android.domain.documents.CompanyProfile): Result<app.zuri.android.domain.documents.CompanyProfile> = try {
+        val body = buildJsonObject {
+            put("name", c.name.ifBlank { c.companyName }); put("companyName", c.companyName.ifBlank { c.name })
+            fun opt(k: String, v: String) { if (v.isNotBlank()) put(k, v.trim()) }
+            opt("tagline", c.tagline); opt("phone", c.phone); opt("email", c.email); opt("website", c.website); opt("address", c.address)
+            opt("taxId", c.taxId); opt("registrationNumber", c.registrationNumber); opt("defaultTerms", c.terms); opt("paymentInstructions", c.paymentInstructions); opt("footerText", c.footer)
+            put("defaultCurrency", c.currency.ifBlank { "ZMW" }.uppercase().take(3)); put("defaultTaxRate", c.taxRate)
+            put("bankDetails", buildJsonObject { opt("bankName", c.bankName); opt("accountName", c.accountName); opt("accountNumber", c.accountNumber); opt("branchCode", c.branchCode) })
+            put("mobileMoney", buildJsonObject { opt("provider", c.momoProvider); opt("number", c.momoNumber) })
+        }.toString()
+        val raw = if (c.id == null) api.sendRaw("POST", "/api/business-profiles", body) else api.sendRaw("PATCH", "/api/business-profiles/${c.id}", body)
+        val o = CloudApi.JSON.parseToJsonElement(raw).obj
+        Result.success(company((o["profile"] as? JsonObject) ?: o))
+    } catch (e: CloudApi.HttpError) { Result.failure(IllegalStateException(serverError(e))) } catch (e: Exception) { Result.failure(IllegalStateException("Couldn't reach Zuri cloud")) }
+
+    override suspend fun setDefaultCompany(id: String) = runCatching { api.sendRaw("POST", "/api/business-profiles/$id/set-default", "{}") }.isSuccess
+    override suspend fun deleteCompany(id: String) = act("delete_company") { api.sendRaw("DELETE", "/api/business-profiles/$id", null) }
+    override suspend fun uploadLogo(id: String, bytes: ByteArray, mime: String) =
+        runCatching { api.uploadFile("/api/business-profiles/$id/assets", mapOf("type" to "logo"), "file", if (mime.contains("png")) "logo.png" else "logo.jpg", mime, bytes) }
+            .onFailure { ZuriLog.w("DOCS", "logo_failed", "detail" to (it.message ?: "").take(120)) }.isSuccess
+    override suspend fun logo(id: String) = runCatching { api.getBytes("/api/documents/assets/$id/logo") }.getOrNull()
 
     override fun shareLink(token: String) = "$apiBase/api/documents/shared/$token"
 
@@ -188,12 +230,25 @@ class DocumentsImpl(
             })
         }
         opt("templateId", d.templateId); opt("businessProfileId", d.businessProfileId)
+        d.dealId?.let { put("dealId", it) }
+        // The addressee rides in structuredData so it survives until the server reads it natively.
+        d.billTo?.let { b ->
+            put("structuredData", buildJsonObject {
+                put("billTo", buildJsonObject {
+                    put("name", b.name)
+                    b.company?.takeIf { it.isNotBlank() }?.let { put("company", it) }; b.email?.takeIf { it.isNotBlank() }?.let { put("email", it) }
+                    b.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }; b.address?.takeIf { it.isNotBlank() }?.let { put("address", it) }
+                    b.contactId?.let { put("contactId", it) }
+                })
+            })
+        }
     }.toString()
 
     private fun doc(o: JsonObject): Document {
         val sd = o["structuredData"].obj
         val contact = o["contact"] as? JsonObject
         val manual = (sd["manualContact"] as? JsonObject)?.let { m -> m.str("name")?.let { ManualContact(it, m.str("company"), m.str("email"), m.str("phone")) } }
+        val billTo = (sd["billTo"] as? JsonObject)?.let { b -> b.str("name")?.let { app.zuri.android.domain.documents.BillTo(it, b.str("company"), b.str("email"), b.str("phone"), b.str("address"), b.str("contactId")) } }
         return Document(
             id = o.str("id")!!, type = DocType.of(o.str("documentType")), number = o.str("documentNumber"), title = o.str("title") ?: "",
             status = DocStatus.of(o.str("status")), version = o.int("version") ?: 1, currency = o.str("currency") ?: "ZMW",
@@ -204,7 +259,7 @@ class DocumentsImpl(
             },
             sections = sd["sections"].arr.mapNotNull { s -> s.obj.let { so -> so.str("heading")?.let { Section(it, so.str("body") ?: "") } } },
             notes = sd.str("notes"), terms = sd.str("terms"), validUntil = sd.str("validUntil"), dueDate = sd.str("dueDate"),
-            contactId = o.str("contactId"), contactName = contact?.str("name"), manualContact = manual,
+            contactId = o.str("contactId"), contactName = contact?.str("name"), manualContact = manual, billTo = billTo,
             hasPdf = o.bool("hasPdf") ?: false, shareToken = o.str("shareToken"), aiGenerated = o.bool("aiGenerated") ?: false, aiSummary = o.str("aiSummary"),
             templateId = o.str("templateId"), businessProfileId = o.str("businessProfileId"), sourceDocumentId = o.str("sourceDocumentId"),
             createdAt = o.str("createdAt"), sentAt = o.str("sentAt"), viewedAt = o.str("viewedAt"), paidAt = o.str("paidAt"),

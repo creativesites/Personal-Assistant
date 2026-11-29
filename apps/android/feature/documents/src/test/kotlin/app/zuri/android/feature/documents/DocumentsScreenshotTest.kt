@@ -31,8 +31,8 @@ class DocumentsScreenshotTest {
     private fun doc(id: String, type: DocType, status: DocStatus, client: String, items: List<LineItem>, number: String, due: String? = null, paidAt: String? = null): Document {
         val t = DocumentMath.compute(items)
         return Document(id, type, number, "", status, 1, "ZMW", t.subtotalCents, t.discountCents, t.taxCents, t.totalCents, items, emptyList(),
-            "Thank you for your business.", null, null, due, "c-$id", client, null, true, "tok", false, null, null, null, null,
-            "2026-11-20T08:00:00Z", null, null, paidAt)
+            "Thank you for your business.", null, null, due, "c-$id", client, null, hasPdf = true, shareToken = "tok", aiGenerated = false, aiSummary = null, templateId = null, businessProfileId = null, sourceDocumentId = null,
+            createdAt = "2026-11-20T08:00:00Z", sentAt = null, viewedAt = null, paidAt = paidAt)
     }
 
     private val uniforms = listOf(LineItem("School uniform, size 8", 10.0, 25_000, taxPct = 16.0), LineItem("Name embroidery", 10.0, 3_500, discountPct = 10.0, taxPct = 16.0))

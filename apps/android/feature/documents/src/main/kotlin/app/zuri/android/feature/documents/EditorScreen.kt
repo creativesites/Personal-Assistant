@@ -57,10 +57,12 @@ import java.time.LocalDate
 /** New document or a draft's edit (M11). Totals update as you type, by the same rules as the server. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun EditorRoute(onBack: () -> Unit, onSaved: (String) -> Unit, vm: EditorViewModel = hiltViewModel()) {
+fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: EditorViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val saved by vm.saved.collectAsStateWithLifecycle()
-    LaunchedEffect(saved) { saved?.let(onSaved) }
+    LaunchedEffect(saved) { saved?.let { (id, send) -> onSaved(id, send) } }
+    var newClient by remember { mutableStateOf(false) }
+    var newCompany by remember { mutableStateOf(false) }
     val u = Zuri.universe
     var picking by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -74,6 +76,13 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String) -> Unit, vm: EditorViewMod
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DocType.entries.forEach { t -> FilterChip(s.type == t, { vm.update { st -> st.copy(type = t, items = if (t.priced && st.items.isEmpty()) listOf(LineItem("", 1.0, 0, taxPct = st.defaultTax)) else st.items) } }, { Text(t.label) }) }
                 }
+            }
+
+            // From: which of your companies this goes out as (logo, bank details, numbering).
+            SectionTitle(stringResource(R.string.co_pick))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                s.profiles.forEach { p -> FilterChip(s.profileId == p.id, { vm.update { it.copy(profileId = p.id, currency = p.currency ?: it.currency) } }, { Text(p.companyName ?: p.name) }) }
+                FilterChip(false, { newCompany = true }, { Text(stringResource(R.string.co_add_inline)) })
             }
 
             SectionTitle(stringResource(R.string.docs_for))
@@ -96,7 +105,35 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String) -> Unit, vm: EditorViewMod
                         s.people.filter { query.isBlank() || it.second.contains(query, true) }.take(6).forEach { p ->
                             Text(p.second, color = u.ink, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().tiltClickable { vm.update { it.copy(contactId = p.first, contactName = p.second) }; query = "" }.padding(vertical = 10.dp))
                         }
-                        Text(stringResource(R.string.docs_enter_manually), color = u.ion, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact(query)) } }.padding(top = 6.dp))
+                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(stringResource(R.string.docs_new_client), color = u.aurora, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { newClient = true }.padding(vertical = 6.dp))
+                            Text(stringResource(R.string.docs_enter_manually), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact(query)) } }.padding(vertical = 6.dp))
+                        }
+                    }
+                }
+            }
+
+            // Bill to: who the document is addressed to, when that isn't the person it's sent to.
+            SectionTitle(stringResource(R.string.docs_bill_to))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.docs_same_as_client), style = MaterialTheme.typography.titleSmall, color = u.ink)
+                        Text(stringResource(R.string.docs_bill_to_s), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
+                    }
+                    androidx.compose.material3.Switch(s.billTo == null, { same -> vm.update { it.copy(billTo = if (same) null else app.zuri.android.domain.documents.BillTo("")) } })
+                }
+                s.billTo?.let { b ->
+                    Field(b.name, stringResource(R.string.docs_f_name)) { v -> vm.update { it.copy(billTo = b.copy(name = v)) } }
+                    Field(b.company.orEmpty(), stringResource(R.string.docs_f_company)) { v -> vm.update { it.copy(billTo = b.copy(company = v)) } }
+                    Field(b.address.orEmpty(), stringResource(R.string.docs_f_address)) { v -> vm.update { it.copy(billTo = b.copy(address = v)) } }
+                    Field(b.phone.orEmpty(), stringResource(R.string.docs_f_phone)) { v -> vm.update { it.copy(billTo = b.copy(phone = v)) } }
+                    Field(b.email.orEmpty(), stringResource(R.string.docs_f_email)) { v -> vm.update { it.copy(billTo = b.copy(email = v)) } }
+                    if (b.name.isBlank()) {
+                        Text(stringResource(R.string.docs_or_pick), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.padding(top = 4.dp))
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            s.people.take(12).forEach { p -> FilterChip(false, { vm.update { it.copy(billTo = b.copy(name = p.second, contactId = p.first)) } }, { Text(p.second) }) }
+                        }
                     }
                 }
             }
@@ -165,12 +202,6 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String) -> Unit, vm: EditorViewMod
                     s.templates.forEach { t -> TemplateCard(t.name, s.templateId == t.id) { vm.update { it.copy(templateId = t.id) } } }
                 }
             }
-            if (s.profiles.size > 1) {
-                SectionTitle(stringResource(R.string.docs_brand))
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    s.profiles.forEach { p -> FilterChip(s.profileId == p.id, { vm.update { it.copy(profileId = p.id) } }, { Text(p.name) }) }
-                }
-            }
             Spacer(Modifier.height(24.dp))
         }
         // Sticky: the live total and Save.
@@ -187,9 +218,14 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String) -> Unit, vm: EditorViewMod
                 Text(docMoney(totals.totalCents, s.currency), style = MaterialTheme.typography.headlineSmall, color = u.ink)
             }
             s.problem?.let { Text(it, color = u.ember, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
-            LaunchButton(stringResource(R.string.docs_save_draft), { vm.save() }, Modifier.fillMaxWidth().padding(top = 8.dp), loading = s.saving, height = 50.dp)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                app.zuri.android.core.ui.universe.GhostButton(stringResource(R.string.docs_save_draft), { vm.save() }, Modifier.weight(1f))
+                LaunchButton(stringResource(R.string.docs_save_send), { vm.save(andSend = true) }, Modifier.weight(1.3f), enabled = s.contactId != null, loading = s.saving, height = 50.dp)
+            }
         }
     }
+    if (newCompany) CompanySheet(app.zuri.android.domain.documents.CompanyProfile(), null, s.saving, { newCompany = false }) { c, logo -> vm.addCompany(c, logo) { ok -> if (ok) newCompany = false } }
+    if (newClient) AddClientSheet(s.addingClient, { newClient = false }) { n, ph, em, co -> vm.addClient(n, ph, em, co) { ok -> if (ok) newClient = false } }
     if (catalogFor) ModalBottomSheet(onDismissRequest = { catalogFor = false }, containerColor = u.cardBottom) {
         var q by remember { mutableStateOf("") }
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
@@ -248,5 +284,28 @@ private fun TemplateCard(name: String, on: Boolean, onClick: () -> Unit) {
             repeat(4) { i -> androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(if (i == 0) 0.6f else 1f - i * 0.15f).height(if (i == 0) 6.dp else 3.dp).glass(RoundedCornerShape(2.dp))) }
         }
         Text(name, style = MaterialTheme.typography.labelMedium, color = if (on) u.ion else u.inkSoft, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** A new client, saved to your customers and picked for this document. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddClientSheet(busy: Boolean, onDismiss: () -> Unit, onAdd: (String, String?, String?, String?) -> Unit) {
+    val u = Zuri.universe
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var company by remember { mutableStateOf("") }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
+        Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.docs_new_client_t), style = MaterialTheme.typography.titleLarge, color = u.ink)
+            Text(stringResource(R.string.docs_new_client_s), style = MaterialTheme.typography.bodySmall, color = u.inkSoft)
+            Field(name, stringResource(R.string.docs_f_name)) { name = it }
+            Field(phone, stringResource(R.string.docs_f_phone_wa)) { phone = it }
+            Field(email, stringResource(R.string.docs_f_email)) { email = it }
+            Field(company, stringResource(R.string.docs_f_company)) { company = it }
+            LaunchButton(stringResource(R.string.docs_add_client), { onAdd(name, phone, email, company) }, Modifier.fillMaxWidth().padding(top = 12.dp), enabled = name.isNotBlank(), loading = busy, height = 48.dp)
+            Spacer(Modifier.height(28.dp))
+        }
     }
 }

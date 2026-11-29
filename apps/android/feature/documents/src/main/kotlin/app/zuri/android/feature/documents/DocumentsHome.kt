@@ -63,13 +63,13 @@ import app.zuri.android.domain.documents.Document
  * detail screen reached from More.
  */
 @Composable
-fun DocumentsHomeRoute(onOpen: (String) -> Unit, onNew: (DocType) -> Unit, onBack: (() -> Unit)? = null, vm: DocumentsHomeViewModel = hiltViewModel()) {
+fun DocumentsHomeRoute(onOpen: (String) -> Unit, onNew: (DocType) -> Unit, onBack: (() -> Unit)? = null, onCompanies: () -> Unit = {}, vm: DocumentsHomeViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val people by vm.people.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
     var drafting by remember { mutableStateOf(false) }
-    DocumentsHomeContent(ui, onOpen, { drafting = true; vm.loadPeople() }, { onNew(DocType.QUOTATION) }, onBack, { vm.load() })
+    DocumentsHomeContent(ui, onOpen, { drafting = true; vm.loadPeople() }, { onNew(DocType.QUOTATION) }, onBack, { vm.load() }, onCompanies)
     if (drafting) AiDraftSheet(people, busy, { drafting = false }) { type, who, text, done ->
         vm.draft(type, who, text) { r -> r.onSuccess { id -> drafting = false; onOpen(id) }; done(r.exceptionOrNull()?.message) }
     }
@@ -79,7 +79,7 @@ private enum class Filter(val label: Int) { ALL(R.string.docs_all), QUOTES(R.str
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, onAi: () -> Unit, onNew: () -> Unit, onBack: (() -> Unit)?, onRetry: () -> Unit) {
+fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, onAi: () -> Unit, onNew: () -> Unit, onBack: (() -> Unit)?, onRetry: () -> Unit, onCompanies: () -> Unit = {}) {
     val u = Zuri.universe
     var filter by remember { mutableStateOf(Filter.ALL) }
     var query by remember { mutableStateOf("") }
@@ -96,6 +96,8 @@ fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, o
                         icon = { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
                     GhostButton(stringResource(R.string.docs_new), onNew, Modifier.weight(1f))
                 }
+                Text(stringResource(R.string.co_manage) + " ›", style = MaterialTheme.typography.labelLarge, color = u.ion,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp).tiltClickable(onClick = onCompanies).padding(vertical = 6.dp))
                 val needs = needsYou(docs)
                 if (needs.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.docs_needs_you))

@@ -67,17 +67,28 @@ object DocumentMath {
 data class Section(val heading: String, val body: String)
 data class ManualContact(val name: String, val company: String? = null, val email: String? = null, val phone: String? = null)
 
+/**
+ * Who the document is addressed to ("Bill to"), when that isn't the person it's sent to: a company's
+ * accounts office, a parent paying for a child, a manager signing off. Stored in structuredData.billTo.
+ */
+data class BillTo(val name: String, val company: String? = null, val email: String? = null, val phone: String? = null, val address: String? = null, val contactId: String? = null)
+
 data class Document(
     val id: String, val type: DocType, val number: String?, val title: String, val status: DocStatus, val version: Int,
     val currency: String, val subtotalCents: Long, val discountCents: Long, val taxCents: Long, val totalCents: Long,
     val items: List<LineItem>, val sections: List<Section>, val notes: String?, val terms: String?,
     val validUntil: String?, val dueDate: String?,
     val contactId: String?, val contactName: String?, val manualContact: ManualContact?,
+    /** A separate addressee, when set. */
+    val billTo: BillTo? = null,
     val hasPdf: Boolean, val shareToken: String?, val aiGenerated: Boolean, val aiSummary: String?,
     val templateId: String?, val businessProfileId: String?, val sourceDocumentId: String?,
     val createdAt: String?, val sentAt: String?, val viewedAt: String?, val paidAt: String?,
 ) {
-    val clientName: String? get() = contactName ?: manualContact?.name
+    /** The name on the document: the addressee when set, else the person. */
+    val clientName: String? get() = billTo?.name ?: contactName ?: manualContact?.name
+    /** The person it's linked to and sent to. */
+    val recipientName: String? get() = contactName ?: manualContact?.name
     val editable: Boolean get() = status == DocStatus.DRAFT
     /** An invoice someone still owes. */
     val outstanding: Boolean get() = type == DocType.INVOICE && status in setOf(DocStatus.GENERATED, DocStatus.SENT, DocStatus.VIEWED, DocStatus.ACCEPTED, DocStatus.DOWNLOADED)
@@ -86,6 +97,17 @@ data class Document(
 data class DocEvent(val type: String, val at: String?)
 data class DocTemplate(val id: String, val name: String, val layoutKey: String?, val system: Boolean)
 data class BrandProfile(val id: String, val name: String, val companyName: String?, val isDefault: Boolean, val currency: String?, val taxRate: Double, val terms: String?)
+/** One of the owner's companies (brand profiles): what goes on the letterhead and how to pay. */
+data class CompanyProfile(
+    val id: String? = null, val name: String = "", val companyName: String = "", val tagline: String = "",
+    val phone: String = "", val email: String = "", val website: String = "", val address: String = "",
+    val taxId: String = "", val registrationNumber: String = "",
+    val bankName: String = "", val accountName: String = "", val accountNumber: String = "", val branchCode: String = "",
+    val momoProvider: String = "", val momoNumber: String = "",
+    val currency: String = "ZMW", val taxRate: Double = 0.0, val terms: String = "", val paymentInstructions: String = "", val footer: String = "",
+    val logoUrl: String? = null, val isDefault: Boolean = false,
+)
+
 data class QualityReport(val score: Int, val issues: List<String>, val recommendation: String?)
 
 /** What the editor saves: a new draft, or changes to one. */
@@ -93,6 +115,7 @@ data class DocDraft(
     val type: DocType, val title: String?, val currency: String, val items: List<LineItem>, val sections: List<Section>,
     val notes: String?, val terms: String?, val validUntil: String?, val dueDate: String?,
     val contactId: String?, val manualContact: ManualContact?, val templateId: String?, val businessProfileId: String?,
+    val billTo: BillTo? = null, val dealId: String? = null,
 )
 
 sealed interface DocResult {
@@ -118,14 +141,23 @@ interface Documents {
     suspend fun render(id: String): String?
     /** Downloads the rendered PDF into the app's cache and returns its path, rendering first if needed. */
     suspend fun pdf(id: String): Result<String>
-    /** Sends the PDF to the client on WhatsApp (renders if needed, marks it sent). Returns null on success. */
-    suspend fun sendOnWhatsApp(id: String, caption: String?): String?
+    /** Sends the PDF on WhatsApp (renders if needed, marks it sent): to [toContactId] when given, else the linked person. Null on success. */
+    suspend fun sendOnWhatsApp(id: String, caption: String?, toContactId: String? = null): String?
     suspend fun chatHistory(id: String): List<Pair<String, String>>
     /** "Add a 10% discount", "change the due date to Friday": Zuri edits the draft and replies. */
     suspend fun chat(id: String, instruction: String): Result<String>
     suspend fun quality(id: String): QualityReport?
     suspend fun templates(): List<DocTemplate>
     suspend fun profiles(): List<BrandProfile>
+    suspend fun companies(): List<CompanyProfile> = emptyList()
+    /** Creates (no id) or updates a company; returns it as saved. */
+    suspend fun saveCompany(c: CompanyProfile): Result<CompanyProfile> = Result.failure(UnsupportedOperationException())
+    suspend fun setDefaultCompany(id: String): Boolean = false
+    suspend fun deleteCompany(id: String): String? = "Not supported"
+    /** Uploads the company's logo (PNG or JPEG bytes). */
+    suspend fun uploadLogo(id: String, bytes: ByteArray, mime: String): Boolean = false
+    /** The logo image, for showing on the phone. */
+    suspend fun logo(id: String): ByteArray? = null
     /** The public link a client can open (records views). */
     fun shareLink(token: String): String
 }
