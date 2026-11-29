@@ -1,0 +1,13 @@
+package app.zuri.android.system
+
+import android.content.Intent
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * Where a home-screen shortcut asked to open (M14). Set by MainActivity from the "zuri.open" extra
+ * and consumed by the shell once the app is unlocked, so a shortcut never skips the app lock.
+ */
+object LaunchTarget {
+    val pending = MutableStateFlow<String?>(null)
+    fun from(intent: Intent?) { intent?.getStringExtra("zuri.open")?.let { pending.value = it; intent.removeExtra("zuri.open") } }
+}

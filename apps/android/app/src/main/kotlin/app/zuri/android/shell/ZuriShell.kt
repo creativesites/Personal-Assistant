@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,6 +142,17 @@ fun ZuriShell(
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
 ) {
     val nav = rememberNavController()
+    // Home-screen shortcuts (M14): only reached once unlocked, since the shell exists only then.
+    val launch by app.zuri.android.system.LaunchTarget.pending.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(launch) {
+        when (launch) {
+            "documents" -> nav.navigate(DocEditDest(type = "invoice"))
+            "memory" -> nav.navigate(MemoryHubDest)
+            "studio" -> nav.navigate(StudioHubDest())
+            "ask" -> nav.navigate(AskDest) { launchSingleTop = true }
+        }
+        app.zuri.android.system.LaunchTarget.pending.value = null
+    }
     var switcherOpen by rememberSaveable { mutableStateOf(false) }
 
     NavHost(nav, startDestination = TodayDest) {

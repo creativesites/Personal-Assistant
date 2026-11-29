@@ -49,6 +49,8 @@ class ZuriApplication : Application() {
             override fun onStop(owner: LifecycleOwner) {
                 appLock.get().onBackgrounded()
                 cloudSync.get().onBackground()
+                // The home-screen widget shows the day as it is now.
+                app.zuri.android.system.TodayWidget.refresh(this@ZuriApplication)
             }
             override fun onStart(owner: LifecycleOwner) {
                 // While Zuri is open, new cloud messages show up within seconds (D-21).

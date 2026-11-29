@@ -27,6 +27,7 @@ class MainActivity : FragmentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.state.value == AppState.Loading }
+        app.zuri.android.system.LaunchTarget.from(intent)
         // Zuri never shows its content in the recent-apps thumbnail (SECURITY_AND_PRIVACY.md §3.4).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
 
@@ -50,6 +51,11 @@ class MainActivity : FragmentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        app.zuri.android.system.LaunchTarget.from(intent)
     }
 
     private var lastDark: Boolean? = null

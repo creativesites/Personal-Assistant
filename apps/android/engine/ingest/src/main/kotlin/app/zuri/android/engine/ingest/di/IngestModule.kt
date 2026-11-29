@@ -29,6 +29,10 @@ abstract class IngestModule {
         fun replyActions() = ReplyActions()
 
         @Provides @Singleton
+        fun chatExportImporter(db: ZuriDatabase, clock: Clock): app.zuri.android.domain.capture.ChatExportImporter =
+            app.zuri.android.engine.ingest.pipeline.ChatExportImporterImpl(db, clock)
+
+        @Provides @Singleton
         fun replySender(@ApplicationContext context: Context, db: ZuriDatabase, actions: ReplyActions, clock: Clock): ReplySender =
             NotificationReplySender(context, db, actions, clock)
     }

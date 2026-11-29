@@ -38,6 +38,14 @@
 | 2026-11-29 | **M11 Documents built (cloud-bound).** New `:feature:documents`, the Documents tab of a business workspace and **More → Documents**.
 | 2026-11-29 | **Business AI, MeetingMind handoff, memory hub (v1).**
 | 2026-11-29 | **Studio × Documents round and M12 Business Intelligence.**
+| 2026-11-29 | **M14 system surfaces** (M13 skipped at the owner's request).
+  - **Today widget:** an orrery bitmap (24-hour ring, now as a comet, timed memory items as moons), the number waiting on you, open missions and the next time. Counts and times only, no names or text on the home screen. Refreshed every 30 minutes and on leaving the app.
+  - **Quick Settings tile:** pauses or resumes capture through `SourceSettingsRepository`.
+  - **WhatsApp "Export chat" import (.txt or .zip):**
+    - `ChatExport` parses Android, iPhone and US formats and infers day/month order (tests use invented text).
+    - The owner picks the chat and which sender is them; messages already stored (same direction and text, within a minute) are skipped.
+    - `created_at` is the message time, so auto-reply never treats history as new.
+  - **App shortcuts:** Draft a document, Teach Zuri, Studio, Ask. Routed through `LaunchTarget` into the shell, which exists only after unlock. |
   - **Documents:**
     - Send to (any synced WhatsApp contact, searched on the phone, recent chats first) is separate from the client details on the document (`billTo`).
     - "+ New client" inline; Save & send; a sticky Send bar; a send sheet that can change the recipient (`toContactId`).

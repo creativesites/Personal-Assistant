@@ -31,6 +31,17 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Zuri"
         tools:targetApi="36">
+        <!-- Quick Settings: pause or resume capture (M14). -->
+        <service android:name=".system.CaptureTileService" android:exported="true" android:label="@string/tile_label"
+            android:icon="@drawable/ic_zuri_monochrome" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <!-- Home-screen widget: today as a small orrery (M14). Counts only, no names. -->
+        <receiver android:name=".system.TodayWidget" android:exported="true" android:label="@string/widget_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget" />
+        </receiver>
+
         <!-- "Import into Zuri": an AI's answer shared from Claude, ChatGPT, Gemini or DeepSeek opens the import preview. -->
         <activity android:name=".imports.ImportShareActivity" android:exported="true" android:label="@string/import_share_label"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/Theme.Zuri.Splash">
@@ -41,6 +52,7 @@
                 <data android:mimeType="application/json" />
                 <data android:mimeType="text/csv" />
                 <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
 
@@ -73,12 +85,14 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Zuri.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
             <!-- Opens a downloaded cloud document in another app, one file at a time, read-only (D-21). -->
         <provider

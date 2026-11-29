@@ -53,6 +53,7 @@ abstract class ZuriDatabase : RoomDatabase() {
     abstract fun workspaceMoveDao(): WorkspaceMoveDao
     abstract fun cloudSyncDao(): CloudSyncDao
     abstract fun cloudCacheDao(): CloudCacheDao
+    abstract fun exportDao(): ExportDao
     abstract fun relateDao(): RelateDao
     abstract fun lifeDao(): LifeDao
 

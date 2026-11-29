@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the Zuri icon (M14). Each opens Zuri (behind the app lock) at that place. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="draft_document" android:enabled="true" android:icon="@drawable/ic_zuri_monochrome"
+        android:shortcutShortLabel="@string/sc_document" android:shortcutLongLabel="@string/sc_document_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.zuri.android" android:targetClass="app.zuri.android.MainActivity">
+            <extra android:name="zuri.open" android:value="documents" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="teach" android:enabled="true" android:icon="@drawable/ic_zuri_monochrome"
+        android:shortcutShortLabel="@string/sc_memory" android:shortcutLongLabel="@string/sc_memory_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.zuri.android" android:targetClass="app.zuri.android.MainActivity">
+            <extra android:name="zuri.open" android:value="memory" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="studio" android:enabled="true" android:icon="@drawable/ic_zuri_monochrome"
+        android:shortcutShortLabel="@string/sc_studio" android:shortcutLongLabel="@string/sc_studio_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.zuri.android" android:targetClass="app.zuri.android.MainActivity">
+            <extra android:name="zuri.open" android:value="studio" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="ask" android:enabled="true" android:icon="@drawable/ic_zuri_monochrome"
+        android:shortcutShortLabel="@string/sc_ask" android:shortcutLongLabel="@string/sc_ask">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.zuri.android" android:targetClass="app.zuri.android.MainActivity">
+            <extra android:name="zuri.open" android:value="ask" />
+        </intent>
+    </shortcut>
+</shortcuts>
