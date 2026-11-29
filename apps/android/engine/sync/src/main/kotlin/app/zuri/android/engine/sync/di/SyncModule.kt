@@ -77,6 +77,10 @@ object SyncModule {
         app.zuri.android.engine.sync.DocumentsImpl(api, store, java.io.File(context.cacheDir, "docs"), db.cloudCacheDao(), base)
 
     @Provides @Singleton
+    fun businessAi(api: CloudApi, store: CloudAccountStore, advisor: app.zuri.android.domain.cloud.CloudAdvisor, db: ZuriDatabase): app.zuri.android.domain.business.BusinessAi =
+        app.zuri.android.engine.sync.BusinessAiImpl(api, store, advisor, db.cloudCacheDao())
+
+    @Provides @Singleton
     fun meetingHandoff(api: CloudApi, store: CloudAccountStore): app.zuri.android.domain.meetings.MeetingHandoff =
         app.zuri.android.engine.sync.MeetingHandoffImpl(api, store)
 

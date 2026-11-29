@@ -182,4 +182,27 @@
     <string name="f_close_date">Close date (YYYY-MM-DD)</string>
     <string name="f_quantity">Quantity</string>
     <string name="f_budget">Budget (K)</string>
+    <string name="ai_likelihood">Likely to buy</string>
+    <string name="ai_likelihood_none">Not enough signals yet.</string>
+    <string name="ai_next_move">Your next move</string>
+    <string name="ai_refresh">Ask again</string>
+    <string name="ai_thinking">Zuri is thinking it through…</string>
+    <string name="ai_say">Say</string>
+    <string name="ai_copy">Copy</string>
+    <string name="ai_draft_this">Draft it in their chat</string>
+    <string name="ai_follow_up">Follow up</string>
+    <string name="ai_follow_t">Follow up with %1$s</string>
+    <string name="ai_follow_s">Zuri writes from your real chat, in your voice. Nothing goes out until you tap Send.</string>
+    <string name="ai_follow_custom">Or say what you want to say</string>
+    <string name="ai_draft">Draft</string>
+    <string name="ai_drafting">Writing options in your voice…</string>
+    <string name="ai_send">Send from my WhatsApp</string>
+    <string name="ai_sent">Sent.</string>
+    <string name="ai_brief">Today in your business</string>
+    <string name="ai_at_risk">%1$s at risk with %2$d people</string>
+    <string name="ai_ask_business">Ask your business</string>
+    <string name="ai_ask_hint">e.g. Which customers haven’t paid?</string>
+    <string name="ai_found_n">Found %1$d</string>
+    <string name="ai_no_answer">Zuri couldn’t answer that. Try asking another way.</string>
+    <string name="ai_clear">Clear</string>
 </resources>

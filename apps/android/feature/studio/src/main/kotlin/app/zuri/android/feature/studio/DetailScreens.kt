@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Delete
@@ -84,6 +85,10 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
     val u = Zuri.universe
     var editing by remember { mutableStateOf(false) }
     var newDeal by remember { mutableStateOf(false) }
+    var following by remember { mutableStateOf(false) }
+    val likelihood by vm.coach.likelihood.collectAsStateWithLifecycle()
+    val move by vm.coach.move.collectAsStateWithLifecycle()
+    val follow by vm.coach.follow.collectAsStateWithLifecycle()
     val name = (ui as? Ui.Ready)?.value?.contact?.name
     StudioScreen(name ?: stringResource(R.string.studio_person), null, ui, onBack, { vm.load() }) { v ->
         val c = v.contact
@@ -93,6 +98,7 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
         }
         ActionPills(buildList {
             c.conversationId?.let { add(Action(Icons.Rounded.Chat, stringResource(R.string.studio_open_chat)) { onOpenChat(it) }) }
+            if (c.conversationId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
             c.phone?.let { p -> add(Action(Icons.Rounded.Call, stringResource(R.string.studio_call)) { dial(ctx, p) }) }
             add(Action(Icons.Rounded.Add, stringResource(R.string.studio_new_deal)) { newDeal = true })
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
@@ -105,6 +111,8 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
             StatTile(c.health?.toString() ?: "—", stringResource(R.string.studio_health), u.aurora, 1, Modifier.weight(1f))
             StatTile(moneyShort(v.deals.filter { it.stage != DealStage.LOST }.sumOf { it.valueCents ?: 0 }), stringResource(R.string.studio_in_deals), u.star, 2, Modifier.weight(1f))
         }
+        NextMoveCard(move, c.conversationId != null, { vm.coach.nextMove() }) { instruction -> vm.coach.closeFollow(); following = true; vm.coach.draft(instruction) }
+        likelihood?.let { LikelihoodCard(it) }
         SectionHeader(stringResource(R.string.studio_pipeline_stage))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LEAD_STAGES.forEach { s -> FilterChip(c.stage == s, { if (c.stage != s) vm.edit(Entity.CONTACT, mapOf("pipelineStage" to s)) }, { Text(leadStageLabel(s)) }) }
@@ -150,6 +158,7 @@ fun ContactDetailRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenD
             listOf(FormField("title", stringResource(R.string.f_title), required = true), FormField("value", stringResource(R.string.f_value), number = true)),
             busy, { newDeal = false },
         ) { f, done -> vm.newDeal(f["title"]!!.trim(), cents(f["value"]), done) }
+        if (following) FollowUpSheet(c.name, follow, { vm.coach.draft(it) }, { id, o -> vm.coach.send(id, o) }) { following = false }
     }
 }
 
@@ -291,12 +300,17 @@ fun DealDetailRoute(onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenP
     val u = Zuri.universe
     var editing by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
+    var following by remember { mutableStateOf(false) }
+    val likelihood by vm.coach.likelihood.collectAsStateWithLifecycle()
+    val move by vm.coach.move.collectAsStateWithLifecycle()
+    val follow by vm.coach.follow.collectAsStateWithLifecycle()
     StudioScreen((ui as? Ui.Ready)?.value?.title ?: stringResource(R.string.studio_deals), null, ui, onBack, { vm.load() }) { d ->
         DetailHero(skinFor(d.contactId ?: d.id), initialOf(d.contactName ?: d.title), d.title, d.contactName) {
             UChip(stageLabel(d.stage), stageColor(d.stage))
         }
         ActionPills(buildList {
             d.contactId?.let { add(Action(Icons.Rounded.Person, d.contactName ?: stringResource(R.string.studio_person)) { onOpenContact(it) }) }
+            if (d.contactId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
             if (d.stage != DealStage.WON) add(Action(Icons.Rounded.Star, stringResource(R.string.studio_mark_won), u.aurora) { vm.move(DealStage.WON) })
             if (d.stage == DealStage.WON) add(Action(Icons.Rounded.RocketLaunch, stringResource(R.string.studio_start_project), u.aurora) {
@@ -313,6 +327,10 @@ fun DealDetailRoute(onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenP
             StatTile(money(d.valueCents, d.currency), stringResource(R.string.f_value_plain), u.ink, 0, Modifier.weight(1f))
             StatTile(d.probability?.let { "$it%" } ?: "—", stringResource(R.string.studio_probability), u.ion, 1, Modifier.weight(1f))
             StatTile(shortDate(d.expectedClose) ?: "—", stringResource(R.string.studio_close_by), u.star, 2, Modifier.weight(1f))
+        }
+        if (d.contactId != null && d.stage != DealStage.WON && d.stage != DealStage.LOST) {
+            NextMoveCard(move, true, { vm.coach.nextMove() }) { instruction -> vm.coach.closeFollow(); following = true; vm.coach.draft(instruction) }
+            likelihood?.let { LikelihoodCard(it) }
         }
         SectionHeader(stringResource(R.string.studio_stage))
         StageLadder(d.stage) { vm.move(it) }
@@ -334,6 +352,7 @@ fun DealDetailRoute(onBack: () -> Unit, onOpenContact: (String) -> Unit, onOpenP
                 put("expectedCloseDate", date.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) })
             }, done)
         }
+        if (following) FollowUpSheet(d.contactName ?: d.title, follow, { vm.coach.draft(it) }, { id, o -> vm.coach.send(id, o) }) { following = false }
     }
 }
 

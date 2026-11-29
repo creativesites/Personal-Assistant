@@ -21,6 +21,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 
 /** A screen's data: loading, then what the cloud returned (or why it couldn't). */
 sealed interface Ui<out T> {
@@ -56,10 +57,22 @@ abstract class StudioVm<T> : ViewModel() {
     }
 }
 
-data class Hub(val pulse: BusinessPulse?, val bundles: List<ActionBundle>, val noticed: List<NoticedEvent>)
+data class Hub(val pulse: BusinessPulse?, val bundles: List<ActionBundle>, val noticed: List<NoticedEvent>, val brief: app.zuri.android.domain.business.BusinessBrief? = null)
 
 @HiltViewModel
-class StudioHubViewModel @Inject constructor(private val studio: BusinessStudio) : StudioVm<Hub>() {
+class StudioHubViewModel @Inject constructor(private val studio: BusinessStudio, private val ai: app.zuri.android.domain.business.BusinessAi) : StudioVm<Hub>() {
+    /** "Ask your business": matching records and Zuri's advice, side by side. */
+    val answer = MutableStateFlow<AskUi>(AskUi.Idle)
+    fun ask(q: String) {
+        if (q.isBlank()) return
+        answer.value = AskUi.Working(q)
+        viewModelScope.launch {
+            val found = async { ai.find(q).getOrNull() }
+            val advice = async { ai.advise(q).getOrNull() }
+            answer.value = AskUi.Done(q, found.await(), advice.await())
+        }
+    }
+    fun clearAnswer() { answer.value = AskUi.Idle }
     override suspend fun fetch(): Loaded<Hub> {
         val pulse = studio.pulse()
         if (pulse is Loaded.NotConnected) return Loaded.NotConnected
@@ -67,7 +80,8 @@ class StudioHubViewModel @Inject constructor(private val studio: BusinessStudio)
         val noticed = (studio.noticed() as? Loaded.Ok)?.value.orEmpty()
         val p = (pulse as? Loaded.Ok)?.value
         if (p == null && pulse is Loaded.Failed && bundles.isEmpty() && noticed.isEmpty()) return pulse
-        return Loaded.Ok(Hub(p, bundles, noticed), (pulse as? Loaded.Ok)?.cachedAt)
+        val brief = (ai.brief() as? Loaded.Ok)?.value
+        return Loaded.Ok(Hub(p, bundles, noticed, brief), (pulse as? Loaded.Ok)?.cachedAt)
     }
     /** Runs the chosen steps; [done] gets a one-line result for the owner. */
     fun approve(bundle: ActionBundle, chosen: Set<Int>, done: (app.zuri.android.domain.business.BundleResult) -> Unit) {
@@ -160,9 +174,12 @@ abstract class DetailVm<T>(protected val studio: BusinessStudio, private val sav
 data class ContactView(val contact: app.zuri.android.domain.business.ContactDetail, val deals: List<Deal>)
 
 @HiltViewModel
-class ContactDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<ContactView>(studio, saved) {
+class ContactDetailViewModel @Inject constructor(
+    saved: SavedStateHandle, studio: BusinessStudio, ai: app.zuri.android.domain.business.BusinessAi, replies: app.zuri.android.domain.cloud.CloudReplies,
+) : DetailVm<ContactView>(studio, saved) {
+    val coach = Coach(viewModelScope, ai, replies)
     override suspend fun fetch(): Loaded<ContactView> = when (val c = studio.contact(id)) {
-        is Loaded.Ok -> Loaded.Ok(ContactView(c.value, (studio.deals() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id }), c.cachedAt)
+        is Loaded.Ok -> Loaded.Ok(ContactView(c.value, (studio.deals() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id }).also { coach.bind(it.contact, it.deals) }, c.cachedAt)
         Loaded.NotConnected -> Loaded.NotConnected
         is Loaded.Failed -> c
     }
@@ -187,8 +204,19 @@ class ProductDetailViewModel @Inject constructor(saved: SavedStateHandle, studio
 }
 
 @HiltViewModel
-class DealDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<Deal>(studio, saved) {
-    override suspend fun fetch(): Loaded<Deal> = pick(studio.deals()) { it.id == id }
+class DealDetailViewModel @Inject constructor(
+    saved: SavedStateHandle, studio: BusinessStudio, ai: app.zuri.android.domain.business.BusinessAi, replies: app.zuri.android.domain.cloud.CloudReplies,
+) : DetailVm<Deal>(studio, saved) {
+    val coach = Coach(viewModelScope, ai, replies)
+    override suspend fun fetch(): Loaded<Deal> {
+        val all = studio.deals()
+        val d = pick(all) { it.id == id }
+        // The coach works on the person behind the deal, with all their deals in view.
+        (d as? Loaded.Ok)?.value?.contactId?.let { cid ->
+            (studio.contact(cid) as? Loaded.Ok)?.value?.let { c -> coach.bind(c, (all as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == cid }) }
+        }
+        return d
+    }
     fun move(stage: DealStage) = change({ studio.moveDeal(id, stage) })
     /** [done] gets null on success, else the server's reason. */
     fun startProject(done: (String?) -> Unit) { var p: String? = null; change({ studio.startProject(id).also { p = it } == null }) { done(p) } }
@@ -199,4 +227,10 @@ internal fun <T> pick(list: Loaded<List<T>>, match: (T) -> Boolean): Loaded<T> =
     is Loaded.Ok -> list.value.firstOrNull(match)?.let { Loaded.Ok(it, list.cachedAt) } ?: Loaded.Failed("This no longer exists")
     Loaded.NotConnected -> Loaded.NotConnected
     is Loaded.Failed -> list
+}
+
+sealed interface AskUi {
+    data object Idle : AskUi
+    data class Working(val question: String) : AskUi
+    data class Done(val question: String, val found: app.zuri.android.domain.business.BusinessAnswer?, val advice: String?) : AskUi
 }

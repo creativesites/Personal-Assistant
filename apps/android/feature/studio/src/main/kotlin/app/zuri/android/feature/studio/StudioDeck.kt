@@ -116,7 +116,12 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
                 Box(Modifier.fillMaxSize()) {
                     when (p.section) {
                         null -> if (p.label == R.string.studio_workspace_tab) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { workspace?.invoke() }
-                            else StudioHubRoute(onOpen = ::go, onBack = null, embedded = true)
+                            else StudioHubRoute(onOpen = ::go, onBack = null, embedded = true, onOpenRecord = { r ->
+                                when (r.kind) {
+                                    "contacts" -> nav.contact(r.id); "products" -> nav.product(r.id); "suppliers" -> nav.supplier(r.id); "projects" -> nav.project(r.id)
+                                    else -> Unit
+                                }
+                            })
                         StudioSection.CUSTOMERS -> CustomersRoute(onBack = {}, onOpen = nav.contact)
                         StudioSection.LEADS -> LeadsRoute(onBack = {}, onOpen = nav.contact)
                         StudioSection.DEALS -> DealsRoute(onBack = {}, onOpen = nav.deal)

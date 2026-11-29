@@ -64,11 +64,16 @@ enum class StudioSection { CUSTOMERS, LEADS, DEALS, PROJECTS, CATALOG, SUPPLIERS
  * [onBack] null = shown as a root tab (business workspace); otherwise a detail screen from More.
  */
 @Composable
-fun StudioHubRoute(onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)? = null, footer: @Composable () -> Unit = {}, embedded: Boolean = false, vm: StudioHubViewModel = hiltViewModel()) {
+fun StudioHubRoute(
+    onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)? = null, footer: @Composable () -> Unit = {}, embedded: Boolean = false,
+    onOpenRecord: (app.zuri.android.domain.business.FoundRecord) -> Unit = {}, vm: StudioHubViewModel = hiltViewModel(),
+) {
+    val answer by vm.answer.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
     val busy by vm.busy.collectAsStateWithLifecycle()
-    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer, busy = busy, onApprove = vm::approve, embedded = embedded)
+    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer, busy = busy, onApprove = vm::approve, embedded = embedded,
+        ask = { AskBusiness(answer, vm::ask, onOpenRecord, vm::clearAnswer) })
 }
 
 @Composable
@@ -78,6 +83,7 @@ fun StudioHubContent(
     busy: Boolean = false,
     onApprove: (app.zuri.android.domain.business.ActionBundle, Set<Int>, (app.zuri.android.domain.business.BundleResult) -> Unit) -> Unit = { _, _, _ -> },
     embedded: Boolean = false,
+    ask: @Composable () -> Unit = {},
 ) {
     val u = Zuri.universe
     var reviewing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.zuri.android.domain.business.ActionBundle?>(null) }
@@ -94,6 +100,7 @@ fun StudioHubContent(
             }
             BusinessOrbit(onOpen)
             StudioState(ui, onRetry) { hub ->
+                hub.brief?.let { BriefCard(it) }
                 hub.pulse?.let { p ->
                     StatRow {
                         StatTile(moneyShort(p.cashCollectedCents), stringResource(R.string.studio_collected), u.aurora, 0, Modifier.weight(1f))
@@ -107,6 +114,7 @@ fun StudioHubContent(
                         }
                     }
                 }
+                ask()
                 result?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = u.aurora, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
                 if (hub.bundles.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.studio_bundles))
