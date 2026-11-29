@@ -71,6 +71,18 @@ class CloudSyncImpl(
         if (enabled) { schedule(); syncNow(); pushToken?.let { registerPush(it, pushAppVersion) } } else work.cancelUniqueWork(PERIODIC)
     }
 
+    // ── G5 review queue ─────────────────────────────────────────────────────
+    override val needsReview: Flow<List<app.zuri.android.domain.cloud.ReviewCapture>> =
+        db.cloudSyncDao().observeConflicts().let { f -> kotlinx.coroutines.flow.flow { f.collect { rows ->
+            emit(rows.map { app.zuri.android.domain.cloud.ReviewCapture(it.messageId, it.chat, it.text, it.sentAt, it.direction == "OUTGOING") })
+        } } }
+
+    override suspend fun resolveReview(messageId: String, keep: Boolean) {
+        val dao = db.cloudSyncDao()
+        if (keep) dao.setSyncState(messageId, app.zuri.android.data.local.db.SyncState.SYNCED.name)
+        else dao.discardCapture(messageId, System.currentTimeMillis())
+    }
+
     // ── Push tickles (G7) ───────────────────────────────────────────────────
     @Volatile private var pushToken: String? = null
     @Volatile private var pushAppVersion: String? = null

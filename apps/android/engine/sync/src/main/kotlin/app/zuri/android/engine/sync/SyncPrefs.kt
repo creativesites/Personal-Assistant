@@ -35,6 +35,20 @@ class SyncPrefs(private val store: DataStore<Preferences>) {
     suspend fun setUpload(on: Boolean, now: Long) = store.edit { it[uploadKey] = on; if (on && it[uploadSinceKey] == null) it[uploadSinceKey] = now - 3 * 86_400_000L }
     fun uploadOf(p: Preferences) = p[uploadKey] ?: false
     suspend fun clear() = store.edit { it.clear() }
+    private val cloudDraftsKey = booleanPreferencesKey("cloud_ai_drafts")
+    private val cloudAskKey = booleanPreferencesKey("cloud_ai_ask")
+    /** Reply drafts and auto-replies by the cloud engine (on by default once connected). */
+    suspend fun cloudDrafts() = store.data.first()[cloudDraftsKey] ?: true
+    suspend fun cloudAsk() = store.data.first()[cloudAskKey] ?: true
+    fun cloudDraftsOf(p: Preferences) = p[cloudDraftsKey] ?: true
+    fun cloudAskOf(p: Preferences) = p[cloudAskKey] ?: true
+    suspend fun setCloudUse(drafts: Boolean, ask: Boolean) = store.edit { it[cloudDraftsKey] = drafts; it[cloudAskKey] = ask }
+    /** The owner's Advisor session on the server, one for personal and one for business questions. */
+    suspend fun advisorSession(business: Boolean): String? = store.data.first()[stringPreferencesKey(if (business) "advisor_business" else "advisor_personal")]
+    suspend fun setAdvisorSession(business: Boolean, id: String?) = store.edit {
+        val k = stringPreferencesKey(if (business) "advisor_business" else "advisor_personal")
+        if (id == null) it.remove(k) else it[k] = id
+    }
 
     fun enabledOf(p: Preferences) = p[enabledKey] ?: false
     fun lastSuccessOf(p: Preferences) = p[lastSuccessKey]

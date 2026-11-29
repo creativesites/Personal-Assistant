@@ -41,7 +41,10 @@ class AutoReplyWorker(context: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result {
         val conv = inputData.getString(KEY_CONVERSATION) ?: return Result.failure()
         val trigger = inputData.getString(KEY_TRIGGER) ?: return Result.failure()
-        EntryPointAccessors.fromApplication(applicationContext, Deps::class.java).engine().handle(conv, trigger)
+        app.zuri.android.core.common.ZuriLog.i("AutoReply", "worker_start")
+        val outcome = runCatching { EntryPointAccessors.fromApplication(applicationContext, Deps::class.java).engine().handle(conv, trigger) }
+            .onFailure { app.zuri.android.core.common.ZuriLog.w("AutoReply", "worker_error", "error" to (it.message ?: it.javaClass.simpleName).take(160)) }
+        app.zuri.android.core.common.ZuriLog.i("AutoReply", "worker_done", "outcome" to (outcome.getOrNull()?.name ?: "none"))
         return Result.success()
     }
 
@@ -67,6 +70,7 @@ class AndroidAutoReplies(
     private val minKey = intPreferencesKey("min_delay_minutes")
     private val maxKey = intPreferencesKey("max_delay_minutes")
     private val scheduled = mutableMapOf<String, String>()
+    private val seenOld = mutableSetOf<String>()
 
     override val settings: Flow<AutoReplySettings> = store.data.map { p ->
         val d = AutoReplySettings()
@@ -90,6 +94,7 @@ class AndroidAutoReplies(
 
     override suspend fun setEnabled(id: ConversationId, on: Boolean) {
         db.conversationDao().setAutoReply(id.value, on)
+        app.zuri.android.core.common.ZuriLog.i("AutoReply", if (on) "chat_on" else "chat_off")
         if (!on) WorkManager.getInstance(context).cancelUniqueWork(workName(id.value))
     }
 
@@ -103,14 +108,20 @@ class AndroidAutoReplies(
     fun start(scope: CoroutineScope) = scope.launch {
         db.conversationDao().observeAutoReplyTriggers().collect { triggers ->
             val s = current()
-            if (s.paused) return@collect
+            if (s.paused) { app.zuri.android.core.common.ZuriLog.i("AutoReply", "paused", "chats" to triggers.size); return@collect }
             val now = clock.nowMillis()
             for (t in triggers) {
+                if (scheduled[t.conversationId] == t.messageId) continue
                 // Only messages that just arrived; never old ones when a chat is first switched on.
-                if (now - t.createdAt > FRESH_MILLIS || scheduled[t.conversationId] == t.messageId) continue
+                if (now - t.createdAt > FRESH_MILLIS) {
+                    if (seenOld.add(t.messageId)) app.zuri.android.core.common.ZuriLog.i("AutoReply", "not_fresh", "age_s" to (now - t.createdAt) / 1000)
+                    continue
+                }
                 if (db.autoReplyDao().handled(t.messageId)) continue
                 scheduled[t.conversationId] = t.messageId
-                schedule(t.conversationId, t.messageId, delaySeconds(s))
+                val delay = delaySeconds(s)
+                app.zuri.android.core.common.ZuriLog.i("AutoReply", "scheduled", "delay_s" to delay)
+                schedule(t.conversationId, t.messageId, delay)
             }
         }
     }

@@ -74,6 +74,7 @@ data class AiSettingsState(
     val checks: Map<String, ModelCheck> = emptyMap(),
     val testing: Boolean = false,
     val message: String? = null,
+    val use: app.zuri.android.domain.cloud.CloudAiUse = app.zuri.android.domain.cloud.CloudAiUse(),
 )
 
 @HiltViewModel
@@ -81,8 +82,11 @@ class AiSettingsViewModel @Inject constructor(private val ai: AiSettings, privat
     private val _state = MutableStateFlow(AiSettingsState())
     val state: StateFlow<AiSettingsState> = _state
 
+    init { viewModelScope.launch { ai.use.collect { u -> _state.value = _state.value.copy(use = u) } } }
+    fun setUse(use: app.zuri.android.domain.cloud.CloudAiUse) = viewModelScope.launch { ai.setUse(use) }
+
     fun load() = viewModelScope.launch {
-        if (account.state.value !is CloudAccountState.Connected) { _state.value = AiSettingsState(loading = false, connected = false); return@launch }
+        if (account.state.value !is CloudAccountState.Connected) { _state.value = _state.value.copy(loading = false, connected = false); return@launch }
         val jobs = runCatching { ai.jobs() }.getOrDefault(emptyList())
         val keys = runCatching { ai.keys() }.getOrDefault(emptyList())
         val spend = runCatching { ai.spend() }.getOrNull()
@@ -151,6 +155,11 @@ fun AiSettingsRoute(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltVie
                     Text(m, style = MaterialTheme.typography.bodySmall, color = u.ink, modifier = Modifier.weight(1f))
                     IconButton(onClick = viewModel::clearMessage) { Icon(Icons.Rounded.Close, null, tint = u.inkMuted) }
                 }
+            }
+            SectionHeader(stringResource(R.string.ai_use))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).glass(RoundedCornerShape(22.dp)).padding(vertical = 4.dp)) {
+                UseRow(stringResource(R.string.ai_use_drafts_t), stringResource(R.string.ai_use_drafts_s), state.use.drafts) { viewModel.setUse(state.use.copy(drafts = it)) }
+                UseRow(stringResource(R.string.ai_use_ask_t), stringResource(R.string.ai_use_ask_s), state.use.ask) { viewModel.setUse(state.use.copy(ask = it)) }
             }
             state.spend?.let { s ->
                 SectionHeader(stringResource(R.string.ai_spend))
@@ -260,3 +269,15 @@ private fun JobCard(job: AiJob, checks: Map<String, ModelCheck>, vm: AiSettingsV
     }
 }
 
+
+@Composable
+private fun UseRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val u = Zuri.universe
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = u.ink)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = u.inkSoft)
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = onChange)
+    }
+}

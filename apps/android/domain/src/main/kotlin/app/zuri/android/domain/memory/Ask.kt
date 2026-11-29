@@ -18,7 +18,7 @@ data class AskSource(
 
 sealed interface AskAnswer {
     /** [text] cites [sources] by number; every cited number exists in [sources]. */
-    data class Answered(val text: String, val sources: List<AskSource>, val byModel: Boolean) : AskAnswer
+    data class Answered(val text: String, val sources: List<AskSource>, val byModel: Boolean, val byCloud: Boolean = false) : AskAnswer
     /** Nothing stored answers the question. [closest] are the nearest matches, if any. */
     data class NotFound(val closest: List<AskSource>) : AskAnswer
 }

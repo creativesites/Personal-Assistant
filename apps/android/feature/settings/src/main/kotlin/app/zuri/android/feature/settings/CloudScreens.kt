@@ -96,6 +96,8 @@ class CloudViewModel @Inject constructor(private val account: CloudAccount, priv
     fun setUpload(on: Boolean) = viewModelScope.launch { sync.setUploadCaptures(on) }
     fun clearMedia() = viewModelScope.launch { sync.clearMediaCache() }
     fun disconnect(remove: Boolean) = viewModelScope.launch { account.disconnect(remove) }
+    val review: StateFlow<List<app.zuri.android.domain.cloud.ReviewCapture>> = sync.needsReview.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun resolve(id: String, keep: Boolean) = viewModelScope.launch { sync.resolveReview(id, keep) }
 }
 
 /** Settings → Zuri cloud (M7): connect this phone, then the chat sync controls (D-21). */
@@ -104,10 +106,11 @@ fun CloudRoute(onBack: () -> Unit, viewModel: CloudViewModel = hiltViewModel()) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val review by viewModel.review.collectAsStateWithLifecycle()
     CloudContent(
         state, status, form, onBack, viewModel::google, viewModel::sendCode, viewModel::verify,
         { viewModel.setSync(it) }, viewModel::syncNow, { viewModel.setWifiOnly(it) }, { viewModel.clearMedia() }, { viewModel.disconnect(it) },
-        onUpload = { viewModel.setUpload(it) },
+        onUpload = { viewModel.setUpload(it) }, review = review, onResolve = viewModel::resolve,
     )
 }
 
@@ -117,12 +120,17 @@ fun CloudContent(
     onGoogle: () -> Unit, onSendCode: (String) -> Unit, onVerify: (String) -> Unit,
     onSync: (Boolean) -> Unit, onSyncNow: () -> Unit, onWifiOnly: (Boolean) -> Unit, onClearMedia: () -> Unit, onDisconnect: (Boolean) -> Unit,
     onUpload: (Boolean) -> Unit = {},
+    review: List<app.zuri.android.domain.cloud.ReviewCapture> = emptyList(),
+    onResolve: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(stringResource(R.string.cloud_title), onBack, subtitle = stringResource(R.string.cloud_subtitle))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             when (state) {
-                is CloudAccountState.Connected -> Connected(state, status, onSync, onSyncNow, onWifiOnly, onClearMedia, onDisconnect, onUpload)
+                is CloudAccountState.Connected -> {
+                    if (review.isNotEmpty()) ReviewQueue(review, onResolve)
+                    Connected(state, status, onSync, onSyncNow, onWifiOnly, onClearMedia, onDisconnect, onUpload)
+                }
                 CloudAccountState.Connecting -> ZuriCard { Text(stringResource(R.string.cloud_connecting)); Spacer(Modifier.height(10.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 is CloudAccountState.NeedsSignIn -> {
                     ZuriCard { StatusTag(stringResource(R.string.cloud_needs_sign_in), tone = Tone.Warn); Spacer(Modifier.height(6.dp)); Text(state.reason, style = MaterialTheme.typography.bodySmall, color = Zuri.colors.muted) }
@@ -256,5 +264,27 @@ private fun Connected(
             confirmButton = {},
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cloud_cancel)) } },
         )
+    }
+}
+
+/**
+ * G5 review: messages this phone caught that the server couldn't match to WhatsApp with confidence.
+ * Keep = a real message the cloud missed; Remove = a duplicate of one already synced.
+ */
+@Composable
+private fun ReviewQueue(items: List<app.zuri.android.domain.cloud.ReviewCapture>, onResolve: (String, Boolean) -> Unit) {
+    SectionHeader(stringResource(R.string.cloud_review, items.size))
+    Text(stringResource(R.string.cloud_review_s), style = MaterialTheme.typography.bodySmall, color = Zuri.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+    items.take(20).forEach { r ->
+        ZuriCard {
+            val at = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", java.util.Locale.getDefault())
+                .format(java.time.Instant.ofEpochMilli(r.sentAtMillis).atZone(java.time.ZoneId.systemDefault()))
+            Text(r.chat + " · " + at, style = MaterialTheme.typography.labelMedium, color = Zuri.colors.muted)
+            Text((if (r.fromMe) stringResource(R.string.cloud_review_you) else "") + (r.text ?: stringResource(R.string.cloud_review_media)), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+            Row {
+                androidx.compose.material3.TextButton(onClick = { onResolve(r.messageId, true) }) { Text(stringResource(R.string.cloud_review_keep)) }
+                androidx.compose.material3.TextButton(onClick = { onResolve(r.messageId, false) }) { Text(stringResource(R.string.cloud_review_remove)) }
+            }
+        }
     }
 }

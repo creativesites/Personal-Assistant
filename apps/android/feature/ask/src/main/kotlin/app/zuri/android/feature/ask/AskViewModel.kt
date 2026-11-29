@@ -47,6 +47,7 @@ class AskViewModel @Inject constructor(
     private val workspaces: WorkspaceRepository,
     private val ask: AskZuri,
     private val ledger: ContextLedger,
+    private val cloud: app.zuri.android.domain.cloud.CloudAdvisor,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AskState())
     val state: StateFlow<AskState> = _state.asStateFlow()
@@ -81,7 +82,10 @@ class AskViewModel @Inject constructor(
             } else if (ctx.hybrid) {
                 ledger.record(Purpose.ASK, listOf(ctx.members.first().name), ctx.members.drop(1).map { it.name })
             }
-            val answer = ask.ask(scope, question)
+            // The cloud Advisor first when connected (it reads the whole account); the phone's own
+            // search with sources when offline or not connected.
+            val answer = cloud.ask(question, business)?.let { AskAnswer.Answered(it, emptyList(), byModel = true, byCloud = true) }
+                ?: ask.ask(scope, question)
             _state.update {
                 if (it.asked == question) it.copy(thinking = false, answer = answer, scopeLabel = label, canWiden = business && !widen, widened = widen && business) else it
             }

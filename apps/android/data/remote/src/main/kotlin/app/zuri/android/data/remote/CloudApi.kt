@@ -230,6 +230,18 @@ class CloudApi(
     }
     suspend fun runNudges() { sendJson("POST", "/api/network/nudges/run", "{}") { } }
 
+    // ── Advisor (Ask Zuri in the cloud) ─────────────────────────────────────
+    @Serializable data class AdvisorSession(val id: String)
+    @Serializable private data class AdvisorSessionEnvelope(val session: AdvisorSession)
+    @Serializable data class AdvisorMessage(val id: String? = null, val role: String? = null, val content: String = "")
+    @Serializable private data class AdvisorReply(val message: AdvisorMessage)
+
+    suspend fun createAdvisorSession(category: String, title: String): String =
+        sendJson("POST", "/api/advisor/sessions", """{"title":${q(title)},"category":${q(category)}}""") { JSON.decodeFromString(AdvisorSessionEnvelope.serializer(), it).session.id }
+    /** One full Advisor turn (10–30 s on the server). */
+    suspend fun advisorAsk(sessionId: String, message: String): String =
+        sendJson("POST", "/api/advisor/sessions/$sessionId/messages", """{"message":${q(message)}}""") { JSON.decodeFromString(AdvisorReply.serializer(), it).message.content }
+
     // ── Push tickles (G7, docs/SYNC_FEED.md "Push tickles") ──────────────────
     suspend fun putPushToken(token: String, deviceId: String?, appVersion: String?) {
         val extra = listOfNotNull(deviceId?.let { ""","deviceId":${q(it)}""" }, appVersion?.let { ""","appVersion":${q(it)}""" }).joinToString("")

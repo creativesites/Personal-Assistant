@@ -5,7 +5,7 @@
     <string name="settings_cloud_s_on">Connected as %1$s</string>
     <string name="cloud_title">Zuri cloud</string>
     <string name="cloud_subtitle">Full chats, media and history from your Zuri account</string>
-    <string name="cloud_explainer">Connecting signs this phone in to your Zuri account and copies your WhatsApp chats from it: the whole history, photos, voice notes, replies and reactions, in WhatsApp\'s order. Nothing on this phone is uploaded, and no message is sent to a cloud AI.</string>
+    <string name="cloud_explainer">Connecting signs this phone in to your Zuri account and copies your WhatsApp chats from it: the whole history, photos, voice notes, replies and reactions, in WhatsApp\'s order. Nothing on this phone is uploaded unless you turn that on below. Cloud AI choices are in Settings → AI.</string>
     <string name="cloud_google">Continue with Google</string>
     <string name="cloud_email">Email</string>
     <string name="cloud_send_code">Email me a code</string>
@@ -68,4 +68,15 @@
     <string name="cloud_upload_h">From this phone</string>
     <string name="cloud_upload">Send captured messages to my account</string>
     <string name="cloud_upload_s">WhatsApp messages this phone sees in notifications go to your Zuri account, so nothing the cloud missed is lost. Off unless you turn it on.</string>
+    <string name="ai_use">Use Zuri cloud AI for</string>
+    <string name="ai_use_drafts_t">Reply drafts and auto-replies</string>
+    <string name="ai_use_drafts_s">The cloud engine reads the whole chat and writes in your voice. Off: drafts come from the AI model on this phone.</string>
+    <string name="ai_use_ask_t">Ask Zuri</string>
+    <string name="ai_use_ask_s">Answers from your whole account (every chat, person and business record). Off: answers come only from what’s on this phone, with sources.</string>
+    <string name="cloud_review">Needs your check (%1$d)</string>
+    <string name="cloud_review_s">This phone caught these, but Zuri couldn’t tell for sure whether WhatsApp already has them. Keep the real ones; remove any that are duplicates.</string>
+    <string name="cloud_review_you">You: </string>
+    <string name="cloud_review_media">Photo, voice note or file</string>
+    <string name="cloud_review_keep">Keep</string>
+    <string name="cloud_review_remove">Remove duplicate</string>
 </resources>

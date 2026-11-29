@@ -181,15 +181,14 @@ fun SetupChoiceContent(status: SetupStatus, onStartLocal: () -> Unit, onBack: ()
                 }
             }
         }
-        ZuriCard(style = CardStyle.Flat) {
+        // Setting up the phone comes first either way; signing in follows in Settings → Zuri cloud.
+        ZuriCard(onClick = if (working) null else onStartLocal, modifier = Modifier.semantics { role = Role.Button }) {
             Row(verticalAlignment = Alignment.Top) {
-                IconChip(Icons.Rounded.Cloud, tone = Tone.Neutral)
+                IconChip(Icons.Rounded.Cloud)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.onb_cloud_t), style = MaterialTheme.typography.titleMedium, color = Zuri.colors.muted)
+                    Text(stringResource(R.string.onb_cloud_t), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.onb_cloud_s), style = MaterialTheme.typography.bodyMedium, color = Zuri.colors.muted)
-                    Spacer(Modifier.height(8.dp))
-                    StatusTag(stringResource(R.string.onb_not_yet))
                 }
             }
         }

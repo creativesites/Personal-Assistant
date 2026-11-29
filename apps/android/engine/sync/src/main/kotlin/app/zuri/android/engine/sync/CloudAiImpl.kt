@@ -26,7 +26,10 @@ import kotlinx.coroutines.flow.flow
  * cloud when the chat is synced and the phone is connected; otherwise callers fall back to the
  * on-device drafter. Nothing is sent without the owner's tap (D-11) or auto-reply rules (D-22).
  */
-class CloudAiImpl(private val db: ZuriDatabase, private val api: CloudApi, private val account: CloudAccountStore, private val clock: Clock) : CloudReplies, AiSettings {
+class CloudAiImpl(
+    private val db: ZuriDatabase, private val api: CloudApi, private val account: CloudAccountStore, private val clock: Clock,
+    private val prefs: SyncPrefs? = null,
+) : CloudReplies, AiSettings {
     private val conversations = db.conversationDao()
     private val dao = db.cloudSyncDao()
 
@@ -39,8 +42,14 @@ class CloudAiImpl(private val db: ZuriDatabase, private val api: CloudApi, priva
         }
     }
 
+    override val use: Flow<app.zuri.android.domain.cloud.CloudAiUse> =
+        prefs?.data?.let { d -> kotlinx.coroutines.flow.flow { d.collect { p -> emit(app.zuri.android.domain.cloud.CloudAiUse(prefs.cloudDraftsOf(p), prefs.cloudAskOf(p))) } } }
+            ?: kotlinx.coroutines.flow.flowOf(app.zuri.android.domain.cloud.CloudAiUse())
+    override suspend fun setUse(use: app.zuri.android.domain.cloud.CloudAiUse) { prefs?.setCloudUse(use.drafts, use.ask) }
+
+    /** The chat's cloud id when the cloud may draft for it: connected, 1:1, and cloud drafts on. */
     private suspend fun remoteOf(conversationId: String): String? =
-        if (account.token == null) null else conversations.byId(conversationId)?.takeIf { !it.isGroup }?.remoteId
+        if (account.token == null || prefs?.cloudDrafts() == false) null else conversations.byId(conversationId)?.takeIf { !it.isGroup }?.remoteId
 
     override suspend fun draft(conversationId: String, answer: Pair<String, String>?, instruction: String?): CloudDraft {
         val remote = remoteOf(conversationId) ?: return CloudDraft.Unavailable

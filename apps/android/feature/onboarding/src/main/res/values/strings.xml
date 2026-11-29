@@ -21,8 +21,7 @@
     <string name="onb_local_s">No account. Everything stays here. You can connect a Zuri account later.</string>
     <string name="onb_recommended">Recommended</string>
     <string name="onb_cloud_t">Connect my Zuri account</string>
-    <string name="onb_cloud_s">Not available in this version yet. Start on this phone; you can connect your account from Settings once it is.</string>
-    <string name="onb_not_yet">Not yet available</string>
+    <string name="onb_cloud_s">Sets up this phone first, then sign in with Google or email in Settings → Zuri cloud to bring your full WhatsApp chats, media and cloud AI.</string>
     <string name="onb_choice_hint">Connecting will never upload anything from this phone or turn on cloud AI by itself. Those are separate choices.</string>
     <string name="onb_starting">Setting up…</string>
     <string name="onb_error">Zuri couldn’t finish setting up. Try again.</string>

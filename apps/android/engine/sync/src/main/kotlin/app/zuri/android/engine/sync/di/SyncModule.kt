@@ -66,8 +66,11 @@ object SyncModule {
     @Provides fun cloudMedia(impl: CloudMediaStore): CloudMedia = impl
 
     @Provides @Singleton
-    fun cloudAi(db: ZuriDatabase, api: CloudApi, store: CloudAccountStore, clock: Clock) = app.zuri.android.engine.sync.CloudAiImpl(db, api, store, clock)
+    fun cloudAi(db: ZuriDatabase, api: CloudApi, store: CloudAccountStore, clock: Clock, prefs: SyncPrefs) = app.zuri.android.engine.sync.CloudAiImpl(db, api, store, clock, prefs)
     @Provides fun cloudReplies(impl: app.zuri.android.engine.sync.CloudAiImpl): app.zuri.android.domain.cloud.CloudReplies = impl
+    @Provides @Singleton
+    fun cloudAdvisor(api: CloudApi, prefs: SyncPrefs, store: CloudAccountStore): app.zuri.android.domain.cloud.CloudAdvisor =
+        app.zuri.android.engine.sync.CloudAdvisorImpl(api, prefs, store)
     @Provides fun aiSettings(impl: app.zuri.android.engine.sync.CloudAiImpl): app.zuri.android.domain.cloud.AiSettings = impl
 
     @Provides @Singleton

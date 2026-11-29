@@ -221,6 +221,18 @@ interface CloudSyncDao {
     @Query("UPDATE message SET sync_state = :state WHERE id = :id AND remote_id IS NULL")
     suspend fun setSyncState(id: String, state: String)
 
+    /** Captures the server couldn't match with confidence ("ambiguous"): kept for the owner to review. */
+    @Query(
+        """SELECT m.id AS messageId, c.title AS chat, m.text AS text, m.sent_at AS sentAt, m.direction AS direction FROM message m
+           JOIN conversation c ON c.id = m.conversation_id
+           WHERE m.sync_state = 'CONFLICT' AND m.remote_id IS NULL AND m.deleted_at IS NULL ORDER BY m.sent_at DESC LIMIT 100""",
+    )
+    fun observeConflicts(): kotlinx.coroutines.flow.Flow<List<ConflictRow>>
+
+    /** The owner judged a capture a duplicate of a synced message: remove the phone's copy. */
+    @Query("UPDATE message SET deleted_at = :now, text = NULL, updated_at = :now WHERE id = :id AND remote_id IS NULL")
+    suspend fun discardCapture(id: String, now: Long)
+
     // ── media cache ─────────────────────────────────────────────────────────
     @Upsert suspend fun upsertMedia(m: MediaFileEntity)
 
@@ -251,3 +263,5 @@ data class CaptureUpload(
     @androidx.room.ColumnInfo(name = "c_is_group") val isGroup: Boolean,
     @androidx.room.ColumnInfo(name = "c_package") val packageName: String,
 )
+
+data class ConflictRow(val messageId: String, val chat: String, val text: String?, val sentAt: Long, val direction: String)

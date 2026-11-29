@@ -65,7 +65,14 @@ interface CloudSync {
      * show drafts or nudges refresh on these; the feed pull happens on its own.
      */
     val tickles: kotlinx.coroutines.flow.Flow<Set<String>> get() = kotlinx.coroutines.flow.emptyFlow()
+
+    /** G5: phone captures the server couldn't match with confidence, newest first. */
+    val needsReview: kotlinx.coroutines.flow.Flow<List<ReviewCapture>> get() = kotlinx.coroutines.flow.flowOf(emptyList())
+    /** [keep]: it's a real message the cloud missed; otherwise it duplicates a synced one and is removed. */
+    suspend fun resolveReview(messageId: String, keep: Boolean) {}
 }
+
+data class ReviewCapture(val messageId: String, val chat: String, val text: String?, val sentAtMillis: Long, val fromMe: Boolean)
 
 /** One message's media, as stored on the phone (encrypted) or fetched on demand. */
 sealed interface MediaResult {
@@ -132,7 +139,12 @@ data class ModelCheck(val model: String, val ok: Boolean, val error: String?, va
 data class ProviderKey(val provider: String, val hint: String?, val status: String?, val error: String?)
 data class AiSpend(val requests: Long, val tokens: Long, val costUsd: Double, val avgLatencyMs: Long)
 
+/** Where Zuri's AI runs, per feature: the cloud reply engine and Advisor, or this phone. */
+data class CloudAiUse(val drafts: Boolean = true, val ask: Boolean = true)
+
 interface AiSettings {
+    val use: kotlinx.coroutines.flow.Flow<CloudAiUse> get() = kotlinx.coroutines.flow.flowOf(CloudAiUse())
+    suspend fun setUse(use: CloudAiUse) {}
     suspend fun jobs(): List<AiJob>
     suspend fun setChain(job: String, chain: List<String>)
     suspend fun resetChain(job: String)
@@ -176,4 +188,12 @@ interface Networking {
     suspend fun snooze(nudgeId: String)
     suspend fun dismissNudge(nudgeId: String)
     suspend fun makeNudgesNow()
+}
+
+// ── Ask Zuri through the cloud Advisor (POST /api/advisor/sessions/:id/messages) ──
+
+/** The server's Advisor: reads the owner's whole account (all chats, profiles, business). */
+interface CloudAdvisor {
+    /** The answer, or null when the phone isn't connected or the server can't be reached. */
+    suspend fun ask(question: String, business: Boolean): String?
 }

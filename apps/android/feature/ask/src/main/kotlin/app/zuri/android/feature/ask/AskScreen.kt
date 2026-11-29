@@ -87,7 +87,7 @@ fun AskScreen(
                     when (val a = state.answer) {
                         is AskAnswer.Answered -> {
                             item { AnswerCard(a) }
-                            item { SectionHeader(stringResource(R.string.ask_sources)) }
+                            if (a.sources.isNotEmpty()) item { SectionHeader(stringResource(R.string.ask_sources)) }
                             items(a.sources, key = { it.number }) { SourceCard(it, onOpenSource) }
                         }
                         is AskAnswer.NotFound -> {
@@ -151,9 +151,9 @@ private fun Thinking() {
 @Composable
 private fun AnswerCard(a: AskAnswer.Answered) {
     ZuriCard(style = CardStyle.Tinted) {
-        Text(a.text, style = MaterialTheme.typography.bodyLarge)
+        Text(if (a.byCloud) cleanCloud(a.text) else a.text, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(8.dp))
-        StatusTag(stringResource(if (a.byModel) R.string.ask_by_model else R.string.ask_by_rules), tone = Tone.Ok)
+        StatusTag(stringResource(when { a.byCloud -> R.string.ask_by_cloud; a.byModel -> R.string.ask_by_model; else -> R.string.ask_by_rules }), tone = Tone.Ok)
     }
 }
 
@@ -171,3 +171,9 @@ private fun SourceCard(s: AskSource, onOpen: (ConversationId) -> Unit) {
         Text(s.text, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
     }
 }
+
+/** The Advisor writes for the web: drop its action tags and markdown emphasis for plain reading. */
+internal fun cleanCloud(text: String): String = text
+    .replace(Regex("\\[ACTION:[^\\]]*\\]"), "")
+    .replace("**", "").replace(Regex("(?m)^#{1,6}\\s*"), "")
+    .replace(Regex("\\n{3,}"), "\n\n").trim()

@@ -119,7 +119,7 @@ fun SettingsContent(
                 )
             }, {
                 ZuriListRow(
-                    stringResource(R.string.settings_cloud), supporting = stringResource(R.string.settings_cloud_s_off),
+                    stringResource(R.string.settings_cloud), supporting = state.cloudAs?.let { stringResource(R.string.settings_cloud_s_on, it) } ?: stringResource(R.string.settings_cloud_s_off),
                     leading = { IconChip(Icons.Rounded.Cloud) }, trailing = { Chevron() }, onClick = onOpenCloud,
                 )
             }, {

@@ -26,6 +26,8 @@ data class SettingsState(
     val security: SecuritySettings = SecuritySettings(),
     val deviceCanLock: Boolean = true,
     val motion: app.zuri.android.domain.settings.MotionSpeed = app.zuri.android.domain.settings.MotionSpeed.COSMIC,
+    /** Who the phone is signed in to Zuri cloud as; null when not connected. */
+    val cloudAs: String? = null,
 )
 
 @HiltViewModel
@@ -33,9 +35,11 @@ class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferencesRepository,
     private val security: SecuritySettingsRepository,
     private val access: DeviceAccessInspector,
+    private val cloud: app.zuri.android.domain.cloud.CloudAccount,
 ) : ViewModel() {
-    val state: StateFlow<SettingsState> = combine(preferences.preferences, security.settings) { p, s ->
-        SettingsState(p.themeMode, s, access.report().deviceLockConfigured, motion = p.motion)
+    val state: StateFlow<SettingsState> = combine(preferences.preferences, security.settings, cloud.state) { p, s, c ->
+        val who = (c as? app.zuri.android.domain.cloud.CloudAccountState.Connected)?.let { it.email ?: it.name ?: "" }
+        SettingsState(p.themeMode, s, access.report().deviceLockConfigured, motion = p.motion, cloudAs = who)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { preferences.setThemeMode(mode) }
