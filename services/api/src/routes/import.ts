@@ -204,7 +204,7 @@ export async function importRoutes(fastify: FastifyInstance) {
           `INSERT INTO products (user_id, name, description, price, selling_price, purchase_cost, currency, category, sku, item_type,
                                  stock, available, minimum_stock, track_inventory, status)
            VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, 'active') RETURNING id`,
-          [userId, r.name, values.description ?? null, values.price ?? null, values.purchase_cost ?? null,
+          [userId, r.name, values.description ?? null, values.price ?? null, values.purchase_cost ?? 0,
            (r.currency || 'ZMW').toUpperCase().slice(0, 10), values.category ?? null, values.sku ?? null, type,
            track ? (values.stock ?? 0) : 0, track ? (values.minimum_stock ?? 0) : 0, track])
         created.push({ table: 'products', id: prod.id })
@@ -253,7 +253,7 @@ export async function importRoutes(fastify: FastifyInstance) {
         const { rows: [d] } = await db.query<{ id: string }>(
           `INSERT INTO deals (user_id, contact_id, title, stage, value_cents, currency, source)
            VALUES ($1, $2, $3, $4, $5, $6, 'manual') RETURNING id`,
-          [userId, contactId, r.title, stage, valueCents, (r.currency || 'ZMW').toUpperCase().slice(0, 10)])
+          [userId, contactId, r.title, stage, valueCents ?? 0, (r.currency || 'ZMW').toUpperCase().slice(0, 10)])
         created.push({ table: 'deals', id: d.id })
       })
     }
