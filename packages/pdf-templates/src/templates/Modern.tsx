@@ -86,6 +86,7 @@ export default function Modern({ document, business, contact }: TemplateProps) {
               {contact.company ? <Text style={styles.metaValue}>{contact.company}</Text> : null}
               {contact.email ? <Text style={styles.metaValue}>{contact.email}</Text> : null}
               {contact.phone ? <Text style={styles.metaValue}>{contact.phone}</Text> : null}
+              {contact.address ? <Text style={styles.metaValue}>{contact.address}</Text> : null}
             </View>
             <View style={styles.metaBlock}>
               <Text style={[styles.metaLabel, { color: themeColor }]}>Date</Text>

@@ -79,6 +79,7 @@ export default function Creative({ document, business, contact }: TemplateProps)
             {contact.company ? <Text style={styles.sidebarText}>{contact.company}</Text> : null}
             {contact.email ? <Text style={styles.sidebarText}>{contact.email}</Text> : null}
             {contact.phone ? <Text style={styles.sidebarText}>{contact.phone}</Text> : null}
+            {contact.address ? <Text style={styles.sidebarText}>{contact.address}</Text> : null}
           </View>
 
           <View style={styles.sidebarSection}>

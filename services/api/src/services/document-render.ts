@@ -56,7 +56,20 @@ async function resolveRenderInputs(document: DocumentRowFull, userId: string) {
       );
 
   let contact: ContactRow | null = null;
-  if (document.contact_id) {
+  // "Bill to" can differ from the linked contact (who it's sent to and whose
+  // timeline it sits on): structured_data.billTo wins for the PDF.
+  const billTo = document.structured_data?.billTo as
+    { name?: string; company?: string | null; email?: string | null; phone?: string | null; address?: string | null } | null | undefined;
+  if (billTo?.name) {
+    contact = {
+      custom_name: billTo.name,
+      display_name: null,
+      phone_number: billTo.phone || null,
+      company: billTo.company || null,
+      email: billTo.email || null,
+      address: billTo.address || null,
+    };
+  } else if (document.contact_id) {
     const { rows: [contactRow] } = await db.query<ContactRow>(
       'SELECT custom_name, display_name, phone_number, company, email, whatsapp_jid FROM contacts WHERE id = $1',
       [document.contact_id],

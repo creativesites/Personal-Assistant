@@ -207,6 +207,7 @@ export interface DocumentRow {
     dueDate?: string | null;
     sections?: { heading: string; body: string }[];
     manualContact?: { name: string; company?: string; email?: string; phone?: string } | null;
+    billTo?: { name?: string; company?: string | null; email?: string | null; phone?: string | null; address?: string | null; contactId?: string | null } | null;
     signature?: {
       id?: string;
       signerName?: string;
@@ -224,6 +225,7 @@ export interface ContactRow {
   phone_number: string | null;
   company: string | null;
   email: string | null;
+  address?: string | null;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -286,8 +288,9 @@ export function buildDocumentContext(
       company: contact.company ?? null,
       email: contact.email ?? null,
       phone: contact.phone_number ?? null,
+      address: contact.address ?? null,
     }
-    : { name: 'Contact', company: null, email: null, phone: null };
+    : { name: 'Contact', company: null, email: null, phone: null, address: null };
 
   return { document: documentContext, contact: contactContext };
 }

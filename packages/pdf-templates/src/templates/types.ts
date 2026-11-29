@@ -58,6 +58,8 @@ export interface ContactContext {
   company: string | null;
   email: string | null;
   phone: string | null;
+  /** Postal or street address of the addressee ("Bill to"), may span lines. */
+  address?: string | null;
 }
 
 export interface TemplateProps {

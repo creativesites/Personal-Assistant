@@ -59,6 +59,27 @@ const manualContactSchema = z.object({
   phone: z.string().max(50).optional(),
 });
 
+// Who the document is addressed to ("Bill to"). Separate from contactId,
+// which is the linked person (timeline, default WhatsApp recipient).
+export const billToSchema = z.object({
+  name: z.string().min(1).max(255),
+  company: z.string().max(255).nullish(),
+  email: z.string().max(255).nullish(),
+  phone: z.string().max(50).nullish(),
+  address: z.string().max(1000).nullish(),
+  contactId: z.string().uuid().nullish(),
+});
+
+function billToFrom(body: { billTo?: unknown; structuredData?: Record<string, unknown> }, fallback: unknown):
+  { ok: true; value: unknown } | { ok: false; error: string } {
+  const has = (o: object | undefined, k: string) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const raw = has(body as object, 'billTo') ? body.billTo : has(body.structuredData, 'billTo') ? body.structuredData!.billTo : undefined;
+  if (raw === undefined) return { ok: true, value: fallback ?? null };
+  if (raw === null) return { ok: true, value: null };
+  const p = billToSchema.safeParse(raw);
+  return p.success ? { ok: true, value: p.data } : { ok: false, error: 'billTo needs at least a name' };
+}
+
 const sectionSchema = z.object({
   heading: z.string().min(1).max(255),
   body: z.string().min(1),
@@ -67,6 +88,7 @@ const sectionSchema = z.object({
 const createBody = z.object({
   contactId: z.string().uuid().optional(),
   manualContact: manualContactSchema.optional(),
+  billTo: billToSchema.nullish(),
   documentType: z.enum(PHASE_0_TYPES),
   title: z.string().max(255).optional(),
   currency: z.string().length(3).optional(),
@@ -197,15 +219,49 @@ export function formatDocument(r: any) {
 // lazy-conversation-creation + SEND_REPLY-queue logic.
 export async function sendDocumentViaWhatsApp(
   userId: string, id: string, caption?: string,
-): Promise<{ conversationId: string } | { error: string; status: number }> {
+  to?: { contactId?: string; phone?: string },
+): Promise<{ conversationId: string; recipientContactId: string } | { error: string; status: number }> {
   const { rows: [doc] } = await db.query(
     `SELECT d.*, co.whatsapp_jid
-     FROM documents d JOIN contacts co ON co.id = d.contact_id
+     FROM documents d LEFT JOIN contacts co ON co.id = d.contact_id
      WHERE d.id = $1 AND d.user_id = $2`,
     [id, userId],
   );
-  if (!doc) return { error: 'Document not found or has no linked contact', status: 404 };
-  if (!doc.whatsapp_jid) return { error: 'This contact has no WhatsApp number', status: 400 };
+  if (!doc) return { error: 'Document not found', status: 404 };
+
+  // Who receives it: by default the linked contact; the owner can send to
+  // someone else (an accountant, a colleague) without changing who it's for.
+  let recipientContactId: string | null = doc.contact_id;
+  let recipientJid: string | null = doc.whatsapp_jid;
+  if (to?.contactId) {
+    const { rows: [c] } = await db.query<{ id: string; whatsapp_jid: string; is_group: boolean }>(
+      'SELECT id, whatsapp_jid, is_group FROM contacts WHERE id = $1 AND user_id = $2 AND merged_into_id IS NULL',
+      [to.contactId, userId],
+    );
+    if (!c) return { error: 'Recipient contact not found', status: 404 };
+    recipientContactId = c.id;
+    recipientJid = c.whatsapp_jid;
+  } else if (to?.phone) {
+    const raw = to.phone.trim();
+    const digits = raw.replace(/\D/g, '');
+    if (!raw.startsWith('+') && digits.startsWith('0')) {
+      return { error: 'Use the international format, e.g. +260971234567', status: 400 };
+    }
+    if (digits.length < 10 || digits.length > 15) return { error: 'That phone number looks wrong', status: 400 };
+    const jid = `${digits}@s.whatsapp.net`;
+    const { rows: [c] } = await db.query<{ id: string }>(
+      `INSERT INTO contacts (user_id, whatsapp_jid, phone_number) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, whatsapp_jid) DO UPDATE SET updated_at = NOW()
+       RETURNING id`,
+      [userId, jid, digits],
+    );
+    recipientContactId = c.id;
+    recipientJid = jid;
+  }
+  if (!recipientContactId) return { error: 'Choose who to send it to', status: 400 };
+  if (!recipientJid) {
+    return { error: 'This contact has no WhatsApp number', status: 400 };
+  }
 
   // PDFs normally render in the browser on first preview; a document sent
   // straight away (e.g. Inbox quick quote) has none yet, so render it here.
@@ -228,7 +284,7 @@ export async function sendDocumentViaWhatsApp(
      ON CONFLICT (user_id, whatsapp_chat_id) DO UPDATE SET
        last_message_at = NOW(), last_message_preview = $4, updated_at = NOW()
      RETURNING id`,
-    [userId, doc.contact_id, doc.whatsapp_jid, `📄 ${doc.document_number}.pdf`],
+    [userId, recipientContactId, recipientJid, `📄 ${doc.document_number}.pdf`],
   );
 
   const now = new Date();
@@ -250,7 +306,7 @@ export async function sendDocumentViaWhatsApp(
     userId,
     messageId: msg.id,
     suggestedReplyId: null,
-    recipientJid: doc.whatsapp_jid,
+    recipientJid,
     text: messageCaption,
     mediaPath: doc.storage_path,
     mediaMimeType: 'application/pdf',
@@ -262,8 +318,8 @@ export async function sendDocumentViaWhatsApp(
     [id],
   );
   await db.query(
-    `INSERT INTO document_events (document_id, event_type, metadata) VALUES ($1, 'sent', '{}')`,
-    [id],
+    `INSERT INTO document_events (document_id, event_type, metadata) VALUES ($1, 'sent', $2)`,
+    [id, JSON.stringify({ toContactId: recipientContactId, conversationId: conv.id })],
   );
 
   const conversation = await getInboxConversation(userId, conv.id);
@@ -271,13 +327,13 @@ export async function sendDocumentViaWhatsApp(
     await publishInboxEvent(userId, 'conversation:upsert', { conversation });
   }
   await publishInboxEvent(userId, 'message:new', {
-    messageId: msg.id, conversationId: conv.id, contactId: doc.contact_id,
+    messageId: msg.id, conversationId: conv.id, contactId: recipientContactId,
     senderType: 'user', messageType: 'document', body: fileName,
     mediaUrl: `/api/documents/${id}/pdf`, mediaMimeType: 'application/pdf', transcription: null,
     timestamp: now.toISOString(),
   });
 
-  return { conversationId: conv.id };
+  return { conversationId: conv.id, recipientContactId };
 }
 
 export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
@@ -353,6 +409,8 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     const body = createBody.parse(request.body);
 
     const { computedItems, subtotalCents, discountCents, taxCents, totalCents } = computeTotals(body.items);
+    const billTo = billToFrom(body, null);
+    if (!billTo.ok) return reply.code(400).send({ error: billTo.error });
     const documentNumber = await assignDocumentNumber(userId, body.documentType, body.businessProfileId);
     const title = body.title ?? `${body.documentType[0].toUpperCase()}${body.documentType.slice(1)} ${documentNumber}`;
 
@@ -364,6 +422,7 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       validUntil: body.validUntil ?? null,
       dueDate: body.dueDate ?? null,
       manualContact: body.contactId ? null : (body.manualContact ?? null),
+      billTo: billTo.value,
       sections: body.sections ?? (body.structuredData?.sections || []),
     };
 
@@ -412,6 +471,8 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     // either contactId or manualContact, never both — so whichever key is
     // present wins outright rather than being merged field-by-field.
     const hasContactUpdate = 'contactId' in body || 'manualContact' in body;
+    const nextBillTo = billToFrom(body, existing.structured_data?.billTo ?? null);
+    if (!nextBillTo.ok) return reply.code(400).send({ error: nextBillTo.error });
     const nextContactId = hasContactUpdate ? (body.contactId ?? null) : existing.contact_id;
     const nextManualContact = hasContactUpdate
       ? (nextContactId ? null : (body.manualContact ?? null))
@@ -426,6 +487,7 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       validUntil: body.validUntil ?? existing.structured_data?.validUntil ?? null,
       dueDate: body.dueDate ?? existing.structured_data?.dueDate ?? null,
       manualContact: nextManualContact,
+      billTo: nextBillTo.value,
       sections: body.sections ?? body.structuredData?.sections ?? existing.structured_data?.sections ?? [],
     };
 
@@ -1074,11 +1136,18 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post('/api/documents/:id/send', { preHandler: authenticate }, async (request, reply) => {
     const { userId } = request.user as { userId: string };
     const { id } = request.params as { id: string };
-    const { caption } = z.object({ caption: z.string().max(1000).optional() }).parse(request.body ?? {});
+    const parsed = z.object({
+      caption: z.string().max(1000).optional(),
+      toContactId: z.string().uuid().optional(),
+      toPhone: z.string().min(5).max(30).optional(),
+    }).safeParse(request.body ?? {});
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_body' });
+    const { caption, toContactId, toPhone } = parsed.data;
 
-    const result = await sendDocumentViaWhatsApp(userId, id, caption);
+    const result = await sendDocumentViaWhatsApp(userId, id, caption,
+      toContactId || toPhone ? { contactId: toContactId, phone: toPhone } : undefined);
     if ('error' in result) return reply.code(result.status).send({ error: result.error });
-    return reply.send({ ok: true, conversationId: result.conversationId });
+    return reply.send({ ok: true, conversationId: result.conversationId, recipientContactId: result.recipientContactId });
   });
 
   // ── AI Document Assistant (plan §12/§15 Phase 3) — per-document chat.
@@ -1499,12 +1568,20 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       expiresAt: doc.expires_at,
       createdAt: doc.created_at,
       business: bp || null,
-      contact: {
-        name: doc.contact_name || doc.structured_data?.manualContact?.name || null,
-        company: doc.contact_company || doc.structured_data?.manualContact?.company || null,
-        email: doc.contact_email || doc.structured_data?.manualContact?.email || null,
-        phone: doc.contact_phone || doc.structured_data?.manualContact?.phone || null,
-      },
+      contact: doc.structured_data?.billTo?.name
+        ? {
+          name: doc.structured_data.billTo.name,
+          company: doc.structured_data.billTo.company || null,
+          email: doc.structured_data.billTo.email || null,
+          phone: doc.structured_data.billTo.phone || null,
+          address: doc.structured_data.billTo.address || null,
+        }
+        : {
+          name: doc.contact_name || doc.structured_data?.manualContact?.name || null,
+          company: doc.contact_company || doc.structured_data?.manualContact?.company || null,
+          email: doc.contact_email || doc.structured_data?.manualContact?.email || null,
+          phone: doc.contact_phone || doc.structured_data?.manualContact?.phone || null,
+        },
       signatures,
     });
   });
