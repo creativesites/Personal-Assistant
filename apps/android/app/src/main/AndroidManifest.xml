@@ -23,6 +23,23 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Zuri"
         tools:targetApi="36">
+        <!-- Meetings handed over by MeetingMind (docs/MEETING_HANDOFF.md): the owner shares one... -->
+        <activity android:name=".meetings.MeetingImportActivity" android:exported="true" android:excludeFromRecents="true"
+            android:theme="@style/Theme.Zuri.Splash" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.meetingmind.meeting+json" />
+            </intent-filter>
+        </activity>
+        <!-- ...or MeetingMind sends it automatically; the receiver checks the sender is MeetingMind (Android 14+). -->
+        <receiver android:name=".meetings.MeetingHandoffReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.craftflowtechnologies.meetingmind.action.MEETING_HANDOFF" />
+                <data android:mimeType="application/vnd.meetingmind.meeting+json" />
+            </intent-filter>
+        </receiver>
+
         <!-- G7: data-only sync tickles from Zuri's server (no content, no notification shown). -->
         <service android:name=".push.ZuriMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
