@@ -27,8 +27,39 @@ data class NoticedEvent(
     val createdAt: String, val inBundle: Boolean,
 )
 
+/** One step of a bundle, in the server's {type, params, dependsOn} shape (web action-executor.ts). */
+data class BundleAction(val type: String, val params: List<String>, val dependsOn: List<Int> = emptyList()) {
+    /** What the step does, in the owner's words. */
+    fun label(): String {
+        fun p(i: Int) = params.getOrNull(i).orEmpty()
+        return when (type) {
+            "create_deal" -> "Create deal: ${p(3)}× ${p(2)}"
+            "reserve_stock" -> "Reserve ${p(2)}× ${p(1)} in stock"
+            "generate_document" -> "Draft a ${p(0).replace('_', ' ')}"
+            "reminder" -> "Reminder: ${p(0)} (${p(1).take(10)})"
+            "create_product" -> "Add \"${p(0)}\" to the catalog (hidden until you promote it)"
+            "create_supplier" -> "Add supplier: ${p(0)}"
+            "create_career_opportunity" -> if (p(2).isNotBlank()) "Track opportunity: ${p(1)} at ${p(2)}" else "Track opportunity: ${p(1)}"
+            "start_project" -> "Start a project for \"${p(2)}\""
+            "advance_deal_stage" -> "Move the deal to ${p(1).replace('_', ' ')}"
+            else -> type.replace('_', ' ')
+        }
+    }
+}
+
 /** Several actions Zuri proposes together (an order: deal → reserve stock → quotation → reminder). */
-data class ActionBundle(val id: String, val contactName: String?, val summary: String, val actions: List<String>, val confidence: Double?, val detectedAt: String)
+data class ActionBundle(val id: String, val contactName: String?, val summary: String, val actions: List<BundleAction>, val confidence: Double?, val detectedAt: String)
+
+/** What happened when the owner approved some of a bundle's steps. */
+data class BundleResult(val done: Int, val failed: Int, val skipped: Int)
+
+data class Lead(
+    val id: String, val name: String, val company: String?, val stage: String?, val score: Int?, val status: String?,
+    val lastMessageAt: String?, val nextAction: String?, val needsReply: Boolean, val health: Int?,
+)
+
+/** contacts.pipeline_stage, in order. */
+val LEAD_STAGES = listOf("new_lead", "contacted", "qualified", "proposal", "negotiation", "won", "lost")
 
 enum class CustomerTier { GOLD, SILVER, BRONZE }
 
@@ -79,7 +110,8 @@ enum class StockMove(val wire: String) { RESTOCK("restock"), SALE("sale"), ADJUS
 data class Supplier(val id: String, val company: String, val contact: String?, val phone: String?, val reliability: Int?, val deliveryDays: Int?, val outstandingCents: Long?, val paymentTerms: String?)
 
 sealed interface Loaded<out T> {
-    data class Ok<T>(val value: T) : Loaded<T>
+    /** [cachedAt] is set when the cloud couldn't be reached and this is the last saved copy. */
+    data class Ok<T>(val value: T, val cachedAt: Long? = null) : Loaded<T>
     /** Not signed in to Zuri cloud: Studio reads your business from your account. */
     data object NotConnected : Loaded<Nothing>
     data class Failed(val message: String) : Loaded<Nothing>
@@ -103,4 +135,14 @@ interface BusinessStudio {
     suspend fun products(): Loaded<List<Product>>
     suspend fun moveStock(productId: String, move: StockMove, quantity: Int, reason: String?): Boolean
     suspend fun suppliers(): Loaded<List<Supplier>>
+
+    /** Runs the chosen steps in order; a step whose prerequisite wasn't done is skipped, never forced. */
+    suspend fun approveBundle(bundle: ActionBundle, chosen: Set<Int>): BundleResult
+    suspend fun leads(): Loaded<List<Lead>>
+    suspend fun setLeadStage(id: String, stage: String?): Boolean
+    suspend fun createDeal(contactId: String, title: String, valueCents: Long?, stage: DealStage): Boolean
+    suspend fun createCustomer(name: String, phone: String?, company: String?): Boolean
+    suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?): Boolean
+    suspend fun createSupplier(company: String, phone: String?): Boolean
+    suspend fun createProject(title: String, contactId: String?, dueDate: String?): Boolean
 }

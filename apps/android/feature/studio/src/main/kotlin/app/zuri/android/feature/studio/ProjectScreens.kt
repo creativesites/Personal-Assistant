@@ -60,13 +60,20 @@ import kotlinx.coroutines.delay
 @Composable
 fun ProjectsRoute(onBack: () -> Unit, onOpen: (String) -> Unit, vm: ProjectsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    ProjectsContent(ui, onBack, { vm.load() }, onOpen)
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    ProjectsContent(ui, onBack, { vm.load() }, onOpen, onAdd = { adding = true })
+    if (adding) CreateSheet(
+        stringResource(R.string.studio_new_project),
+        listOf(FormField("title", stringResource(R.string.f_title), required = true), FormField("due", stringResource(R.string.f_due))),
+        busy, { adding = false },
+    ) { v, done -> vm.create(v["title"]!!.trim(), v["due"]?.trim()?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }, done) }
 }
 
 @Composable
-fun ProjectsContent(ui: Ui<List<ProjectSummary>>, onBack: () -> Unit, onLoad: () -> Unit, onOpen: (String) -> Unit) {
+fun ProjectsContent(ui: Ui<List<ProjectSummary>>, onBack: () -> Unit, onLoad: () -> Unit, onOpen: (String) -> Unit, onAdd: (() -> Unit)? = null) {
     val u = Zuri.universe
-    StudioScreen(stringResource(R.string.studio_projects), stringResource(R.string.studio_projects_s), ui, onBack, onLoad) { list ->
+    StudioScreen(stringResource(R.string.studio_projects), stringResource(R.string.studio_projects_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_project), onAdd = onAdd) { list ->
         if (list.isEmpty()) Text(stringResource(R.string.studio_projects_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         val (live, rest) = list.partition { it.status == ProjectStatus.ACTIVE || it.status == ProjectStatus.ON_HOLD }
         (live + rest).forEachIndexed { i, p ->

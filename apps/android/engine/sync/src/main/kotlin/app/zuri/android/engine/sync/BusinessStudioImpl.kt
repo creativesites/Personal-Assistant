@@ -37,11 +37,31 @@ import kotlin.math.roundToLong
  * projects, products, suppliers, business-feed, action-bundles). Reads are tolerant: Postgres
  * numerics arrive as strings or numbers, and a missing field is null, never an invented zero.
  */
-class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAccountStore) : BusinessStudio {
+class BusinessStudioImpl(
+    private val api: CloudApi, private val account: CloudAccountStore,
+    private val cache: app.zuri.android.data.local.db.CloudCacheDao? = null,
+    private val now: () -> Long = System::currentTimeMillis,
+) : BusinessStudio {
+    /** Set by [get] when the last read came from the offline copy; read by [load]. */
+    private var servedFromCache: Long? = null
+
+    /** A cloud read that saves its result, or returns the saved copy when the cloud can't be reached. */
+    private suspend fun get(path: String, query: Map<String, String> = emptyMap()): JsonElement {
+        val key = path + query.entries.sortedBy { it.key }.joinToString("&", "?") { "${it.key}=${it.value}" }
+        return try {
+            api.getRaw(path, query).also { e -> cache?.put(app.zuri.android.data.local.db.CloudCacheEntity(key, e.toString(), now())) }
+        } catch (e: java.io.IOException) {
+            if (e is CloudApi.HttpError || e is CloudApi.SignedOut) throw e
+            val saved = cache?.get(key) ?: throw e
+            servedFromCache = minOf(servedFromCache ?: Long.MAX_VALUE, saved.savedAt)
+            CloudApi.JSON.parseToJsonElement(saved.json)
+        }
+    }
 
     private suspend fun <T> load(what: String, block: suspend () -> T): Loaded<T> {
         if (account.token == null) return Loaded.NotConnected
-        return try { Loaded.Ok(block()) } catch (e: CloudApi.SignedOut) { Loaded.NotConnected } catch (e: Exception) {
+        servedFromCache = null
+        return try { val v = block(); Loaded.Ok(v, servedFromCache) } catch (e: CloudApi.SignedOut) { Loaded.NotConnected } catch (e: Exception) {
             ZuriLog.w("STUDIO", "${what}_failed", "detail" to (e.message ?: e.javaClass.simpleName).take(160))
             Loaded.Failed(if (e is CloudApi.HttpError) "Zuri cloud answered ${e.code}" else "Couldn't reach Zuri cloud")
         }
@@ -51,8 +71,8 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
         if (account.token == null) false else runCatching { block() }.onFailure { ZuriLog.w("STUDIO", "${what}_failed", "detail" to (it.message ?: "").take(160)) }.isSuccess
 
     override suspend fun pulse() = load("pulse") {
-        val ins = api.getRaw("/api/studio/insights").obj
-        val fin = runCatching { api.getRaw("/api/studio/financial-overview").obj }.getOrNull()
+        val ins = get("/api/studio/insights").obj
+        val fin = runCatching { get("/api/studio/financial-overview").obj }.getOrNull()
         val stats = ins["stats"].obj
         BusinessPulse(
             cashCollectedCents = fin?.get("revenue").obj.long("cashCollectedCents") ?: 0,
@@ -67,7 +87,7 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
     }
 
     override suspend fun noticed() = load("feed") {
-        api.getRaw("/api/business-feed", mapOf("limit" to "30")).obj["events"].arr.map { e ->
+        get("/api/business-feed", mapOf("limit" to "30")).obj["events"].arr.map { e ->
             val o = e.obj
             NoticedEvent(o.str("id")!!, o.str("eventType") ?: "", o.double("confidence") ?: 0.0, o["evidence"].arr.mapNotNull { it.prim?.contentOrNull },
                 o.str("contactName"), o.str("createdAt") ?: "", o.str("status") == "bundled")
@@ -77,16 +97,25 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
     override suspend fun dismissNoticed(id: String) = act("dismiss_feed") { api.sendRaw("POST", "/api/business-feed/$id/dismiss", "{}") }
 
     override suspend fun bundles() = load("bundles") {
-        api.getRaw("/api/action-bundles", mapOf("status" to "pending")).obj["bundles"].arr.map { b ->
+        get("/api/action-bundles", mapOf("status" to "pending")).obj["bundles"].arr.map { b ->
             val o = b.obj
-            ActionBundle(o.str("id")!!, o.str("contactName"), o.str("summary") ?: "", o["actions"].arr.mapNotNull { it.obj.str("type") }, o.double("confidence"), o.str("detectedAt") ?: "")
+            ActionBundle(
+                o.str("id")!!, o.str("contactName"), o.str("summary") ?: "",
+                o["actions"].arr.mapNotNull { a ->
+                    val ao = a.obj
+                    ao.str("type")?.let { t ->
+                        app.zuri.android.domain.business.BundleAction(t, ao["params"].arr.map { it.prim?.contentOrNull.orEmpty() }, ao["dependsOn"].arr.mapNotNull { it.prim?.contentOrNull?.toIntOrNull() })
+                    }
+                },
+                o.double("confidence"), o.str("detectedAt") ?: "",
+            )
         }
     }
 
     override suspend fun dismissBundle(id: String) = act("dismiss_bundle") { api.sendRaw("PATCH", "/api/action-bundles/$id", """{"status":"dismissed"}""") }
 
     override suspend fun customers() = load("customers") {
-        api.getRaw("/api/studio/customers").obj["customers"].arr.map { c ->
+        get("/api/studio/customers").obj["customers"].arr.map { c ->
             val o = c.obj
             Customer(
                 o.str("id")!!, o.str("name") ?: "", o.str("company"), o.long("lifetimeValueCents") ?: 0, o.long("outstandingCents") ?: 0,
@@ -98,7 +127,7 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
     }
 
     override suspend fun deals() = load("deals") {
-        api.getRaw("/api/deals").obj["deals"].arr.map { d ->
+        get("/api/deals").obj["deals"].arr.map { d ->
             val o = d.obj
             Deal(o.str("id")!!, o.str("contactId"), o.str("contactName"), o.str("title") ?: "", DealStage.of(o.str("stage")),
                 o.long("valueCents"), o.str("currency") ?: "ZMW", o.int("probability"), o.str("expectedCloseDate"), o.str("enteredStageAt"))
@@ -114,10 +143,10 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
         o.long("estimatedBudgetCents"), o.str("budgetCurrency"),
     )
 
-    override suspend fun projects() = load("projects") { api.getRaw("/api/projects").obj["projects"].arr.map { summary(it.obj) } }
+    override suspend fun projects() = load("projects") { get("/api/projects").obj["projects"].arr.map { summary(it.obj) } }
 
     override suspend fun project(id: String) = load("project") {
-        val r = api.getRaw("/api/projects/$id").obj
+        val r = get("/api/projects/$id").obj
         val b = r["budget"].objOrNull
         ProjectDetail(
             summary(r["project"].obj),
@@ -138,7 +167,7 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
     override suspend fun stopTimer(projectId: String, entryId: String) = act("timer_stop") { api.sendRaw("POST", "/api/projects/$projectId/time-entries/$entryId/stop", "{}") }
 
     override suspend fun products() = load("products") {
-        api.getRaw("/api/products").obj["products"].arr.map { p ->
+        get("/api/products").obj["products"].arr.map { p ->
             val o = p.obj
             val price = o.double("sellingPrice") ?: o.double("price")
             Product(
@@ -156,12 +185,105 @@ class BusinessStudioImpl(private val api: CloudApi, private val account: CloudAc
         api.sendRaw("POST", "/api/products/$productId/stock-movements", """{"movementType":"${move.wire}","quantityDelta":$delta$r}""")
     }
 
+    override suspend fun approveBundle(bundle: ActionBundle, chosen: Set<Int>): app.zuri.android.domain.business.BundleResult {
+        val state = arrayOfNulls<Boolean>(bundle.actions.size) // true done, false failed/skipped
+        var done = 0; var failed = 0; var skipped = 0
+        bundle.actions.forEachIndexed { i, a ->
+            if (i !in chosen) return@forEachIndexed
+            if (a.dependsOn.any { state.getOrNull(it) != true }) { state[i] = false; skipped++; return@forEachIndexed }
+            val ok = act("bundle_${a.type}") { api.run(a) }
+            state[i] = ok
+            if (ok) done++ else failed++
+        }
+        val status = if (done == bundle.actions.size) "approved" else if (done > 0) "partially_approved" else null
+        if (status != null) act("bundle_status") { api.sendRaw("PATCH", "/api/action-bundles/${bundle.id}", """{"status":"$status"}""") }
+        return app.zuri.android.domain.business.BundleResult(done, failed, skipped)
+    }
+
+    override suspend fun leads() = load("leads") {
+        get("/api/leads").obj["leads"].arr.map { l ->
+            val o = l.obj
+            app.zuri.android.domain.business.Lead(
+                o.str("id")!!, o.str("name") ?: "", o.str("company"), o.str("pipelineStage"), o.int("leadScore"), o.str("customerStatus"),
+                o.str("lastMessageAt"), o.str("nextAction"), o.bool("hasRequiresResponse") ?: false, o["relationship"].obj.int("healthScore"),
+            )
+        }.sortedByDescending { it.score ?: -1 }
+    }
+
+    override suspend fun setLeadStage(id: String, stage: String?) = act("lead_stage") { api.sendRaw("PATCH", "/api/leads/$id/stage", """{"pipelineStage":${js(stage)}}""") }
+
+    override suspend fun createDeal(contactId: String, title: String, valueCents: Long?, stage: DealStage) = act("create_deal") {
+        api.sendRaw("POST", "/api/deals", """{"contactId":${js(contactId)},"title":${js(title)},"stage":"${stage.wire}"${valueCents?.let { ""","valueCents":$it""" } ?: ""}}""")
+    }
+
+    override suspend fun createCustomer(name: String, phone: String?, company: String?) = act("create_customer") {
+        api.sendRaw("POST", "/api/studio/customers", buildString {
+            append("""{"name":${js(name)}""")
+            if (!phone.isNullOrBlank()) append(""","phone":${js(phone)}""")
+            if (!company.isNullOrBlank()) append(""","company":${js(company)}""")
+            append("}")
+        })
+    }
+
+    override suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?) = act("create_product") {
+        api.sendRaw("POST", "/api/products", buildString {
+            append("""{"name":${js(name)},"currency":${js(currency)},"itemType":"${if (service) "service" else "product"}","trackInventory":${!service}""")
+            priceCents?.let { append(""","sellingPrice":${it / 100.0}""") }
+            if (!service) { stock?.let { append(""","stock":$it""") }; minimum?.let { append(""","minimumStock":$it""") } }
+            append("}")
+        })
+    }
+
+    override suspend fun createSupplier(company: String, phone: String?) = act("create_supplier") {
+        api.sendRaw("POST", "/api/suppliers", """{"company":${js(company)}${if (!phone.isNullOrBlank()) ""","phone":${js(phone)}""" else ""}}""")
+    }
+
+    override suspend fun createProject(title: String, contactId: String?, dueDate: String?) = act("create_project") {
+        api.sendRaw("POST", "/api/projects", """{"title":${js(title)}${if (contactId != null) ""","contactId":${js(contactId)}""" else ""}${if (!dueDate.isNullOrBlank()) ""","dueDate":${js(dueDate)}""" else ""}}""")
+    }
+
     override suspend fun suppliers() = load("suppliers") {
-        api.getRaw("/api/suppliers").obj["suppliers"].arr.map { s ->
+        get("/api/suppliers").obj["suppliers"].arr.map { s ->
             val o = s.obj
             Supplier(o.str("id")!!, o.str("company") ?: "", o.str("contact"), o.str("phone") ?: o.str("whatsapp"), o.int("reliabilityScore"), o.int("averageDeliveryTime"),
                 o.double("outstandingBalance")?.let { (it * 100).roundToLong() }, o.str("paymentTerms"))
         }
+    }
+}
+
+// ── approving bundles (port of apps/web/src/lib/action-executor.ts) ─────────
+private fun js(v: String?) = if (v.isNullOrBlank()) "null" else JsonPrimitive(v).toString()
+
+/** Runs one bundle step against the API, exactly as the web does. */
+internal suspend fun CloudApi.run(a: app.zuri.android.domain.business.BundleAction) {
+    fun p(i: Int) = a.params.getOrNull(i).orEmpty()
+    when (a.type) {
+        "create_deal" -> sendRaw("POST", "/api/deals", """{"contactId":${js(p(0))},"title":${js("Order: ${p(3)}× ${p(2)}")},"stage":"proposal","productIds":[${js(p(1))}]}""")
+        "reserve_stock" -> sendRaw("POST", "/api/products/${p(0)}/reserve", """{"quantity":${p(2).toIntOrNull() ?: 1},"reason":"Reserved for detected order"}""")
+        "generate_document" -> {
+            val created = sendRaw("POST", "/api/documents/ai-generate", """{"contactId":${js(p(1))},"documentType":${js(p(0))},"instruction":${js(p(2))}}""")
+            val id = CloudApi.JSON.parseToJsonElement(created).obj["document"].obj.str("id") ?: error("no document id")
+            sendRaw("POST", "/api/documents/$id/generate", "{}")
+        }
+        "reminder" -> sendRaw("POST", "/api/calendar/events", """{"title":${js(p(0))},"eventDate":${js(p(1))},"eventType":"reminder"}""")
+        "create_product" -> sendRaw("POST", "/api/products", buildString {
+            append("""{"name":${js(p(0))},"status":"secondary","trackInventory":false""")
+            if (p(1).isNotBlank()) append(""","category":${js(p(1))}""")
+            p(2).toDoubleOrNull()?.let { append(""","sellingPrice":$it""") }
+            if (p(3).isNotBlank()) append(""","currency":${js(p(3))}""")
+            append("}")
+        })
+        "create_supplier" -> sendRaw("POST", "/api/suppliers", """{"company":${js(p(0))}}""")
+        "create_career_opportunity" -> sendRaw("POST", "/api/career/opportunities", buildString {
+            append("""{"title":${js(p(1))},"category":${js(p(3).ifBlank { "job" })},"source":"whatsapp_detected"""")
+            if (p(0).isNotBlank()) append(""","contactId":${js(p(0))}""")
+            if (p(2).isNotBlank()) append(""","companyOrOrg":${js(p(2))}""")
+            if (p(4) == "true" || p(4) == "false") append(""","isRemote":${p(4)}""")
+            append("}")
+        })
+        "start_project" -> sendRaw("POST", "/api/deals/${p(0)}/start-project", "{}")
+        "advance_deal_stage" -> sendRaw("PATCH", "/api/deals/${p(0)}", """{"stage":${js(p(1))}}""")
+        else -> error("unknown action ${a.type}")
     }
 }
 

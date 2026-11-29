@@ -60,14 +60,21 @@ private val Bronze = PlanetSkin(Color(0xFFFFD3B0), Color(0xFFC77B45), Color(0xFF
 @Composable
 fun CustomersRoute(onBack: () -> Unit, vm: CustomersViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    CustomersContent(ui, onBack) { vm.load() }
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    CustomersContent(ui, onBack, { vm.load() }, onAdd = { adding = true })
+    if (adding) CreateSheet(
+        stringResource(R.string.studio_new_customer),
+        listOf(FormField("name", stringResource(R.string.f_name), required = true), FormField("phone", stringResource(R.string.f_phone)), FormField("company", stringResource(R.string.f_company))),
+        busy, { adding = false },
+    ) { v, done -> vm.create(v["name"]!!.trim(), v["phone"], v["company"], done) }
 }
 
 /** Customers ranked by lifetime value; their planet is their tier (gold, silver, bronze). */
 @Composable
-fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> Unit) {
+fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null) {
     val u = Zuri.universe
-    StudioScreen(stringResource(R.string.studio_customers), stringResource(R.string.studio_customers_s), ui, onBack, onLoad) { list ->
+    StudioScreen(stringResource(R.string.studio_customers), stringResource(R.string.studio_customers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_customer), onAdd = onAdd) { list ->
         StatRow {
             StatTile(list.size.toString(), stringResource(R.string.studio_customers), u.ion, 0, Modifier.weight(1f))
             StatTile(moneyShort(list.sumOf { it.lifetimeValueCents }), stringResource(R.string.studio_lifetime), u.aurora, 1, Modifier.weight(1f))
@@ -96,7 +103,23 @@ fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> U
 fun CatalogRoute(onBack: () -> Unit, vm: CatalogViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    CatalogContent(ui, busy, onBack, { vm.load() }, vm::move)
+    var adding by remember { mutableStateOf(false) }
+    CatalogContent(ui, busy, onBack, { vm.load() }, vm::move, onAdd = { adding = true })
+    if (adding) {
+        var service by remember { mutableStateOf(false) }
+        CreateSheet(
+            stringResource(R.string.studio_new_product),
+            listOf(FormField("name", stringResource(R.string.f_name), required = true), FormField("price", stringResource(R.string.f_price), number = true))
+                + if (service) emptyList() else listOf(FormField("stock", stringResource(R.string.f_stock), number = true), FormField("min", stringResource(R.string.f_minimum), number = true)),
+            busy, { adding = false },
+            extra = {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!service, { service = false }, { Text(stringResource(R.string.f_product)) })
+                    FilterChip(service, { service = true }, { Text(stringResource(R.string.f_service)) })
+                }
+            },
+        ) { v, done -> vm.create(v["name"]!!.trim(), cents(v["price"]), service, v["stock"]?.toDoubleOrNull()?.toInt(), v["min"]?.toDoubleOrNull()?.toInt(), done) }
+    }
 }
 
 /**
@@ -106,11 +129,11 @@ fun CatalogRoute(onBack: () -> Unit, vm: CatalogViewModel = hiltViewModel()) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Product, StockMove, Int, String?, (Boolean) -> Unit) -> Unit) {
+fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Product, StockMove, Int, String?, (Boolean) -> Unit) -> Unit, onAdd: (() -> Unit)? = null) {
     val u = Zuri.universe
     var picked by remember { mutableStateOf<Product?>(null) }
     var lowOnly by remember { mutableStateOf(false) }
-    StudioScreen(stringResource(R.string.studio_catalog), stringResource(R.string.studio_catalog_s), ui, onBack, onLoad) { all ->
+    StudioScreen(stringResource(R.string.studio_catalog), stringResource(R.string.studio_catalog_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_product), onAdd = onAdd) { all ->
         val list = all.filter { it.status == "active" || it.status == "secondary" }.let { if (lowOnly) it.filter(Product::low) else it }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!lowOnly, { lowOnly = false }, { Text(stringResource(R.string.studio_all_n, all.size)) })
@@ -188,13 +211,20 @@ private fun StockBar(p: Product) {
 @Composable
 fun SuppliersRoute(onBack: () -> Unit, vm: SuppliersViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    SuppliersContent(ui, onBack) { vm.load() }
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    SuppliersContent(ui, onBack, { vm.load() }, onAdd = { adding = true })
+    if (adding) CreateSheet(
+        stringResource(R.string.studio_new_supplier),
+        listOf(FormField("company", stringResource(R.string.f_company), required = true), FormField("phone", stringResource(R.string.f_phone))),
+        busy, { adding = false },
+    ) { v, done -> vm.create(v["company"]!!.trim(), v["phone"], done) }
 }
 
 @Composable
-fun SuppliersContent(ui: Ui<List<Supplier>>, onBack: () -> Unit, onLoad: () -> Unit) {
+fun SuppliersContent(ui: Ui<List<Supplier>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null) {
     val u = Zuri.universe
-    StudioScreen(stringResource(R.string.studio_suppliers), stringResource(R.string.studio_suppliers_s), ui, onBack, onLoad) { list ->
+    StudioScreen(stringResource(R.string.studio_suppliers), stringResource(R.string.studio_suppliers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_supplier), onAdd = onAdd) { list ->
         if (list.isEmpty()) Text(stringResource(R.string.studio_suppliers_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         list.forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

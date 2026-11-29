@@ -52,7 +52,27 @@ import kotlin.math.abs
 @Composable
 fun DealsRoute(onBack: () -> Unit, vm: DealsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    DealsContent(ui, onBack, { vm.load() }, vm::move)
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val people by vm.people.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    DealsContent(ui, onBack, { vm.load() }, vm::move, onAdd = { adding = true; vm.loadPeople() })
+    if (adding) {
+        var who by remember { mutableStateOf<Pair<String, String>?>(null) }
+        var query by remember { mutableStateOf("") }
+        CreateSheet(
+            stringResource(R.string.studio_new_deal),
+            listOf(FormField("title", stringResource(R.string.f_title), required = true), FormField("value", stringResource(R.string.f_value), number = true)),
+            busy, { adding = false },
+            extra = {
+                Text(stringResource(R.string.f_with) + (who?.second?.let { ": $it" } ?: " *"), style = MaterialTheme.typography.labelLarge, color = Zuri.universe.inkMuted, modifier = Modifier.padding(top = 12.dp))
+                androidx.compose.material3.OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.f_search_people)) }, singleLine = true, shape = RoundedCornerShape(16.dp))
+                people.filter { query.isBlank() || it.second.contains(query, true) }.take(6).forEach { p ->
+                    Text(p.second, color = if (who == p) Zuri.universe.ion else Zuri.universe.ink, style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().tiltClickable { who = p }.padding(vertical = 10.dp, horizontal = 4.dp))
+                }
+            },
+        ) { v, done -> val w = who; if (w == null) done(false) else vm.create(w.first, v["title"]!!.trim(), cents(v["value"]), DealStage.DISCOVERY, done) }
+    }
 }
 
 /**
@@ -62,10 +82,10 @@ fun DealsRoute(onBack: () -> Unit, vm: DealsViewModel = hiltViewModel()) {
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Deal, DealStage) -> Unit) {
+fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Deal, DealStage) -> Unit, onAdd: (() -> Unit)? = null) {
     val u = Zuri.universe
     var picked by remember { mutableStateOf<Deal?>(null) }
-    StudioScreen(stringResource(R.string.studio_deals), stringResource(R.string.studio_deals_s), ui, onBack, onLoad, scroll = false) { deals ->
+    StudioScreen(stringResource(R.string.studio_deals), stringResource(R.string.studio_deals_s), ui, onBack, onLoad, scroll = false, addLabel = stringResource(R.string.studio_new_deal), onAdd = onAdd) { deals ->
         val open = deals.filter { it.stage != DealStage.WON && it.stage != DealStage.LOST }
         StatRow {
             StatTile(open.size.toString(), stringResource(R.string.studio_open_deals), u.ion, 0, Modifier.weight(1f))

@@ -43,7 +43,11 @@ class StudioScreenshotTest {
     private val hub = Hub(
         BusinessPulse(1_845_000, 420_000, 3_120_000, 31.5, 42, 3, 1, 6,
             listOf(StockAlert("p1", "Brake pads", 2, 5), StockAlert("p2", "Engine oil 5L", 0, 8)), emptyList()),
-        listOf(ActionBundle("b1", "Chilufya Banda", "Order for 10 school uniforms, size 8", listOf("create_deal", "reserve_stock", "generate_document"), 0.86, "2026-11-29T08:00:00Z")),
+        listOf(ActionBundle("b1", "Chilufya Banda", "Order for 10 school uniforms, size 8", listOf(
+            app.zuri.android.domain.business.BundleAction("create_deal", listOf("c1", "p9", "School uniform", "10")),
+            app.zuri.android.domain.business.BundleAction("reserve_stock", listOf("p9", "School uniform", "10"), listOf(0)),
+            app.zuri.android.domain.business.BundleAction("generate_document", listOf("quotation", "c1", "10 uniforms"), listOf(1)),
+        ), 0.86, "2026-11-29T08:00:00Z")),
         listOf(
             NoticedEvent("e1", "payment_posted", 0.95, listOf("Paid INV-104 in full"), "Mwila Phiri", "2026-11-29T07:00:00Z", false),
             NoticedEvent("e2", "unmet_demand_alert", 0.88, listOf("Three people asked for solar lamps this week"), null, "2026-11-28T15:00:00Z", false),
@@ -78,15 +82,21 @@ class StudioScreenshotTest {
 
     @Test fun hubDark() = shot("studio_hub_dark", true) { StudioHubContent(Ui.Ready(hub), {}, null) }
     @Test fun hubLight() = shot("studio_hub_light", false) { StudioHubContent(Ui.Ready(hub), {}, null) }
-    @Test fun dealsDark() = shot("studio_deals_dark", true) { DealsContent(Ui.Ready(deals), {}, {}) { _, _ -> } }
+    @Test fun dealsDark() = shot("studio_deals_dark", true) { DealsContent(Ui.Ready(deals), {}, {}, onMove = { _, _ -> }) }
     @Test fun projectDark() = shot("studio_project_dark", true) { ProjectContent(Ui.Ready(project), false, {}, {}, { _, _ -> }, {}, {}, {}) }
     @Test fun projectLight() = shot("studio_project_light", false) { ProjectContent(Ui.Ready(project), false, {}, {}, { _, _ -> }, {}, {}, {}) }
-    @Test fun catalogDark() = shot("studio_catalog_dark", true) { CatalogContent(Ui.Ready(products), false, {}, {}) { _, _, _, _, _ -> } }
+    @Test fun catalogDark() = shot("studio_catalog_dark", true) { CatalogContent(Ui.Ready(products), false, {}, {}, onMove = { _, _, _, _, _ -> }) }
     @Test fun customersLight() = shot("studio_customers_light", false) {
         CustomersContent(Ui.Ready(listOf(
             Customer("c2", "Kabwe Motors", "Kabwe Motors Ltd", 9_800_000, 400_000, 7, listOf("Full service"), "2026-11-20", CustomerTier.GOLD, false, 82),
             Customer("c1", "Chilufya Banda", null, 2_100_000, 0, 3, emptyList(), "2026-10-02", CustomerTier.SILVER, true, 54),
         )), {}, {})
+    }
+    @Test fun leadsDark() = shot("studio_leads_dark", true) {
+        LeadsContent(Ui.Ready(listOf(
+            app.zuri.android.domain.business.Lead("l1", "Natasha Mwale", "Mwale Events", "proposal", 82, "lead", null, "Send the revised quote", true, 70),
+            app.zuri.android.domain.business.Lead("l2", "Bwalya Tembo", null, "contacted", 48, "lead", null, null, false, 55),
+        ), cachedAt = 1_764_400_000_000), {}, {}) { _, _ -> }
     }
     @Test fun notConnected() = shot("studio_not_connected_dark", true) { StudioHubContent(Ui.NotConnected, {}, null) }
 }

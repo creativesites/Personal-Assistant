@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,11 +64,15 @@ fun moneyShort(cents: Long?, currency: String? = "ZMW"): String {
 @Composable
 internal fun <T> StudioScreen(
     title: String, subtitle: String?, ui: Ui<T>, onBack: () -> Unit, onLoad: () -> Unit, scroll: Boolean = true,
+    addLabel: String? = null, onAdd: (() -> Unit)? = null,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     LaunchedEffect(Unit) { onLoad() }
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(title, onBack, subtitle = subtitle)
+        if (onAdd != null && addLabel != null && (ui is Ui.Ready)) {
+            app.zuri.android.core.ui.universe.GhostButton("+ $addLabel", onAdd, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+        }
         val body = Modifier.fillMaxWidth().weight(1f).let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
         Column(body) { StudioState(ui, onLoad) { content(it) } }
     }
@@ -81,9 +87,57 @@ internal fun <T> StudioState(ui: Ui<T>, onRetry: () -> Unit, content: @Composabl
             EmptyState(Icons.Rounded.ErrorOutline, stringResource(R.string.studio_failed_t), ui.message)
             TextButton(onClick = onRetry) { Text(stringResource(R.string.studio_retry)) }
         }
-        is Ui.Ready -> content(ui.value)
+        is Ui.Ready -> {
+            ui.cachedAt?.let { at ->
+                val t = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
+                    .format(java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault()))
+                Text(stringResource(R.string.studio_offline, t), style = MaterialTheme.typography.labelMedium, color = Zuri.universe.star,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(14.dp)).padding(10.dp))
+            }
+            content(ui.value)
+        }
     }
 }
+
+/** A field in a [CreateSheet]. [number]: digits (and a decimal point) only. */
+data class FormField(val key: String, val label: String, val number: Boolean = false, val required: Boolean = false)
+
+/** A small "New …" form as a bottom sheet; [onSubmit] gets the values and closes it on success. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun CreateSheet(
+    title: String, fields: List<FormField>, busy: Boolean, onDismiss: () -> Unit,
+    extra: @Composable ColumnScope.() -> Unit = {},
+    onSubmit: (Map<String, String>, (Boolean) -> Unit) -> Unit,
+) {
+    val u = Zuri.universe
+    val values = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).verticalScroll(rememberScrollState())) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = u.ink)
+            fields.forEach { f ->
+                androidx.compose.material3.OutlinedTextField(
+                    values[f.key].orEmpty(), { v -> values[f.key] = if (f.number) v.filter { it.isDigit() || it == '.' } else v },
+                    Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(f.label + if (f.required) " *" else "") }, singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = if (f.number) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal) else androidx.compose.foundation.text.KeyboardOptions.Default,
+                )
+            }
+            extra()
+            if (failed) Text(stringResource(R.string.studio_save_failed), color = u.ember, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
+            app.zuri.android.core.ui.universe.LaunchButton(
+                stringResource(R.string.studio_save), { onSubmit(values.toMap()) { ok -> failed = !ok; if (ok) onDismiss() } }, Modifier.fillMaxWidth(),
+                enabled = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() }, loading = busy,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 24.dp))
+        }
+    }
+}
+
+/** "1,250.50" → 125050 cents; blank or invalid → null. */
+internal fun cents(s: String?): Long? = s?.replace(",", "")?.toDoubleOrNull()?.let { kotlin.math.round(it * 100).toLong() }
 
 /** A glass stat: the number big, the label under it, tinted by [color]. */
 @Composable

@@ -34,6 +34,25 @@
 | 2026-11-28 | **M6 slice 1: People, health, Missions, morning brief.** Kotlin ports of `health.py` (signals, category weights, banker's rounding, trend, "why" notes) and `cadence_learner.py` (usual gap, std dev, next check = last + max(avg − std, tier interval × 0.5)). A parity test checks 10 golden cases scored by the server's own formula in Python, and they match exactly. The phone fills the inputs as the server's queries do; sentiment comes from on-device word and emoji cues; deal and document signals are 0 (not on the phone). **Orbits** (People tab): gravity map, where radius = 30 + (100 − health)/100 × (maxR − 30), size follows the circle (tier) and placement uses the golden angle; filters; glass rows; a profile sheet with the health ring, why, rhythm and an owner-set circle. **Missions** on Today: "check in" when someone passes their learned rhythm (at most 3 new a run, closest circle first) and promises past due. They auto-resolve when the owner writes to that person or keeps the promise (Reality Engine L1); Done / Not now close them by hand; progress dots and Orbit clear. Runs hourly with perception and at **06:30** daily with no constraints, so the brief is ready by 07:00 offline. DB v11. |
 | 2026-11-28 | **M6 slice 2: Trajectory, Goals, Life Timeline, Notes, morning notification.** Trajectory (calendar) is the next 14 days: events and promises Zuri read in chats, check-ins from each person's learned rhythm, and, only with READ_CALENDAR (asked for on that screen with an explanation, read-only, nothing copied), the phone's calendar. Goals: owner-set, linked to people, progress with an append-only history. Life Timeline (reflection port): a feed of real events only (goals, missions done, promises kept, health moving by 10+ points from the new `health_log`); a quiet week shows little. Notes: on-phone knowledge. At 06:45 the brief is recomputed and a "Your day" notification is posted only when something needs the owner (no names on the lock screen). DB v12. **Not yet:** notes as Ask sources, device-contact linking, a separate notifications screen. |
 | 2026-11-29 | **M9 closed out.** Shipped since slice 2:
+| 2026-11-29 | **M10 Business Studio (cloud-bound) built.** New `:feature:studio`, reached from More and as the Studio tab of a business workspace. It reads the owner's account:
+  - **Hub:** the business as an orbit (sections as planets); a pulse of collected, owed and stock value; low stock.
+  - **Zuri suggests:** action bundles. **Review & approve** runs the chosen steps in dependency order on the phone (a port of the web's action-executor; a step whose prerequisite didn't run is skipped) and records approved or partially approved.
+  - **Zuri noticed:** the business feed, which can be dismissed.
+  - **Customers:** by lifetime value, with tier planets.
+  - **Leads:** score rings; the stage can be moved.
+  - **Deals:** a curved 3D pipeline board with move-stage.
+  - **Projects:** tasks, milestones, budget and a native timer.
+  - **Catalog:** stock bars; restock, sale and write-off go through the server ledger.
+  - **Suppliers.**
+  - **Creating from the phone:** customers, deals (with a person picker), products and services, suppliers and projects.
+  - **Offline:** every read is saved to an encrypted `cloud_cache` table (DB v14) and shown with "Offline · saved …" when the cloud can't be reached. It is cleared on disconnect.
+  - Screenshots in both skies with invented data; migration 13→14 is tested.
+
+  **Not in M10:**
+  - Full local CRUD for phone-only business workspaces. This needs its own entity set and sync; the owner's business is cloud-bound, so it is deferred.
+  - Product families, variants and pricing tiers.
+  - Purchase orders.
+  - Brand signatures. |
   - Cloud reply drafts and the question card, with the ready draft shown as a chat opens.
   - Idempotent cloud send (G4).
   - G5 capture upload (off by default). Only the linked app (com.whatsapp) is uploaded; WhatsApp Business is another number and is never uploaded. WhatsApp system notices are dropped.

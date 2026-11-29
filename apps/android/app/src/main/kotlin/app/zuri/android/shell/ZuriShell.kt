@@ -87,6 +87,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class WorkspaceDest(val id: String)
 @Serializable data object StudioHubDest
 @Serializable data object CustomersDest
+@Serializable data object LeadsDest
 @Serializable data object DealsDest
 @Serializable data object ProjectsDest
 @Serializable data class ProjectDest(val id: String)
@@ -189,6 +190,7 @@ fun ZuriShell(
         }
         composable<StudioHubDest> { Detail { app.zuri.android.feature.studio.StudioHubRoute(onOpen = { nav.navigateStudio(it) }, onBack = { nav.popBackStack() }) } }
         composable<CustomersDest> { Detail { app.zuri.android.feature.studio.CustomersRoute(onBack = { nav.popBackStack() }) } }
+        composable<LeadsDest> { Detail { app.zuri.android.feature.studio.LeadsRoute(onBack = { nav.popBackStack() }) } }
         composable<DealsDest> { Detail { app.zuri.android.feature.studio.DealsRoute(onBack = { nav.popBackStack() }) } }
         composable<ProjectsDest> { Detail { app.zuri.android.feature.studio.ProjectsRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(ProjectDest(it)) }) } }
         composable<ProjectDest> { Detail { app.zuri.android.feature.studio.ProjectRoute(onBack = { nav.popBackStack() }) } }
@@ -267,6 +269,7 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
 private fun androidx.navigation.NavController.navigateStudio(section: app.zuri.android.feature.studio.StudioSection) = navigate(
     when (section) {
         app.zuri.android.feature.studio.StudioSection.CUSTOMERS -> CustomersDest
+        app.zuri.android.feature.studio.StudioSection.LEADS -> LeadsDest
         app.zuri.android.feature.studio.StudioSection.DEALS -> DealsDest
         app.zuri.android.feature.studio.StudioSection.PROJECTS -> ProjectsDest
         app.zuri.android.feature.studio.StudioSection.CATALOG -> CatalogDest

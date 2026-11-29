@@ -153,6 +153,8 @@ class CloudSyncImpl(
         work.cancelUniqueWork(PERIODIC)
         work.cancelUniqueWork(NOW)
         prefs.clear()
+        // The account's business data (Studio's offline copy) doesn't outlive the sign-in.
+        db.cloudCacheDao().clear()
     }
 
     suspend fun removeCloudData() {

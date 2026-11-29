@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
@@ -28,6 +29,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,7 +56,7 @@ import app.zuri.android.core.ui.universe.glass
 import app.zuri.android.core.ui.universe.rise
 import app.zuri.android.core.ui.universe.tiltClickable
 
-enum class StudioSection { CUSTOMERS, DEALS, PROJECTS, CATALOG, SUPPLIERS }
+enum class StudioSection { CUSTOMERS, LEADS, DEALS, PROJECTS, CATALOG, SUPPLIERS }
 
 /**
  * Business Studio home (M10): the business as a small solar system (each section a planet you can
@@ -63,15 +67,23 @@ enum class StudioSection { CUSTOMERS, DEALS, PROJECTS, CATALOG, SUPPLIERS }
 fun StudioHubRoute(onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)? = null, footer: @Composable () -> Unit = {}, vm: StudioHubViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
-    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer)
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer, busy = busy, onApprove = vm::approve)
 }
 
 @Composable
 fun StudioHubContent(
     ui: Ui<Hub>, onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)?, onDismissNoticed: (String) -> Unit = {},
     onDismissBundle: (String) -> Unit = {}, onRetry: () -> Unit = {}, footer: @Composable () -> Unit = {},
+    busy: Boolean = false,
+    onApprove: (app.zuri.android.domain.business.ActionBundle, Set<Int>, (app.zuri.android.domain.business.BundleResult) -> Unit) -> Unit = { _, _, _ -> },
 ) {
     val u = Zuri.universe
+    var reviewing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.zuri.android.domain.business.ActionBundle?>(null) }
+    var result by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    reviewing?.let { b -> BundleSheet(b, busy, { reviewing = null }) { chosen ->
+        onApprove(b, chosen) { r -> result = "${r.done} done" + (if (r.failed > 0) " · ${r.failed} failed" else "") + (if (r.skipped > 0) " · ${r.skipped} skipped" else ""); reviewing = null }
+    } }
     Column(Modifier.fillMaxSize()) {
         if (onBack != null) DetailTopBar(stringResource(R.string.studio_title), onBack, subtitle = stringResource(R.string.studio_subtitle))
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
@@ -94,6 +106,7 @@ fun StudioHubContent(
                         }
                     }
                 }
+                result?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = u.aurora, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
                 if (hub.bundles.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.studio_bundles))
                     hub.bundles.forEachIndexed { i, b ->
@@ -103,9 +116,10 @@ fun StudioHubContent(
                                 b.confidence?.let { UChip("${(it * 100).toInt()}%", u.ion) }
                             }
                             Text(b.summary, style = MaterialTheme.typography.bodyMedium, color = u.inkSoft, modifier = Modifier.padding(vertical = 6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { b.actions.distinct().take(4).forEach { UChip(actionLabel(it), u.nebula) } }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { b.actions.map { it.type }.distinct().take(4).forEach { UChip(actionLabel(it), u.nebula) } }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.studio_bundle_web), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { reviewing = b }) { Text(stringResource(R.string.studio_review), color = u.ion) }
+                                Spacer(Modifier.weight(1f))
                                 TextButton(onClick = { onDismissBundle(b.id) }) { Text(stringResource(R.string.studio_dismiss), color = u.inkMuted) }
                             }
                         }
@@ -130,6 +144,7 @@ fun StudioHubContent(
             SectionHeader(stringResource(R.string.studio_sections))
             listOf(
                 Triple(StudioSection.CUSTOMERS, Icons.Rounded.Groups, R.string.studio_customers),
+                Triple(StudioSection.LEADS, Icons.Rounded.PersonSearch, R.string.studio_leads),
                 Triple(StudioSection.DEALS, Icons.Rounded.TrendingUp, R.string.studio_deals),
                 Triple(StudioSection.PROJECTS, Icons.Rounded.TaskAlt, R.string.studio_projects),
                 Triple(StudioSection.CATALOG, Icons.Rounded.Inventory2, R.string.studio_catalog),
@@ -146,12 +161,13 @@ fun StudioHubContent(
 private fun BusinessOrbit(onOpen: (StudioSection) -> Unit) {
     val u = Zuri.universe
     val names = listOf(
-        StudioSection.CUSTOMERS to stringResource(R.string.studio_customers), StudioSection.DEALS to stringResource(R.string.studio_deals),
+        StudioSection.CUSTOMERS to stringResource(R.string.studio_customers), StudioSection.LEADS to stringResource(R.string.studio_leads),
+        StudioSection.DEALS to stringResource(R.string.studio_deals),
         StudioSection.PROJECTS to stringResource(R.string.studio_projects), StudioSection.CATALOG to stringResource(R.string.studio_catalog),
         StudioSection.SUPPLIERS to stringResource(R.string.studio_suppliers),
     )
     val bodies = names.mapIndexed { i, (s, label) ->
-        OrbitBody(s.name, PlanetSkins[(i * 2 + 1) % PlanetSkins.size], (34 - i * 2).dp, (if (i % 2 == 0) 112 else 150).dp, i * 72f, speed = 1, label = label)
+        OrbitBody(s.name, PlanetSkins[(i * 2 + 1) % PlanetSkins.size], (34 - i * 2).dp, (if (i % 2 == 0) 112 else 150).dp, i * 60f + (if (i % 2 == 0) 0f else 30f), speed = 1, label = label)
     }
     OrbitSystem(
         bodies = bodies,
@@ -189,4 +205,40 @@ internal fun eventLabel(type: String) = when (type) {
     "invoice_gap" -> "No invoice"; "new_product_detected", "product_detected" -> "New product"; "supplier_detected" -> "New supplier"
     "order_detected", "order_intent" -> "Order"; "project_completed" -> "Project done"; "contact_gone_quiet" -> "Gone quiet"
     else -> if (type.startsWith("contradiction")) "Check this" else type.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+/** A bundle's steps with a checkbox each; a step can't be picked before the steps it depends on. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun BundleSheet(b: app.zuri.android.domain.business.ActionBundle, busy: Boolean, onDismiss: () -> Unit, onApprove: (Set<Int>) -> Unit) {
+    val u = Zuri.universe
+    var chosen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(b.actions.indices.toSet()) }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(b.summary, style = MaterialTheme.typography.titleMedium, color = u.ink)
+            Text(stringResource(R.string.studio_review_hint), style = MaterialTheme.typography.bodySmall, color = u.inkSoft, modifier = Modifier.padding(vertical = 6.dp))
+            b.actions.forEachIndexed { i, a ->
+                val ready = a.dependsOn.all { it in chosen }
+                Row(Modifier.fillMaxWidth().padding(start = if (a.dependsOn.isEmpty()) 0.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = i in chosen && ready, enabled = ready,
+                        onCheckedChange = { on ->
+                            // Unchecking a step also drops every step that needs it.
+                            chosen = if (on) chosen + i else chosen.filterNot { j -> j == i || dependsOnTransitively(b, j, i) }.toSet()
+                        },
+                    )
+                    Text(a.label(), style = MaterialTheme.typography.bodyMedium, color = if (ready) u.ink else u.inkMuted)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            app.zuri.android.core.ui.universe.LaunchButton(stringResource(R.string.studio_approve_n, chosen.size), { onApprove(chosen) }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty(), loading = busy)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+private fun dependsOnTransitively(b: app.zuri.android.domain.business.ActionBundle, j: Int, target: Int, seen: MutableSet<Int> = mutableSetOf()): Boolean {
+    if (!seen.add(j)) return false
+    val deps = b.actions.getOrNull(j)?.dependsOn.orEmpty()
+    return target in deps || deps.any { dependsOnTransitively(b, it, target, seen) }
 }

@@ -149,4 +149,11 @@ class MigrationTest {
             db.query("SELECT lid, is_partner FROM cloud_contact WHERE id = 'k1'").use { c -> c.moveToFirst(); assertThat(c.isNull(0)).isTrue(); assertThat(c.getInt(1)).isEqualTo(0) }
         }
     }
+
+    @Test fun v13ToV14AddsAnEmptyCloudCache() {
+        helper.createDatabase("migration-test-14", 13).close()
+        helper.runMigrationsAndValidate("migration-test-14", 14, true).use { db ->
+            db.query("SELECT COUNT(*) FROM cloud_cache").use { c -> c.moveToFirst(); assertThat(c.getInt(0)).isEqualTo(0) }
+        }
+    }
 }
