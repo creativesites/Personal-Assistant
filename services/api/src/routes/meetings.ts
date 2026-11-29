@@ -20,6 +20,8 @@ import { itemShape, loadItem } from './memory-hub'
 
 const INTELLIGENCE = () => process.env.INTELLIGENCE_SERVICE_URL ?? 'http://localhost:8000'
 const iso = z.string().datetime({ offset: true })
+const MAX_NEW_PER_DAY = 40
+const MAX_RECAPS_PER_DAY = 15
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 const person = z.object({
@@ -68,6 +70,19 @@ export async function meetingRoutes(fastify: FastifyInstance) {
     if (!p.success) return reply.code(400).send({ error: 'invalid_body', details: p.error.flatten() })
     const ownerId = await owner(request)
     const { app, meeting: m, options } = p.data
+
+    // Flood guard: a rogue app on the phone could fire imports. Re-sends of a
+    // known meeting are free; new meetings and recap drafts are capped per day.
+    const { rows: [lim] } = await db.query<{ known: boolean; new_today: number; recaps_today: number }>(
+      `SELECT EXISTS (SELECT 1 FROM meeting_imports WHERE user_id = $1 AND source_app = $2 AND external_id = $3) AS known,
+              (SELECT COUNT(*)::int FROM meeting_imports WHERE user_id = $1 AND created_at > NOW() - INTERVAL '1 day') AS new_today,
+              (SELECT COUNT(*)::int FROM memory_items WHERE user_id = $1 AND origin = 'meetingmind' AND followup_draft IS NOT NULL
+                 AND created_at > NOW() - INTERVAL '1 day') AS recaps_today`,
+      [ownerId, app.package, m.id])
+    if (!lim.known && lim.new_today >= MAX_NEW_PER_DAY) {
+      return reply.code(429).send({ error: 'daily_import_limit', limit: MAX_NEW_PER_DAY })
+    }
+    if (options.draftRecap && lim.recaps_today >= MAX_RECAPS_PER_DAY) options.draftRecap = false
 
     // ── Attendees → contacts ──
     const attendees: Array<{ position: number; name: string; isMe: boolean; contactId: string | null;

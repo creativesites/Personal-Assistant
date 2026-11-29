@@ -19,7 +19,8 @@ Two apps are involved: the **sender** (MeetingMind) and the **receiver** (Zuri, 
    EXTRA_SUBJECT = the meeting title
    ```
 3. **The receiver** declares an `ACTION_SEND` intent filter for `application/vnd.meetingmind.meeting+json`. It reads the stream and validates `schema`.
-4. **Auto-send (optional).** After the person picks a target app once, the sender can fire the same intent with `setPackage(<that app>)` when a meeting finishes processing. The sender turns this on with a setting; it is off by default.
+4. **Auto-send (optional).** On Android 14+ the sender opts in to sharing its identity (`BroadcastOptions.setShareIdentityEnabled(true)`), so the receiver can check `getSentFromPackage()` and accept automatic broadcasts only from the sending app it expects.
+    After the person picks a target app once, the sender can fire the same intent with `setPackage(<that app>)` when a meeting finishes processing. The sender turns this on with a setting; it is off by default.
 
 Large meetings use a file (`EXTRA_STREAM`), never an intent extra, to stay clear of Binder size limits.
 
@@ -86,6 +87,12 @@ Large meetings use a file (`EXTRA_STREAM`), never an intent extra, to stay clear
 4. **Decisions** become `note` items on the meeting.
 5. **Warmth.** A meeting counts as contact with every matched attendee in Networking warmth.
 6. **Recap.** With `options.draftRecap`, Zuri drafts a recap message in the owner's voice for the first matched attendee. It's stored as a task with `followupDraft`.
+
+**Limits:** at most 40 new meetings and 15 recap drafts per account per day.
+- A new meeting over the limit returns **429 `daily_import_limit`**.
+- Re-sending a known meeting is never limited.
+- Over the recap limit, the import still succeeds without a recap.
+- Imported items are always `suggested` until the owner confirms them.
 
 **Response:** `{ meetingId, eventId, created, attendees: [{ position, name, isMe, contactId, candidates }], items, recap? }`. It returns 201 for a new meeting and 200 for an update.
 
