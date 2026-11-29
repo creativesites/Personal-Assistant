@@ -85,6 +85,9 @@ object SyncModule {
         app.zuri.android.engine.sync.MemoryHubImpl(context, api, store, db, prefs)
 
     @Provides @Singleton
+    fun whatsAppContacts(db: ZuriDatabase): app.zuri.android.domain.cloud.WhatsAppContacts = app.zuri.android.engine.sync.WhatsAppContactsImpl(db)
+
+    @Provides @Singleton
     fun importer(api: CloudApi): app.zuri.android.domain.imports.Importer = app.zuri.android.engine.sync.ImporterImpl(api)
 
     @Provides @Singleton

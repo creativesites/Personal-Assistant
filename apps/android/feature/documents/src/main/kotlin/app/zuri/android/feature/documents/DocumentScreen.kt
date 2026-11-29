@@ -157,7 +157,10 @@ fun DocumentRoute(
                     }
                 }
                 Spacer(Modifier.height(96.dp))
-                if (sending) SendDialog(d, people, { sending = false }) { caption, to -> sending = false; vm.send(caption, to) }
+                if (sending) {
+                    val waResults by vm.waResults.collectAsStateWithLifecycle()
+                    SendSheet(d, waResults, { vm.searchWa(it) }, { sending = false }) { caption, to -> sending = false; vm.send(caption, to) }
+                }
                 if (deleting) AlertDialog(
                     onDismissRequest = { deleting = false },
                     title = { Text(stringResource(if (d.editable) R.string.docs_delete_t else R.string.docs_archive_t)) },
@@ -270,32 +273,29 @@ private fun QualityCard(q: app.zuri.android.domain.documents.QualityReport) {
     }
 }
 
+/** Send on WhatsApp: who it goes to (change it to any WhatsApp contact), the message, and Send. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun SendDialog(d: Document, people: List<Pair<String, String>>, onDismiss: () -> Unit, onSend: (String?, String?) -> Unit) {
+private fun SendSheet(
+    d: Document, results: List<app.zuri.android.domain.cloud.WhatsAppContact>, onSearch: (String) -> Unit,
+    onDismiss: () -> Unit, onSend: (String?, String?) -> Unit,
+) {
     val u = Zuri.universe
     var caption by remember { mutableStateOf("${d.title.ifBlank { d.type.label }} — ${d.number.orEmpty()}") }
-    // null = the linked person; otherwise someone else's contact id.
-    var to by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var to by remember { mutableStateOf<app.zuri.android.domain.cloud.WhatsAppContact?>(null) }
     var picking by remember { mutableStateOf(d.contactId == null) }
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.docs_send_t, to?.second ?: d.recipientName ?: "")) },
-        text = {
-            Column {
-                Text(stringResource(R.string.docs_send_b), style = MaterialTheme.typography.bodySmall)
-                if (!picking) Text(stringResource(R.string.docs_send_someone_else), color = u.ion, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 8.dp).tiltClickable { picking = true })
-                else {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text(stringResource(R.string.docs_search_people)) }, singleLine = true)
-                    people.filter { query.isBlank() || it.second.contains(query, true) }.take(5).forEach { p ->
-                        Text(p.second, color = if (to == p) u.aurora else u.ink, modifier = Modifier.fillMaxWidth().tiltClickable { to = p }.padding(vertical = 8.dp))
-                    }
-                }
-                OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.docs_caption)) })
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSend(caption, to?.first) }, enabled = d.contactId != null || to != null) { Text(stringResource(R.string.docs_send)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.docs_cancel)) } },
-    )
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
+        Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.docs_send_wa), style = MaterialTheme.typography.titleLarge, color = u.ink)
+            Text(stringResource(R.string.docs_send_b), style = MaterialTheme.typography.bodySmall, color = u.inkSoft)
+            Text(stringResource(R.string.docs_sending_to), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(top = 12.dp))
+            val current = to ?: d.contactId?.let { app.zuri.android.domain.cloud.WhatsAppContact(it, d.recipientName ?: "—", null, null) }
+            if (current != null && !picking) WhatsAppRow(current, trailing = { Text(stringResource(R.string.docs_change), color = u.ion, style = MaterialTheme.typography.labelLarge) }) { picking = true }
+            if (picking) WhatsAppPicker(results, onSearch, { c -> to = c; picking = false }, max = 6)
+            OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text(stringResource(R.string.docs_caption)) }, shape = RoundedCornerShape(16.dp))
+            LaunchButton(stringResource(R.string.docs_send_to_name, current?.name ?: ""), { onSend(caption, to?.id) }, Modifier.fillMaxWidth().padding(top = 14.dp),
+                enabled = current != null && !picking, height = 52.dp, icon = { Icon(Icons.AutoMirrored.Rounded.Send, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
+            Spacer(Modifier.height(28.dp))
+        }
+    }
 }

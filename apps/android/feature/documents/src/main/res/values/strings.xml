@@ -121,8 +121,8 @@
     <string name="docs_f_phone_wa">WhatsApp number</string>
     <string name="docs_add_client">Add client</string>
     <string name="docs_bill_to">Bill to</string>
-    <string name="docs_same_as_client">Same as the client</string>
-    <string name="docs_bill_to_s">Turn off to address it to someone else, e.g. a company’s accounts office.</string>
+    <string name="docs_same_as_client">Same as the WhatsApp contact</string>
+    <string name="docs_bill_to_s">Turn off to put other client details on the document, e.g. a company and its address.</string>
     <string name="docs_f_address">Address</string>
     <string name="docs_or_pick">Past addressees and contacts</string>
     <string name="docs_save_send">Save &amp; send</string>
@@ -168,4 +168,13 @@
     <string name="co_pick">From</string>
     <string name="co_add_inline">+ New company</string>
     <string name="co_manage">Business details</string>
+    <string name="wa_search">Search WhatsApp contacts by name or number</string>
+    <string name="wa_recent">Recent chats</string>
+    <string name="wa_none">No WhatsApp contact matches. Add a new client instead.</string>
+    <string name="docs_send_to">Send to (WhatsApp)</string>
+    <string name="docs_client_details">Client details on the document</string>
+    <string name="docs_not_on_wa">Not on WhatsApp: details for the document only</string>
+    <string name="docs_pick_wa">Pick a WhatsApp contact instead</string>
+    <string name="docs_sending_to">Sending to</string>
+    <string name="docs_send_to_name">Send to %1$s</string>
 </resources>

@@ -197,3 +197,13 @@ interface CloudAdvisor {
     /** The answer, or null when the phone isn't connected or the server can't be reached. */
     suspend fun ask(question: String, business: Boolean): String?
 }
+
+// ── WhatsApp contacts, for "send to" pickers ───────────────────────────────
+
+/** A WhatsApp contact from the synced account: the id is the account's contact id. */
+data class WhatsAppContact(val id: String, val name: String, val phone: String?, val avatarTag: String?)
+
+interface WhatsAppContacts {
+    /** Matching people by name or number, most recently chatted first; empty [query] = recent chats. Works offline. */
+    suspend fun search(query: String, limit: Int = 30): List<WhatsAppContact>
+}

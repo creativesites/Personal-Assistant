@@ -67,7 +67,11 @@ class DocumentsHomeViewModel @Inject constructor(private val docs: Documents, pr
 data class DocView(val doc: Document, val events: List<DocEvent>, val versions: List<Document>, val chat: List<Pair<String, String>>)
 
 @HiltViewModel
-class DocumentViewModel @Inject constructor(saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio) : ViewModel() {
+class DocumentViewModel @Inject constructor(
+    saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio, private val wa: app.zuri.android.domain.cloud.WhatsAppContacts,
+) : ViewModel() {
+    val waResults = MutableStateFlow<List<app.zuri.android.domain.cloud.WhatsAppContact>>(emptyList())
+    fun searchWa(q: String) = viewModelScope.launch { waResults.value = wa.search(q) }
     private val id: String = checkNotNull(saved.get<String>("id"))
     /** Opened straight after "Save & send": show the send step at once. */
     val sendOnOpen: Boolean = saved.get<Boolean>("send") ?: false
@@ -141,6 +145,7 @@ data class EditorState(
     val dueDate: String = "",
     val contactId: String? = null,
     val contactName: String? = null,
+    val contactPhone: String? = null,
     val manual: ManualContact? = null,
     val templateId: String? = null,
     val profileId: String? = null,
@@ -160,7 +165,13 @@ data class EditorState(
 }
 
 @HiltViewModel
-class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio) : ViewModel() {
+class EditorViewModel @Inject constructor(
+    saved: SavedStateHandle, private val docs: Documents, private val studio: BusinessStudio, private val wa: app.zuri.android.domain.cloud.WhatsAppContacts,
+) : ViewModel() {
+    val waResults = MutableStateFlow<List<app.zuri.android.domain.cloud.WhatsAppContact>>(emptyList())
+    fun searchWa(q: String) = viewModelScope.launch { waResults.value = wa.search(q) }
+    /** Sends to this WhatsApp contact (and links the document to them). */
+    fun pickWa(c: app.zuri.android.domain.cloud.WhatsAppContact) = update { it.copy(contactId = c.id, contactName = c.name, contactPhone = c.phone, manual = null) }
     private val editId: String? = saved.get<String>("id")
     private val startType: String? = saved.get<String>("type")
     private val startContact: String? = saved.get<String>("contactId")

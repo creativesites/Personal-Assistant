@@ -85,36 +85,35 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                 FilterChip(false, { newCompany = true }, { Text(stringResource(R.string.co_add_inline)) })
             }
 
-            SectionTitle(stringResource(R.string.docs_for))
+            SectionTitle(stringResource(R.string.docs_send_to))
+            val waResults by vm.waResults.collectAsStateWithLifecycle()
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
                 when {
-                    s.contactId != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.contactName ?: s.people.firstOrNull { it.first == s.contactId }?.second ?: "—", style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.docs_change), color = u.ion, modifier = Modifier.tiltClickable { vm.update { it.copy(contactId = null, contactName = null) }; picking = true })
-                    }
+                    s.contactId != null -> WhatsAppRow(
+                        app.zuri.android.domain.cloud.WhatsAppContact(s.contactId!!, s.contactName ?: s.people.firstOrNull { it.first == s.contactId }?.second ?: "—", s.contactPhone, null),
+                        trailing = { Text(stringResource(R.string.docs_change), color = u.ion, style = MaterialTheme.typography.labelLarge) },
+                    ) { vm.update { it.copy(contactId = null, contactName = null, contactPhone = null) } }
                     s.manual != null -> {
                         val m = s.manual!!
+                        Text(stringResource(R.string.docs_not_on_wa), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                         Field(m.name, stringResource(R.string.docs_f_name)) { v -> vm.update { it.copy(manual = m.copy(name = v)) } }
                         Field(m.company.orEmpty(), stringResource(R.string.docs_f_company)) { v -> vm.update { it.copy(manual = m.copy(company = v)) } }
                         Field(m.phone.orEmpty(), stringResource(R.string.docs_f_phone)) { v -> vm.update { it.copy(manual = m.copy(phone = v)) } }
                         Field(m.email.orEmpty(), stringResource(R.string.docs_f_email)) { v -> vm.update { it.copy(manual = m.copy(email = v)) } }
-                        Text(stringResource(R.string.docs_pick_person), color = u.ion, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = null) }; picking = true }.padding(top = 6.dp))
+                        Text(stringResource(R.string.docs_pick_wa), color = u.ion, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = null) } }.padding(top = 6.dp))
                     }
                     else -> {
-                        OutlinedTextField(query, { query = it; picking = true }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.docs_search_people)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
-                        s.people.filter { query.isBlank() || it.second.contains(query, true) }.take(6).forEach { p ->
-                            Text(p.second, color = u.ink, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().tiltClickable { vm.update { it.copy(contactId = p.first, contactName = p.second) }; query = "" }.padding(vertical = 10.dp))
-                        }
-                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WhatsAppPicker(waResults, { vm.searchWa(it) }, { vm.pickWa(it) }, max = 6)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text(stringResource(R.string.docs_new_client), color = u.aurora, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { newClient = true }.padding(vertical = 6.dp))
-                            Text(stringResource(R.string.docs_enter_manually), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact(query)) } }.padding(vertical = 6.dp))
+                            Text(stringResource(R.string.docs_enter_manually), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact("")) } }.padding(vertical = 6.dp))
                         }
                     }
                 }
             }
 
             // Bill to: who the document is addressed to, when that isn't the person it's sent to.
-            SectionTitle(stringResource(R.string.docs_bill_to))
+            SectionTitle(stringResource(R.string.docs_client_details))
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

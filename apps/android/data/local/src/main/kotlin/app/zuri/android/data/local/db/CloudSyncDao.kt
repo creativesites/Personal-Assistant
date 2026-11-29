@@ -237,6 +237,20 @@ interface CloudSyncDao {
     )
     suspend fun memoriesChangedSince(since: Long, limit: Int): List<MemoryUploadRow>
 
+    /**
+     * WhatsApp contacts for pickers: people (not groups) matching [q] by any name or number, the
+     * ones you've chatted with most recently first. An empty [q] lists recent chats.
+     */
+    @Query(
+        """SELECT k.id AS id, COALESCE(NULLIF(k.saved_name, ''), NULLIF(k.name, ''), NULLIF(k.push_name, ''), k.phone) AS name, k.phone AS phone,
+                  k.avatar_tag AS avatarTag, MAX(c.last_message_at) AS lastAt
+           FROM cloud_contact k LEFT JOIN conversation c ON c.remote_contact_id = k.id
+           WHERE k.is_group = 0 AND (:q = '' OR k.saved_name LIKE '%' || :q || '%' OR k.name LIKE '%' || :q || '%'
+                 OR k.push_name LIKE '%' || :q || '%' OR k.phone LIKE '%' || :q || '%')
+           GROUP BY k.id ORDER BY (lastAt IS NULL), lastAt DESC, name LIMIT :limit""",
+    )
+    suspend fun searchWhatsApp(q: String, limit: Int): List<WhatsAppRow>
+
     /** The owner judged a capture a duplicate of a synced message: remove the phone's copy. */
     @Query("UPDATE message SET deleted_at = :now, text = NULL, updated_at = :now WHERE id = :id AND remote_id IS NULL")
     suspend fun discardCapture(id: String, now: Long)
@@ -280,3 +294,5 @@ data class MemoryUploadRow(
 )
 
 data class ConflictRow(val messageId: String, val chat: String, val text: String?, val sentAt: Long, val direction: String)
+
+data class WhatsAppRow(val id: String, val name: String?, val phone: String?, val avatarTag: String?, val lastAt: Long?)
