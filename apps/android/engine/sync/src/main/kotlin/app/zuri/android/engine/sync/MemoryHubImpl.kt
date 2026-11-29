@@ -126,8 +126,11 @@ class MemoryHubImpl(
     override suspend fun upload(): Int {
         if (account.token == null || cloudSync() != true) return 0
         val since = prefs.memoryUploadedUntil()
-        val rows = db.cloudSyncDao().memoriesChangedSince(since, 200)
-        if (rows.isEmpty()) return 0
+        val all = db.cloudSyncDao().memoriesChangedSince(since, 200)
+        if (all.isEmpty()) return 0
+        // The server rejects a whole batch for one bad row: never send an empty text.
+        val rows = all.filter { it.item.text.isNotBlank() }
+        if (rows.isEmpty()) { prefs.setMemoryUploadedUntil(all.maxOf { it.item.updatedAt }); return 0 }
         val body = buildJsonObject {
             put("deviceId", account.deviceId)
             put("items", buildJsonArray {
@@ -147,9 +150,15 @@ class MemoryHubImpl(
         }.toString()
         return try {
             api.sendRaw("POST", "/api/memory/items:batch", body)
-            prefs.setMemoryUploadedUntil(rows.maxOf { it.item.updatedAt })
+            prefs.setMemoryUploadedUntil(all.maxOf { it.item.updatedAt })
             ZuriLog.i("MEMORY", "uploaded", "n" to rows.size)
             rows.size
+        } catch (e: CloudApi.HttpError) {
+            // 400 invalid_body names the bad field; log it and move past this batch so one bad row
+            // can't stop memory sync for good (the rows stay on the phone either way).
+            ZuriLog.w("MEMORY", "upload_rejected", "code" to e.code, "detail" to e.body.take(200))
+            if (e.code == 400) prefs.setMemoryUploadedUntil(all.maxOf { it.item.updatedAt })
+            0
         } catch (e: Exception) { ZuriLog.w("MEMORY", "upload_failed", "detail" to (e.message ?: "").take(120)); 0 }
     }
 
