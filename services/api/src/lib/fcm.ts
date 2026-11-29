@@ -108,4 +108,5 @@ export const TICKLE_EVENTS: Record<string, string> = {
   'message:reaction': 'message',
   'suggestion:ready': 'draft',
   'network:nudges': 'nudges',
+  'memory:changed': 'memory',
 }

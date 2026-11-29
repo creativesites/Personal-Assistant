@@ -80,16 +80,18 @@ export async function memoryRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const { userId } = request.user as { userId: string }
 
-      const [facts, insights, agentMemories] = await Promise.all([
+      const [facts, insights, agentMemories, memoryItems] = await Promise.all([
         db.query("UPDATE business_facts SET is_active = FALSE, is_approved = FALSE, updated_at = NOW() WHERE user_id = $1 AND is_active = TRUE", [userId]),
         db.query('UPDATE contact_insights SET is_active = FALSE WHERE user_id = $1 AND is_active = TRUE', [userId]),
         db.query('UPDATE agent_memories SET is_active = FALSE, updated_at = NOW() WHERE user_id = $1 AND is_active = TRUE', [userId]),
+        db.query('UPDATE memory_items SET deleted_at = NOW(), updated_at = NOW() WHERE user_id = $1 AND deleted_at IS NULL', [userId]),
       ])
 
       return reply.send({
         ok: true,
         cleared: {
           businessFacts: facts.rowCount ?? 0,
+          memoryItems: memoryItems.rowCount ?? 0,
           contactInsights: insights.rowCount ?? 0,
           agentMemories: agentMemories.rowCount ?? 0,
         },

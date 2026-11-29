@@ -58,6 +58,8 @@ export function startRedisSubscriber(io: Server): void {
     // Networking keep-warm nudges (docs/AI_API.md) — was published but never
     // subscribed, so the socket event never reached clients.
     'network:nudges:*',
+    // Memory hub (docs/MEMORY_API.md): a memory was added/changed server-side.
+    'memory:changed:*',
     (err) => {
       if (err) console.error('Redis psubscribe error:', err);
     },

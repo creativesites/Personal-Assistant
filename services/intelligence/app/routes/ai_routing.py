@@ -42,3 +42,16 @@ async def network_opener(body: OpenerRequest):
     """A keep-warm opener in the owner's voice (Networking nudges)."""
     from ..reply.opener import draft_opener
     return await draft_opener(body.user_id, body.contact_id, body.reason[:400])
+
+
+class TeachRequest(BaseModel):
+    user_id: str
+    text: str
+    tz: str = 'Africa/Lusaka'
+
+
+@router.post('/memory/teach')
+async def memory_teach(body: TeachRequest):
+    """Parse 'Teach Zuri' input into memory items (the API stores them)."""
+    from ..services.memory_teach import parse_teach
+    return await parse_teach(body.user_id, body.text, body.tz)

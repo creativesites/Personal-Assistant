@@ -41,6 +41,7 @@ DEFAULT_CHAINS: dict[str, list[str]] = {
     'chat_summary': ['anthropic/claude-sonnet-5-5', 'gemini/gemini-4-hydrogen', 'gemini/gemini-pro-latest', 'openai/gpt-5'],
     'analysis': ['anthropic/claude-haiku-5-5', 'gemini/gemini-3.6-flash', 'deepseek/deepseek-chat'],
     'networking_coach': ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5', 'gemini/gemini-4-hydrogen', 'gemini/gemini-pro-latest'],
+    'memory': ['anthropic/claude-sonnet-5-5', 'gemini/gemini-4-hydrogen', 'gemini/gemini-pro-latest', 'openai/gpt-5'],
 }
 JOBS = tuple(DEFAULT_CHAINS)
 

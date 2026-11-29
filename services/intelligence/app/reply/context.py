@@ -440,6 +440,10 @@ async def build_chat_context(user_id: str, conversation_id: str, until: datetime
             about.append(rel)
     except Exception:  # noqa: BLE001 — optional context
         pass
+    try:
+        about.extend(await _memory_lines(user_id, str(conv['contact_id']), contact_name, owner, until, tz))
+    except Exception:  # noqa: BLE001 — optional context (table may be empty)
+        pass
 
     is_business = (
         conv['relationship_type'] in BUSINESS_RELATIONSHIPS or bool(conv['is_business'])
@@ -498,3 +502,35 @@ async def _examples_from_other_chats(user_id: str, conversation_id: str, relatio
             user_id, conversation_id, relationship_type,
         )
     return [r['body'].strip() for r in rows][:CROSS_CHAT_EXAMPLES]
+
+
+async def _memory_lines(user_id: str, contact_id: str, contact: str, owner: str,
+                        until: datetime | None, tz: ZoneInfo) -> list[str]:
+    """Memory hub items for this person: facts the owner pinned or confirmed,
+    and promises still open either way (docs/MEMORY_API.md)."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT kind, text, due_at, pinned FROM memory_items
+               WHERE user_id = $1 AND contact_id = $2 AND deleted_at IS NULL AND status = 'open'
+                 AND (pinned OR review = 'confirmed')
+                 AND kind IN ('fact', 'my_promise', 'their_promise', 'request_to_me', 'event')
+                 AND ($3::timestamptz IS NULL OR created_at <= $3)
+               ORDER BY pinned DESC, updated_at DESC LIMIT 15""",
+            user_id, contact_id, until,
+        )
+    facts = [r['text'] for r in rows if r['kind'] == 'fact']
+    label = {'my_promise': f'{owner} promised', 'their_promise': f'{contact} promised',
+             'request_to_me': f'{contact} asked {owner}', 'event': 'Planned'}
+    open_items = []
+    for r in rows:
+        if r['kind'] == 'fact':
+            continue
+        when = f" (due {r['due_at'].astimezone(tz).strftime('%a %d %b')})" if r['due_at'] else ''
+        open_items.append(f"{label[r['kind']]}: {_clip(r['text'], 140)}{when}")
+    out = []
+    if facts:
+        out.append(f'{owner} wants you to remember: ' + '; '.join(_clip(f, 160) for f in facts[:8]))
+    if open_items:
+        out.append('Still open between them (mention only if it fits naturally): ' + '; '.join(open_items[:6]))
+    return out
