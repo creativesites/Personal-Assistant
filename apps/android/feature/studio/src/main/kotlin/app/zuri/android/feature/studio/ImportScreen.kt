@@ -82,11 +82,24 @@ class ImportViewModel @Inject constructor(saved: SavedStateHandle, private val i
     val history = MutableStateFlow<List<app.zuri.android.domain.imports.PastImport>>(emptyList())
     private var source: String? = null
 
-    init { loadHistory() }
+    init {
+        loadHistory()
+        // Shared into Zuri from an AI app ("Import into Zuri"): straight to the preview.
+        saved.get<String>("prefill")?.takeIf { it.isNotBlank() }?.let { read(it, saved.get<String>("prefillName") ?: "Shared from AI") }
+    }
+
+    /** Ready for the next file: keeps the kind, clears the rest. */
+    fun reset() { parsed.value = null; plan.value = null; done.value = null; note.value = null; lastText = null }
     fun loadHistory() = viewModelScope.launch { history.value = importer.history() }
 
     /** Checks the file on the phone, then asks the server what it would create or fill (nothing is written). */
+    private var lastText: String? = null
+
+    /** Changing the kind re-reads what's already there (a shared answer isn't lost). */
+    fun setKind(k: ImportKind?) { kind.value = k; plan.value = null; done.value = null; lastText?.let { read(it, source) } ?: run { parsed.value = null } }
+
     fun read(text: String, name: String? = null) = viewModelScope.launch {
+        lastText = text
         source = name ?: "Pasted from AI"
         val p = ImportFormat.parse(text, kind.value)
         parsed.value = p; done.value = null; plan.value = null
@@ -147,8 +160,8 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.imp_what), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(kind == null, { vm.kind.value = null; vm.parsed.value = null; vm.plan.value = null }, { Text(stringResource(R.string.imp_everything)) })
-                ImportKind.entries.forEach { k -> FilterChip(kind == k, { vm.kind.value = k; vm.parsed.value = null; vm.plan.value = null }, { Text(k.label) }) }
+                FilterChip(kind == null, { vm.setKind(null) }, { Text(stringResource(R.string.imp_everything)) })
+                ImportKind.entries.forEach { k -> FilterChip(kind == k, { vm.setKind(k) }, { Text(k.label) }) }
             }
 
             // Step 1: get the format.
@@ -163,8 +176,12 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                     }
                 }
             }
+            Text(stringResource(R.string.imp_make_with), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(Icons.Rounded.AutoAwesome, stringResource(if (copied) R.string.imp_prompt_copied else R.string.imp_copy_prompt), true) { clip.setText(AnnotatedString(ImportFormat.aiPrompt(kind))); copied = true }
+                AI_APPS.forEach { app -> Pill(Icons.Rounded.AutoAwesome, app.name, true) { val p = ImportFormat.aiPrompt(kind); clip.setText(AnnotatedString(p)); openAi(ctx, app, p) } }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(Icons.Rounded.ContentCopy, stringResource(if (copied) R.string.imp_prompt_copied else R.string.imp_copy_prompt)) { clip.setText(AnnotatedString(ImportFormat.aiPrompt(kind))); copied = true }
                 Pill(Icons.Rounded.Share, stringResource(R.string.imp_sample_json)) {
                     shareSample(ctx, "zuri-${kind?.key ?: "business"}-sample.json", "application/json", kind?.let { ImportFormat.sampleJson(it) } ?: ImportFormat.sampleAll())
                 }
@@ -210,7 +227,10 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                         done != null -> done!!.fold(onSuccess = { d ->
                             Text(stringResource(R.string.imp_done2, d.created, d.updated), style = MaterialTheme.typography.titleMedium, color = u.aurora, modifier = Modifier.padding(top = 10.dp))
                             d.errors.take(6).forEach { Text("✕ $it", style = MaterialTheme.typography.bodySmall, color = u.ember) }
-                            Text(stringResource(R.string.imp_undo), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp).tiltClickable { vm.undo(d.id) })
+                            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                                Text(stringResource(R.string.imp_another), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { paste = ""; vm.reset() })
+                                Text(stringResource(R.string.imp_undo), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(d.id) })
+                            }
                         }, onFailure = { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 10.dp)) })
                         else -> LaunchButton(stringResource(R.string.imp_go, plan?.getOrNull()?.willWrite ?: p.total), { vm.commit() }, Modifier.fillMaxWidth().padding(top = 10.dp),
                             enabled = p.total > 0 && plan?.getOrNull()?.willWrite != 0, height = 50.dp)
@@ -251,4 +271,25 @@ private fun Pill(icon: ImageVector, label: String, primary: Boolean = false, onC
         (if (primary) Modifier.deepCard(RoundedCornerShape(16.dp)) else Modifier.glass(RoundedCornerShape(16.dp))).tiltClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { Icon(icon, null, tint = u.ion, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelLarge, color = u.ink) }
+}
+
+private data class AiApp(val name: String, val pkg: String, val web: (String) -> String)
+
+/** The AIs people use every day; each opens a new chat with the prompt where the app allows it. */
+private val AI_APPS = listOf(
+    AiApp("Claude", "com.anthropic.claude") { "https://claude.ai/new?q=" + Uri.encode(it) },
+    AiApp("ChatGPT", "com.openai.chatgpt") { "https://chatgpt.com/?q=" + Uri.encode(it) },
+    AiApp("Gemini", "com.google.android.apps.bard") { "https://gemini.google.com/app" },
+    AiApp("DeepSeek", "com.deepseek.chat") { "https://chat.deepseek.com/" },
+)
+
+/**
+ * Hands the prompt to the AI app as a share (a new chat with the text in it), or opens its website
+ * with the prompt where supported. The prompt is on the clipboard too, for apps that ignore shares.
+ */
+private fun openAi(ctx: Context, app: AiApp, prompt: String) {
+    val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, prompt).setPackage(app.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val opened = runCatching { ctx.startActivity(share) }.isSuccess
+    if (!opened) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.web(prompt))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    android.widget.Toast.makeText(ctx, "Prompt copied too: paste it if ${app.name} opens empty", android.widget.Toast.LENGTH_LONG).show()
 }

@@ -12,6 +12,13 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <queries>
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.deepseek.chat" />
+    </queries>
+
     <application
         android:name=".ZuriApplication"
         android:allowBackup="false"
@@ -24,6 +31,19 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Zuri"
         tools:targetApi="36">
+        <!-- "Import into Zuri": an AI's answer shared from Claude, ChatGPT, Gemini or DeepSeek opens the import preview. -->
+        <activity android:name=".imports.ImportShareActivity" android:exported="true" android:label="@string/import_share_label"
+            android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/Theme.Zuri.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+            </intent-filter>
+        </activity>
+
         <!-- Meetings handed over by MeetingMind (docs/MEETING_HANDOFF.md): the owner shares one... -->
         <activity android:name=".meetings.MeetingImportActivity" android:exported="true" android:excludeFromRecents="true"
             android:theme="@style/Theme.Zuri.Splash" android:taskAffinity="">

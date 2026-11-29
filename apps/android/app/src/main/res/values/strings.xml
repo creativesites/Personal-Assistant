@@ -75,4 +75,5 @@
     <string name="meeting_done">Done</string>
     <string name="meeting_open_zuri">Open Zuri</string>
     <string name="meeting_channel">Meetings from MeetingMind</string>
+    <string name="import_share_label">Import into Zuri</string>
 </resources>

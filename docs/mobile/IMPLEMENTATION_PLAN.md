@@ -37,6 +37,22 @@
 | 2026-11-29 | **M10 Business Studio (cloud-bound) built.** New `:feature:studio`, reached from More and as the Studio tab of a business workspace. It reads the owner's account:
 | 2026-11-29 | **M11 Documents built (cloud-bound).** New `:feature:documents`, the Documents tab of a business workspace and **More → Documents**.
 | 2026-11-29 | **Business AI, MeetingMind handoff, memory hub (v1).**
+| 2026-11-29 | **Studio × Documents round and M12 Business Intelligence.**
+  - **Documents:**
+    - Send to (any synced WhatsApp contact, searched on the phone, recent chats first) is separate from the client details on the document (`billTo`).
+    - "+ New client" inline; Save & send; a sticky Send bar; a send sheet that can change the recipient (`toContactId`).
+  - **Business details:** companies (brand profiles) with logo upload, contacts, TPIN, bank, mobile money and defaults; pick one or add one inside the editor.
+  - **Links:** New quote/invoice from a person or deal; their documents on their page; the client on a document opens them.
+  - **Import:**
+    - "Make the file with your AI" opens Claude, ChatGPT, Gemini or DeepSeek with the prompt (share to the app, else the web with `?q=` where supported; the prompt is also copied).
+    - The answer can be shared back to "Import into Zuri".
+    - Preview, commit and undo run through `/api/import`; history; import another.
+  - **M12 Insights**, a Studio deck page:
+    - health roll-up (null = "—"); money computed on the phone from invoices and deals (collected this month, owed, overdue, open and weighted pipeline, won this month, value by stage);
+    - revenue by month (real cents); deal funnel; customer segments and at-risk (server stand-ins 999 days / 50 health removed); conversations (volume, sentiment, topics, need reply); AI's work (hours labelled as an estimate);
+    - every card has "explain this" (its source) and Ask Zuri. Offline shows the cached copy.
+
+  **Audit:** several /api/analytics fields are synthetic (lead score shown as money, hardcoded trends, neutral defaults, an invented salary). The phone doesn't show them; the backend has queued a fix and a `?days=` range. |
   - **Business AI:**
     - On every person and deal: purchase likelihood (prediction + evidence), "Your next move" (the Advisor as sales coach: move, why, the WhatsApp message to send; cached 6 h) and Follow up (intent chips; drafts from the real chat in the owner's voice; sent only on tap).
     - Overview adds Today in your business (brief + revenue at risk) and Ask your business (`/api/search/ask` records alongside the Advisor's advice).

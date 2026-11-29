@@ -88,6 +88,10 @@ object SyncModule {
     fun whatsAppContacts(db: ZuriDatabase): app.zuri.android.domain.cloud.WhatsAppContacts = app.zuri.android.engine.sync.WhatsAppContactsImpl(db)
 
     @Provides @Singleton
+    fun intelligence(api: CloudApi, store: CloudAccountStore, db: ZuriDatabase): app.zuri.android.domain.business.BusinessIntelligence =
+        app.zuri.android.engine.sync.IntelligenceImpl(api, store, db.cloudCacheDao())
+
+    @Provides @Singleton
     fun importer(api: CloudApi): app.zuri.android.domain.imports.Importer = app.zuri.android.engine.sync.ImporterImpl(api)
 
     @Provides @Singleton

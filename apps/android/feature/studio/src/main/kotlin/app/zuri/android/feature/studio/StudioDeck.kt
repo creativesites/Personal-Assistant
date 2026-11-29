@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
@@ -73,6 +74,7 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
     val u = Zuri.universe
     val pages = buildList {
         add(Page(null, Icons.Rounded.Dashboard, R.string.studio_overview))
+        add(Page(null, Icons.Rounded.Insights, R.string.studio_insights))
         add(Page(StudioSection.CUSTOMERS, Icons.Rounded.Groups, R.string.studio_customers))
         add(Page(StudioSection.LEADS, Icons.Rounded.PersonSearch, R.string.studio_leads))
         add(Page(StudioSection.DEALS, Icons.AutoMirrored.Rounded.TrendingUp, R.string.studio_deals))
@@ -128,6 +130,7 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
                 Box(Modifier.fillMaxSize()) {
                     when (p.section) {
                         null -> if (p.label == R.string.studio_workspace_tab) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { workspace?.invoke() }
+                            else if (p.label == R.string.studio_insights) InsightsRoute(onOpenContact = nav.contact)
                             else StudioHubRoute(onOpen = ::go, onBack = null, embedded = true, onOpenRecord = { r ->
                                 when (r.kind) {
                                     "contacts" -> nav.contact(r.id); "products" -> nav.product(r.id); "suppliers" -> nav.supplier(r.id); "projects" -> nav.project(r.id)
