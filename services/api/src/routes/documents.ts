@@ -88,7 +88,8 @@ const sectionSchema = z.object({
 const createBody = z.object({
   contactId: z.string().uuid().optional(),
   manualContact: manualContactSchema.optional(),
-  billTo: billToSchema.nullish(),
+  // Validated in billToFrom() so a bad value is a 400 with a clear message.
+  billTo: z.unknown().optional(),
   documentType: z.enum(PHASE_0_TYPES),
   title: z.string().max(255).optional(),
   currency: z.string().length(3).optional(),
