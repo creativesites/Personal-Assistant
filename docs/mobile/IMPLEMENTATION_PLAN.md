@@ -36,6 +36,22 @@
 | 2026-11-29 | **M9 closed out.** Shipped since slice 2:
 | 2026-11-29 | **M10 Business Studio (cloud-bound) built.** New `:feature:studio`, reached from More and as the Studio tab of a business workspace. It reads the owner's account:
 | 2026-11-29 | **M11 Documents built (cloud-bound).** New `:feature:documents`, the Documents tab of a business workspace and **More → Documents**.
+| 2026-11-29 | **Business AI, MeetingMind handoff, memory hub (v1).**
+  - **Business AI:**
+    - On every person and deal: purchase likelihood (prediction + evidence), "Your next move" (the Advisor as sales coach: move, why, the WhatsApp message to send; cached 6 h) and Follow up (intent chips; drafts from the real chat in the owner's voice; sent only on tap).
+    - Overview adds Today in your business (brief + revenue at risk) and Ask your business (`/api/search/ask` records alongside the Advisor's advice).
+  - **MeetingMind handoff** (docs/MEETING_HANDOFF.md):
+    - An `ACTION_SEND` target for `application/vnd.meetingmind.meeting+json`, plus an automatic receiver that accepts only MeetingMind as the verified sender (Android 14+ `getSentFromPackage`; `.dev` in debug builds).
+    - The import screen shows what came across and asks about unmatched attendees. A locked app shows no details.
+  - **Memory hub** (docs/MEMORY_API.md), More → Memory:
+    - streak; per-kind accuracy meter; a daily swipe deck (right confirm, left reject with a reason chip, up = task tomorrow 09:00);
+    - Teach Zuri by text or voice (system speech recogniser), with a person picker;
+    - a filterable feed; a one-tap action sheet: calendar (Zuri's and the phone's via CalendarContract, `deviceCalendarRef` linked), task with a local reminder (private on the lock screen), follow up (draft then send from WhatsApp), pin, open chat, ask Zuri, done, forget;
+    - a person view (planet with memory moons; owed promises pulse; upcoming events);
+    - the cloud-sync privacy toggle with a purge question. The phone's memories upload in the sync worker only while it's on.
+    - WRITE_CALENDAR is asked on first "Add to calendar".
+
+  **Not yet:** calendar moves syncing back (the change feed is not pulled yet), lessons as few-shot examples for the on-phone extractor, On this day, Who said it?. |
   - **Home:** "Money in motion" (open quotes → owed → paid this month, value flowing between them); a "Needs you" strip (overdue, viewed but unpaid, opened quotes, drafts, ready to send); filters and search.
   - **Draft with Zuri:** pick a type and a person, say it in one sentence (`/api/documents/ai-generate`; catalog prices are used when names match).
   - **Editor:**

@@ -81,6 +81,10 @@ object SyncModule {
         app.zuri.android.engine.sync.BusinessAiImpl(api, store, advisor, db.cloudCacheDao())
 
     @Provides @Singleton
+    fun memoryHub(@ApplicationContext context: Context, api: CloudApi, store: CloudAccountStore, db: ZuriDatabase, prefs: SyncPrefs): app.zuri.android.domain.memory.MemoryHub =
+        app.zuri.android.engine.sync.MemoryHubImpl(context, api, store, db, prefs)
+
+    @Provides @Singleton
     fun meetingHandoff(api: CloudApi, store: CloudAccountStore): app.zuri.android.domain.meetings.MeetingHandoff =
         app.zuri.android.engine.sync.MeetingHandoffImpl(api, store)
 

@@ -181,7 +181,7 @@ class CloudSyncImpl(
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
-    interface Deps { fun cloudSyncRunner(): SyncRunner; fun cloudAvatarStore(): AvatarStore; fun captureUploader(): CaptureUploader }
+    interface Deps { fun cloudSyncRunner(): SyncRunner; fun cloudAvatarStore(): AvatarStore; fun captureUploader(): CaptureUploader; fun memoryHubForSync(): app.zuri.android.domain.memory.MemoryHub }
 
     override suspend fun doWork(): Result {
         val deps = EntryPointAccessors.fromApplication(applicationContext, Deps::class.java)
@@ -192,6 +192,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (r.caughtUp) runCatching { deps.cloudAvatarStore().prefetch() }
         // G5: phone captures to the cloud, only if the owner turned it on.
         runCatching { deps.captureUploader().run() }
+        // Memory hub: the phone's memories, only while the owner has memory cloud sync on.
+        runCatching { deps.memoryHubForSync().upload() }
         ZuriLog.i("SYNC", "worker", "pages" to r.pages, "changes" to r.changes, "caught_up" to r.caughtUp)
         if (!r.caughtUp && r.error == null) {
             WorkManager.getInstance(applicationContext).enqueueUniqueWork(

@@ -81,6 +81,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object ModelsDest
 @Serializable data object LedgerDest
 @Serializable data object MemoryDest
+@Serializable data object MemoryHubDest
+@Serializable data class MemoryPersonDest(val id: String, val name: String? = null)
 @Serializable data object StudioDest
 @Serializable data object DocumentsDest
 @Serializable data object WorkspacesDest
@@ -158,7 +160,7 @@ fun ZuriShell(
         composable<AskDest> { RootFrame(nav, state, { switcherOpen = true }) { AskRoute(onOpenSource = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<MoreDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
-                MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryDest) },
+                MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryHubDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
                     onStudio = { nav.navigate(StudioHubDest()) }, onDocuments = { nav.navigate(DocsHubDest) })
             }
@@ -235,6 +237,15 @@ fun ZuriShell(
         composable<SecurityDest> { Detail { SecurityRoute(onBack = { nav.popBackStack() }) } }
         composable<PrivacyDest> { Detail { PrivacyCenterRoute(onBack = { nav.popBackStack() }, onOpenLedger = { nav.navigate(LedgerDest) }, onOpenContextLedger = { nav.navigate(ContextLedgerDest) }) } }
         composable<ModelsDest> { Detail { ModelsRoute(onBack = { nav.popBackStack() }, onOpenLedger = { nav.navigate(LedgerDest) }) } }
+        composable<MemoryHubDest> {
+            Detail {
+                app.zuri.android.feature.memory.MemoryHubRoute(
+                    onBack = { nav.popBackStack() }, onOpenChat = { nav.navigate(ConversationDest(it)) },
+                    onOpenPerson = { id, name -> nav.navigate(MemoryPersonDest(id, name)) }, onOpenLocal = { nav.navigate(MemoryDest) },
+                )
+            }
+        }
+        composable<MemoryPersonDest> { Detail { app.zuri.android.feature.memory.PersonMemoryRoute(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigate(ConversationDest(it)) }) } }
         composable<MemoryDest> { Detail { MemoryRoute(onBack = { nav.popBackStack() }, onOpenSource = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<LedgerDest> { Detail { LedgerRoute(onBack = { nav.popBackStack() }) } }
         composable<SourcesDest> { Detail { SourcesRoute(onBack = { nav.popBackStack() }) } }

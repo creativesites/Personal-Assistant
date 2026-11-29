@@ -229,6 +229,14 @@ interface CloudSyncDao {
     )
     fun observeConflicts(): kotlinx.coroutines.flow.Flow<List<ConflictRow>>
 
+    /** Memory hub upload (docs/MEMORY_API.md): items changed since [since], oldest first. */
+    @Query(
+        """SELECT mi.*, c.remote_id AS remote_conv, m.wa_id AS wa_msg FROM memory_item mi
+           LEFT JOIN conversation c ON c.id = mi.conversation_id LEFT JOIN message m ON m.id = mi.source_message_id
+           WHERE mi.updated_at > :since ORDER BY mi.updated_at LIMIT :limit""",
+    )
+    suspend fun memoriesChangedSince(since: Long, limit: Int): List<MemoryUploadRow>
+
     /** The owner judged a capture a duplicate of a synced message: remove the phone's copy. */
     @Query("UPDATE message SET deleted_at = :now, text = NULL, updated_at = :now WHERE id = :id AND remote_id IS NULL")
     suspend fun discardCapture(id: String, now: Long)
@@ -262,6 +270,13 @@ data class CaptureUpload(
     @androidx.room.ColumnInfo(name = "c_chat_key") val chatKey: String,
     @androidx.room.ColumnInfo(name = "c_is_group") val isGroup: Boolean,
     @androidx.room.ColumnInfo(name = "c_package") val packageName: String,
+)
+
+/** A phone memory ready to upload, with the server ids of its chat and source message when known. */
+data class MemoryUploadRow(
+    @androidx.room.Embedded val item: MemoryEntity,
+    @androidx.room.ColumnInfo(name = "remote_conv") val remoteConversationId: String?,
+    @androidx.room.ColumnInfo(name = "wa_msg") val waMessageId: String?,
 )
 
 data class ConflictRow(val messageId: String, val chat: String, val text: String?, val sentAt: Long, val direction: String)

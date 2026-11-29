@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.android)
+    implementation(libs.androidx.activity.compose)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit4)

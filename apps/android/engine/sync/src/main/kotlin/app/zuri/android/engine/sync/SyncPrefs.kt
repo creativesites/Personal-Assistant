@@ -35,6 +35,9 @@ class SyncPrefs(private val store: DataStore<Preferences>) {
     suspend fun setUpload(on: Boolean, now: Long) = store.edit { it[uploadKey] = on; if (on && it[uploadSinceKey] == null) it[uploadSinceKey] = now - 3 * 86_400_000L }
     fun uploadOf(p: Preferences) = p[uploadKey] ?: false
     suspend fun clear() = store.edit { it.clear() }
+    private val memoryUploadedKey = longPreferencesKey("memory_uploaded_until")
+    suspend fun memoryUploadedUntil() = store.data.first()[memoryUploadedKey] ?: 0L
+    suspend fun setMemoryUploadedUntil(t: Long) = store.edit { it[memoryUploadedKey] = t }
     private val cloudDraftsKey = booleanPreferencesKey("cloud_ai_drafts")
     private val cloudAskKey = booleanPreferencesKey("cloud_ai_ask")
     /** Reply drafts and auto-replies by the cloud engine (on by default once connected). */

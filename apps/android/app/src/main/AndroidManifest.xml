@@ -9,6 +9,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Read-only, asked for on the Calendar screen with an explanation; never required. -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application
