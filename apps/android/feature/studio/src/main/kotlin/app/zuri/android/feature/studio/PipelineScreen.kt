@@ -50,12 +50,12 @@ import app.zuri.android.domain.business.DealStage
 import kotlin.math.abs
 
 @Composable
-fun DealsRoute(onBack: () -> Unit, vm: DealsViewModel = hiltViewModel()) {
+fun DealsRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: DealsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val people by vm.people.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
-    DealsContent(ui, onBack, { vm.load() }, vm::move, onAdd = { adding = true; vm.loadPeople() })
+    DealsContent(ui, onBack, { vm.load() }, vm::move, onAdd = { adding = true; vm.loadPeople() }, onOpen = onOpen)
     if (adding) {
         var who by remember { mutableStateOf<Pair<String, String>?>(null) }
         var query by remember { mutableStateOf("") }
@@ -82,7 +82,7 @@ fun DealsRoute(onBack: () -> Unit, vm: DealsViewModel = hiltViewModel()) {
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Deal, DealStage) -> Unit, onAdd: (() -> Unit)? = null) {
+fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Deal, DealStage) -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
     val u = Zuri.universe
     var picked by remember { mutableStateOf<Deal?>(null) }
     StudioScreen(stringResource(R.string.studio_deals), stringResource(R.string.studio_deals_s), ui, onBack, onLoad, scroll = false, addLabel = stringResource(R.string.studio_new_deal), onAdd = onAdd) { deals ->
@@ -119,7 +119,7 @@ fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onM
                     Spacer(Modifier.height(6.dp))
                     if (inStage.isEmpty()) Text(stringResource(R.string.studio_stage_empty), style = MaterialTheme.typography.bodySmall, color = u.inkMuted, modifier = Modifier.padding(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(inStage, key = { it.id }) { d -> DealCard(d) { picked = d } }
+                        items(inStage, key = { it.id }) { d -> DealCard(d, onLongClick = { picked = d }) { onOpen(d.id) } }
                     }
                 }
             }
@@ -147,9 +147,9 @@ fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onM
 }
 
 @Composable
-private fun DealCard(d: Deal, onClick: () -> Unit) {
+private fun DealCard(d: Deal, onLongClick: () -> Unit = {}, onClick: () -> Unit) {
     val u = Zuri.universe
-    Column(Modifier.fillMaxWidth().rise(0).deepCard(RoundedCornerShape(20.dp)).tiltClickable(onClick = onClick).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().rise(0).deepCard(RoundedCornerShape(20.dp)).tiltClickable(onLongClick = onLongClick, onClick = onClick).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Orb(30.dp, skinFor(d.contactId ?: d.id), label = initialOf(d.contactName ?: d.title))
             Spacer(Modifier.width(8.dp))

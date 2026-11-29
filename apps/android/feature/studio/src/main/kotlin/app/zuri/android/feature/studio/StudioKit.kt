@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +61,19 @@ fun moneyShort(cents: Long?, currency: String? = "ZMW"): String {
     }
 }
 
+/** True inside the Studio deck: sections drop their own top bar (the deck's tabs replace it). */
+val LocalStudioEmbedded = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** A search box for a section's list. */
+@Composable
+internal fun SearchField(query: String, onChange: (String) -> Unit, hint: String) {
+    androidx.compose.material3.OutlinedTextField(
+        query, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(18.dp),
+        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null) },
+    )
+}
+
 /** A detail screen in Studio: top bar, then loading / not connected / failed / content. */
 @Composable
 internal fun <T> StudioScreen(
@@ -68,8 +82,9 @@ internal fun <T> StudioScreen(
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     LaunchedEffect(Unit) { onLoad() }
+    val embedded = LocalStudioEmbedded.current
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(title, onBack, subtitle = subtitle)
+        if (!embedded) DetailTopBar(title, onBack, subtitle = subtitle)
         if (onAdd != null && addLabel != null && (ui is Ui.Ready)) {
             app.zuri.android.core.ui.universe.GhostButton("+ $addLabel", onAdd, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
@@ -108,10 +123,11 @@ data class FormField(val key: String, val label: String, val number: Boolean = f
 internal fun CreateSheet(
     title: String, fields: List<FormField>, busy: Boolean, onDismiss: () -> Unit,
     extra: @Composable ColumnScope.() -> Unit = {},
+    initial: Map<String, String> = emptyMap(),
     onSubmit: (Map<String, String>, (Boolean) -> Unit) -> Unit,
 ) {
     val u = Zuri.universe
-    val values = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val values = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { putAll(initial) } }
     var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).verticalScroll(rememberScrollState())) {

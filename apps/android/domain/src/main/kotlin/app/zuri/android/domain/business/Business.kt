@@ -107,7 +107,30 @@ data class Product(
 
 enum class StockMove(val wire: String) { RESTOCK("restock"), SALE("sale"), ADJUSTMENT("adjustment"), WASTE("waste"), RETURN("return") }
 
-data class Supplier(val id: String, val company: String, val contact: String?, val phone: String?, val reliability: Int?, val deliveryDays: Int?, val outstandingCents: Long?, val paymentTerms: String?)
+data class Supplier(
+    val id: String, val company: String, val contact: String?, val phone: String?, val reliability: Int?, val deliveryDays: Int?,
+    val outstandingCents: Long?, val paymentTerms: String?,
+    val whatsapp: String? = null, val email: String? = null, val minimumOrder: Double? = null, val notes: String? = null,
+)
+
+/** A person's full business record (customers and leads are both contacts on the server). */
+data class ContactDetail(
+    val id: String, val name: String, val phone: String?, val email: String?, val company: String?, val jobTitle: String?,
+    val notes: String?, val customerStatus: String?, val stage: String?, val score: Int?, val health: Int?, val trend: String?,
+    val summary: String?, val buying: String?, val painPoints: String?, val lastMessageAt: String?,
+    /** What they bought, asked about or were quoted. */
+    val products: List<String>,
+    /** The chat with them on this phone, when there is one. */
+    val conversationId: String?,
+)
+
+data class StockMovement(val id: String, val type: String, val delta: Int, val after: Int?, val reason: String?, val at: String?, val location: String?)
+
+/** What can be edited or deleted from the phone, and where it lives on the server. */
+enum class Entity(val path: String) { CONTACT("/api/contacts"), SUPPLIER("/api/suppliers"), PRODUCT("/api/products"), DEAL("/api/deals"), PROJECT("/api/projects") }
+
+/** null when the server accepted it; otherwise what it said, for the owner. */
+typealias Problem = String?
 
 sealed interface Loaded<out T> {
     /** [cachedAt] is set when the cloud couldn't be reached and this is the last saved copy. */
@@ -145,4 +168,12 @@ interface BusinessStudio {
     suspend fun createProduct(name: String, priceCents: Long?, currency: String, service: Boolean, stock: Int?, minimum: Int?): Boolean
     suspend fun createSupplier(company: String, phone: String?): Boolean
     suspend fun createProject(title: String, contactId: String?, dueDate: String?): Boolean
+
+    suspend fun contact(id: String): Loaded<ContactDetail>
+    suspend fun stockHistory(productId: String): Loaded<List<StockMovement>>
+    /** PATCHes the given fields (server names, e.g. "sellingPrice", "paymentTerms"); null values clear. */
+    suspend fun edit(entity: Entity, id: String, fields: Map<String, Any?>): Problem
+    suspend fun delete(entity: Entity, id: String): Problem
+    /** For a won deal: creates its delivery project (or returns the one already made). */
+    suspend fun startProject(dealId: String): Problem
 }

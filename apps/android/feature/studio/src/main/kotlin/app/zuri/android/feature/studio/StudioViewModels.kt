@@ -112,8 +112,7 @@ class ProjectsViewModel @Inject constructor(private val studio: BusinessStudio) 
 }
 
 @HiltViewModel
-class ProjectViewModel @Inject constructor(saved: SavedStateHandle, private val studio: BusinessStudio) : StudioVm<ProjectDetail>() {
-    private val id: String = checkNotNull(saved.get<String>("id"))
+class ProjectViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<ProjectDetail>(studio, saved) {
     override suspend fun fetch() = studio.project(id)
     fun toggle(taskId: String, done: Boolean) = change({ studio.setTaskDone(id, taskId, done) })
     fun addTask(title: String) { if (title.isNotBlank()) change({ studio.addTask(id, title) }) }
@@ -133,4 +132,71 @@ class CatalogViewModel @Inject constructor(private val studio: BusinessStudio) :
 class SuppliersViewModel @Inject constructor(private val studio: BusinessStudio) : StudioVm<List<Supplier>>() {
     override suspend fun fetch() = studio.suppliers()
     fun create(company: String, phone: String?, done: (Boolean) -> Unit) = change({ studio.createSupplier(company, phone) }, done)
+}
+
+// ── Detail screens: one item, editable ─────────────────────────────────────
+
+/** Shared by detail screens: the last server complaint, shown until the next action. */
+abstract class DetailVm<T>(protected val studio: BusinessStudio, private val saved: SavedStateHandle) : StudioVm<T>() {
+    protected val id: String get() = checkNotNull(saved.get<String>("id"))
+    val problem = MutableStateFlow<String?>(null)
+    val gone = MutableStateFlow(false)
+
+    /** Saves [fields] on [entity]; [done] gets true when the server accepted them. */
+    fun edit(entity: app.zuri.android.domain.business.Entity, fields: Map<String, Any?>, done: (Boolean) -> Unit = {}) {
+        var p: String? = null
+        change({ studio.edit(entity, id, fields).also { p = it } == null }) { ok -> problem.value = p; done(ok) }
+    }
+
+    fun delete(entity: app.zuri.android.domain.business.Entity) = viewModelScope.launch {
+        busy.value = true
+        val p = studio.delete(entity, id)
+        busy.value = false
+        problem.value = p
+        if (p == null) gone.value = true
+    }
+}
+
+data class ContactView(val contact: app.zuri.android.domain.business.ContactDetail, val deals: List<Deal>)
+
+@HiltViewModel
+class ContactDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<ContactView>(studio, saved) {
+    override suspend fun fetch(): Loaded<ContactView> = when (val c = studio.contact(id)) {
+        is Loaded.Ok -> Loaded.Ok(ContactView(c.value, (studio.deals() as? Loaded.Ok)?.value.orEmpty().filter { it.contactId == id }), c.cachedAt)
+        Loaded.NotConnected -> Loaded.NotConnected
+        is Loaded.Failed -> c
+    }
+    fun newDeal(title: String, valueCents: Long?, done: (Boolean) -> Unit) = change({ studio.createDeal(id, title, valueCents, DealStage.DISCOVERY) }, done)
+}
+
+@HiltViewModel
+class SupplierDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<Supplier>(studio, saved) {
+    override suspend fun fetch(): Loaded<Supplier> = pick(studio.suppliers()) { it.id == id }
+}
+
+data class ProductView(val product: Product, val history: List<app.zuri.android.domain.business.StockMovement>)
+
+@HiltViewModel
+class ProductDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<ProductView>(studio, saved) {
+    override suspend fun fetch(): Loaded<ProductView> = when (val p = pick(studio.products()) { it.id == id }) {
+        is Loaded.Ok -> Loaded.Ok(ProductView(p.value, (studio.stockHistory(id) as? Loaded.Ok)?.value.orEmpty()), p.cachedAt)
+        Loaded.NotConnected -> Loaded.NotConnected
+        is Loaded.Failed -> p
+    }
+    fun move(move: StockMove, qty: Int, reason: String?, done: (Boolean) -> Unit) = change({ studio.moveStock(id, move, qty, reason) }, done)
+}
+
+@HiltViewModel
+class DealDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<Deal>(studio, saved) {
+    override suspend fun fetch(): Loaded<Deal> = pick(studio.deals()) { it.id == id }
+    fun move(stage: DealStage) = change({ studio.moveDeal(id, stage) })
+    /** [done] gets null on success, else the server's reason. */
+    fun startProject(done: (String?) -> Unit) { var p: String? = null; change({ studio.startProject(id).also { p = it } == null }) { done(p) } }
+}
+
+/** One item out of a list read; a missing one reads as "no longer exists". */
+internal fun <T> pick(list: Loaded<List<T>>, match: (T) -> Boolean): Loaded<T> = when (list) {
+    is Loaded.Ok -> list.value.firstOrNull(match)?.let { Loaded.Ok(it, list.cachedAt) } ?: Loaded.Failed("This no longer exists")
+    Loaded.NotConnected -> Loaded.NotConnected
+    is Loaded.Failed -> list
 }

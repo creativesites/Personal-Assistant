@@ -16,6 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Stop
@@ -103,7 +105,37 @@ fun ProjectsContent(ui: Ui<List<ProjectSummary>>, onBack: () -> Unit, onLoad: ()
 fun ProjectRoute(onBack: () -> Unit, vm: ProjectViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    ProjectContent(ui, busy, onBack, { vm.load() }, vm::toggle, vm::addTask, vm::startTimer, vm::stopTimer)
+    val problem by vm.problem.collectAsStateWithLifecycle()
+    val gone by vm.gone.collectAsStateWithLifecycle()
+    LaunchedEffect(gone) { if (gone) onBack() }
+    var editing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    ProjectContent(ui, busy, onBack, { vm.load() }, vm::toggle, vm::addTask, vm::startTimer, vm::stopTimer, header = { p ->
+        ActionPills(buildList {
+            add(Action(androidx.compose.material.icons.Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
+            ProjectStatus.entries.filter { it != p.summary.status }.forEach { st ->
+                add(Action(androidx.compose.material.icons.Icons.Rounded.Flag, statusLabel(st), if (st == ProjectStatus.COMPLETED) Zuri.universe.aurora else null) {
+                    vm.edit(app.zuri.android.domain.business.Entity.PROJECT, mapOf("status" to st.name.lowercase()))
+                })
+            }
+            add(Action(androidx.compose.material.icons.Icons.Rounded.Delete, stringResource(R.string.studio_delete), Zuri.universe.ember) { deleting = true })
+        })
+        ProblemLine(problem)
+        if (editing) CreateSheet(
+            stringResource(R.string.studio_edit_project),
+            listOf(FormField("title", stringResource(R.string.f_title), required = true), FormField("dueDate", stringResource(R.string.f_due)),
+                FormField("budget", stringResource(R.string.f_budget), number = true)),
+            busy, { editing = false },
+            initial = mapOf("title" to p.summary.title, "dueDate" to p.summary.dueDate?.take(10).orEmpty(), "budget" to (p.summary.budgetCents?.let { (it / 100.0).toString() } ?: "")),
+        ) { f, done ->
+            vm.edit(app.zuri.android.domain.business.Entity.PROJECT, buildMap {
+                put("title", f["title"]!!.trim())
+                put("dueDate", f["dueDate"]?.trim()?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) })
+                cents(f["budget"])?.let { put("estimatedBudgetCents", it) }
+            }, done)
+        }
+        if (deleting) ConfirmDelete(p.summary.title, { vm.delete(app.zuri.android.domain.business.Entity.PROJECT) }, { deleting = false })
+    })
 }
 
 /** One project: progress, a native timer (one running per project, as on the server), tasks, milestones and money. */
@@ -111,11 +143,13 @@ fun ProjectRoute(onBack: () -> Unit, vm: ProjectViewModel = hiltViewModel()) {
 fun ProjectContent(
     ui: Ui<ProjectDetail>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit,
     onToggle: (String, Boolean) -> Unit, onAdd: (String) -> Unit, onStart: () -> Unit, onStop: (String) -> Unit,
+    header: @Composable (ProjectDetail) -> Unit = {},
 ) {
     val u = Zuri.universe
     val title = (ui as? Ui.Ready)?.value?.summary?.title ?: stringResource(R.string.studio_projects)
     StudioScreen(title, (ui as? Ui.Ready)?.value?.summary?.contactName, ui, onBack, onLoad) { p ->
         val s = p.summary
+        header(p)
         Row(Modifier.fillMaxWidth().padding(16.dp).glass(RoundedCornerShape(26.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             val pct = if (p.tasks.isEmpty()) 0f else p.tasks.count { it.done } / p.tasks.size.toFloat()
             ProgressRing(pct, 84.dp, u.aurora) { Text("${(pct * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, color = u.ink) }

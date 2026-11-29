@@ -96,7 +96,7 @@ class StudioScreenshotTest {
         LeadsContent(Ui.Ready(listOf(
             app.zuri.android.domain.business.Lead("l1", "Natasha Mwale", "Mwale Events", "proposal", 82, "lead", null, "Send the revised quote", true, 70),
             app.zuri.android.domain.business.Lead("l2", "Bwalya Tembo", null, "contacted", 48, "lead", null, null, false, 55),
-        ), cachedAt = 1_764_400_000_000), {}, {}) { _, _ -> }
+        ), cachedAt = 1_764_400_000_000), {}, {}, onMove = { _, _ -> })
     }
     @Test fun notConnected() = shot("studio_not_connected_dark", true) { StudioHubContent(Ui.NotConnected, {}, null) }
 }

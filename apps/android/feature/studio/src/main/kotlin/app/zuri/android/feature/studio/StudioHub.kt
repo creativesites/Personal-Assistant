@@ -64,11 +64,11 @@ enum class StudioSection { CUSTOMERS, LEADS, DEALS, PROJECTS, CATALOG, SUPPLIERS
  * [onBack] null = shown as a root tab (business workspace); otherwise a detail screen from More.
  */
 @Composable
-fun StudioHubRoute(onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)? = null, footer: @Composable () -> Unit = {}, vm: StudioHubViewModel = hiltViewModel()) {
+fun StudioHubRoute(onOpen: (StudioSection) -> Unit, onBack: (() -> Unit)? = null, footer: @Composable () -> Unit = {}, embedded: Boolean = false, vm: StudioHubViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
     val busy by vm.busy.collectAsStateWithLifecycle()
-    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer, busy = busy, onApprove = vm::approve)
+    StudioHubContent(ui, onOpen, onBack, vm::dismissNoticed, vm::dismissBundle, { vm.load() }, footer, busy = busy, onApprove = vm::approve, embedded = embedded)
 }
 
 @Composable
@@ -77,6 +77,7 @@ fun StudioHubContent(
     onDismissBundle: (String) -> Unit = {}, onRetry: () -> Unit = {}, footer: @Composable () -> Unit = {},
     busy: Boolean = false,
     onApprove: (app.zuri.android.domain.business.ActionBundle, Set<Int>, (app.zuri.android.domain.business.BundleResult) -> Unit) -> Unit = { _, _, _ -> },
+    embedded: Boolean = false,
 ) {
     val u = Zuri.universe
     var reviewing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.zuri.android.domain.business.ActionBundle?>(null) }
@@ -87,7 +88,7 @@ fun StudioHubContent(
     Column(Modifier.fillMaxSize()) {
         if (onBack != null) DetailTopBar(stringResource(R.string.studio_title), onBack, subtitle = stringResource(R.string.studio_subtitle))
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
-            if (onBack == null) Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            if (onBack == null && !embedded) Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                 Eyebrow(stringResource(R.string.studio_subtitle))
                 ScreenTitle(stringResource(R.string.studio_title))
             }
@@ -141,7 +142,8 @@ fun StudioHubContent(
                     }
                 }
             }
-            SectionHeader(stringResource(R.string.studio_sections))
+            if (!embedded) SectionHeader(stringResource(R.string.studio_sections))
+            if (!embedded)
             listOf(
                 Triple(StudioSection.CUSTOMERS, Icons.Rounded.Groups, R.string.studio_customers),
                 Triple(StudioSection.LEADS, Icons.Rounded.PersonSearch, R.string.studio_leads),

@@ -39,9 +39,9 @@ import app.zuri.android.domain.business.LEAD_STAGES
 import app.zuri.android.domain.business.Lead
 
 @Composable
-fun LeadsRoute(onBack: () -> Unit, vm: LeadsViewModel = hiltViewModel()) {
+fun LeadsRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: LeadsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    LeadsContent(ui, onBack, { vm.load() }, vm::move)
+    LeadsContent(ui, onBack, { vm.load() }, vm::move, onOpen)
 }
 
 /**
@@ -50,9 +50,10 @@ fun LeadsRoute(onBack: () -> Unit, vm: LeadsViewModel = hiltViewModel()) {
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (String, String?) -> Unit) {
+fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (String, String?) -> Unit, onOpen: (String) -> Unit = {}) {
     val u = Zuri.universe
     var picked by remember { mutableStateOf<Lead?>(null) }
+    var query by remember { mutableStateOf("") }
     StudioScreen(stringResource(R.string.studio_leads), stringResource(R.string.studio_leads_s), ui, onBack, onLoad) { leads ->
         StatRow {
             StatTile(leads.count { (it.score ?: 0) >= 70 }.toString(), stringResource(R.string.studio_hot), u.ember, 0, Modifier.weight(1f))
@@ -60,9 +61,10 @@ fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onM
             StatTile(leads.count { it.needsReply }.toString(), stringResource(R.string.studio_waiting_reply), u.ion, 2, Modifier.weight(1f))
         }
         if (leads.isEmpty()) Text(stringResource(R.string.studio_leads_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
-        leads.take(150).forEachIndexed { i, l ->
+        if (leads.size > 6) SearchField(query, { query = it }, stringResource(R.string.studio_search_leads))
+        leads.filter { query.isBlank() || it.name.contains(query, true) || it.company?.contains(query, true) == true }.take(150).forEachIndexed { i, l ->
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable { picked = l }.padding(12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable(onLongClick = { picked = l }) { onOpen(l.id) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProgressRing((l.score ?: 0) / 100f, 50.dp, scoreColor(l.score)) { Orb(36.dp, skinFor(l.id), label = initialOf(l.name)) }

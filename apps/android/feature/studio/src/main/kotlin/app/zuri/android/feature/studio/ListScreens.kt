@@ -58,11 +58,11 @@ private val Silver = PlanetSkin(Color(0xFFF4F6FA), Color(0xFFB8C0CC), Color(0xFF
 private val Bronze = PlanetSkin(Color(0xFFFFD3B0), Color(0xFFC77B45), Color(0xFF5A2E12))
 
 @Composable
-fun CustomersRoute(onBack: () -> Unit, vm: CustomersViewModel = hiltViewModel()) {
+fun CustomersRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: CustomersViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
-    CustomersContent(ui, onBack, { vm.load() }, onAdd = { adding = true })
+    CustomersContent(ui, onBack, { vm.load() }, onAdd = { adding = true }, onOpen = onOpen)
     if (adding) CreateSheet(
         stringResource(R.string.studio_new_customer),
         listOf(FormField("name", stringResource(R.string.f_name), required = true), FormField("phone", stringResource(R.string.f_phone)), FormField("company", stringResource(R.string.f_company))),
@@ -72,17 +72,19 @@ fun CustomersRoute(onBack: () -> Unit, vm: CustomersViewModel = hiltViewModel())
 
 /** Customers ranked by lifetime value; their planet is their tier (gold, silver, bronze). */
 @Composable
-fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null) {
+fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
     val u = Zuri.universe
+    var query by remember { mutableStateOf("") }
     StudioScreen(stringResource(R.string.studio_customers), stringResource(R.string.studio_customers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_customer), onAdd = onAdd) { list ->
         StatRow {
             StatTile(list.size.toString(), stringResource(R.string.studio_customers), u.ion, 0, Modifier.weight(1f))
             StatTile(moneyShort(list.sumOf { it.lifetimeValueCents }), stringResource(R.string.studio_lifetime), u.aurora, 1, Modifier.weight(1f))
             StatTile(moneyShort(list.sumOf { it.outstandingCents }), stringResource(R.string.studio_owed), u.star, 2, Modifier.weight(1f))
         }
+        if (list.size > 6) SearchField(query, { query = it }, stringResource(R.string.studio_search_customers))
         if (list.isEmpty()) Text(stringResource(R.string.studio_customers_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
-        list.forEachIndexed { i, c ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        list.filter { query.isBlank() || it.name.contains(query, true) || it.company?.contains(query, true) == true }.forEachIndexed { i, c ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable { onOpen(c.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Orb(44.dp, when (c.tier) { CustomerTier.GOLD -> Gold; CustomerTier.SILVER -> Silver; CustomerTier.BRONZE -> Bronze }, label = initialOf(c.name), glow = c.tier == CustomerTier.GOLD)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -100,11 +102,11 @@ fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> U
 }
 
 @Composable
-fun CatalogRoute(onBack: () -> Unit, vm: CatalogViewModel = hiltViewModel()) {
+fun CatalogRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: CatalogViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
-    CatalogContent(ui, busy, onBack, { vm.load() }, vm::move, onAdd = { adding = true })
+    CatalogContent(ui, busy, onBack, { vm.load() }, vm::move, onAdd = { adding = true }, onOpen = onOpen)
     if (adding) {
         var service by remember { mutableStateOf(false) }
         CreateSheet(
@@ -129,12 +131,15 @@ fun CatalogRoute(onBack: () -> Unit, vm: CatalogViewModel = hiltViewModel()) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Product, StockMove, Int, String?, (Boolean) -> Unit) -> Unit, onAdd: (() -> Unit)? = null) {
+fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Product, StockMove, Int, String?, (Boolean) -> Unit) -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
     val u = Zuri.universe
     var picked by remember { mutableStateOf<Product?>(null) }
     var lowOnly by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
     StudioScreen(stringResource(R.string.studio_catalog), stringResource(R.string.studio_catalog_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_product), onAdd = onAdd) { all ->
+        if (all.size > 6) SearchField(query, { query = it }, stringResource(R.string.studio_search_catalog))
         val list = all.filter { it.status == "active" || it.status == "secondary" }.let { if (lowOnly) it.filter(Product::low) else it }
+            .filter { query.isBlank() || it.name.contains(query, true) || it.category?.contains(query, true) == true }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!lowOnly, { lowOnly = false }, { Text(stringResource(R.string.studio_all_n, all.size)) })
             FilterChip(lowOnly, { lowOnly = true }, { Text(stringResource(R.string.studio_low_n, all.count(Product::low))) })
@@ -143,7 +148,7 @@ fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onL
         list.forEachIndexed { i, p ->
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp))
-                    .then(if (p.tracksInventory) Modifier.tiltClickable { picked = p } else Modifier).padding(12.dp),
+                    .tiltClickable(onLongClick = if (p.tracksInventory) ({ picked = p }) else null) { onOpen(p.id) }.padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Orb(36.dp, skinFor(p.id), label = initialOf(p.name))
@@ -209,11 +214,11 @@ private fun StockBar(p: Product) {
 }
 
 @Composable
-fun SuppliersRoute(onBack: () -> Unit, vm: SuppliersViewModel = hiltViewModel()) {
+fun SuppliersRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: SuppliersViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
-    SuppliersContent(ui, onBack, { vm.load() }, onAdd = { adding = true })
+    SuppliersContent(ui, onBack, { vm.load() }, onAdd = { adding = true }, onOpen = onOpen)
     if (adding) CreateSheet(
         stringResource(R.string.studio_new_supplier),
         listOf(FormField("company", stringResource(R.string.f_company), required = true), FormField("phone", stringResource(R.string.f_phone))),
@@ -222,12 +227,12 @@ fun SuppliersRoute(onBack: () -> Unit, vm: SuppliersViewModel = hiltViewModel())
 }
 
 @Composable
-fun SuppliersContent(ui: Ui<List<Supplier>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null) {
+fun SuppliersContent(ui: Ui<List<Supplier>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
     val u = Zuri.universe
     StudioScreen(stringResource(R.string.studio_suppliers), stringResource(R.string.studio_suppliers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_supplier), onAdd = onAdd) { list ->
         if (list.isEmpty()) Text(stringResource(R.string.studio_suppliers_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         list.forEachIndexed { i, s ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable { onOpen(s.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Orb(40.dp, skinFor(s.id), label = initialOf(s.company))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

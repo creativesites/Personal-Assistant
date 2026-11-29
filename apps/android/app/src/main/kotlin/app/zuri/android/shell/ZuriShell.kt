@@ -85,14 +85,12 @@ import kotlinx.serialization.Serializable
 @Serializable data object DocumentsDest
 @Serializable data object WorkspacesDest
 @Serializable data class WorkspaceDest(val id: String)
-@Serializable data object StudioHubDest
-@Serializable data object CustomersDest
-@Serializable data object LeadsDest
-@Serializable data object DealsDest
-@Serializable data object ProjectsDest
+@Serializable data class StudioHubDest(val start: String? = null)
+@Serializable data class ContactDest(val id: String)
+@Serializable data class DealDest(val id: String)
+@Serializable data class ProductDest(val id: String)
+@Serializable data class SupplierDest(val id: String)
 @Serializable data class ProjectDest(val id: String)
-@Serializable data object CatalogDest
-@Serializable data object SuppliersDest
 @Serializable data object ContextLedgerDest
 @Serializable data object CloudDest
 @Serializable data object NetworkDest
@@ -158,7 +156,7 @@ fun ZuriShell(
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
-                    onStudio = { nav.navigate(StudioHubDest) })
+                    onStudio = { nav.navigate(StudioHubDest()) })
             }
         }
         composable<SettingsDest> {
@@ -175,10 +173,10 @@ fun ZuriShell(
         }
         composable<StudioDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
-                // Business workspace: the cloud Studio first, then this workspace's own settings below.
-                app.zuri.android.feature.studio.StudioHubRoute(
-                    onOpen = { nav.navigateStudio(it) },
-                    footer = {
+                // Business workspace: the whole Studio as one deck; this workspace's brand and rules are its last page.
+                app.zuri.android.feature.studio.StudioDeckRoute(
+                    nav = studioNav(nav),
+                    workspace = {
                         StudioRoute(
                             onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }, onOpenMemory = { nav.navigate(MemoryDest) },
                             onOpenModels = { nav.navigate(ModelsDest) }, onOpenPrivacy = { nav.navigate(PrivacyDest) }, onOpenSources = { nav.navigate(SourcesDest) },
@@ -188,14 +186,19 @@ fun ZuriShell(
                 )
             }
         }
-        composable<StudioHubDest> { Detail { app.zuri.android.feature.studio.StudioHubRoute(onOpen = { nav.navigateStudio(it) }, onBack = { nav.popBackStack() }) } }
-        composable<CustomersDest> { Detail { app.zuri.android.feature.studio.CustomersRoute(onBack = { nav.popBackStack() }) } }
-        composable<LeadsDest> { Detail { app.zuri.android.feature.studio.LeadsRoute(onBack = { nav.popBackStack() }) } }
-        composable<DealsDest> { Detail { app.zuri.android.feature.studio.DealsRoute(onBack = { nav.popBackStack() }) } }
-        composable<ProjectsDest> { Detail { app.zuri.android.feature.studio.ProjectsRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(ProjectDest(it)) }) } }
+        composable<StudioHubDest> { entry ->
+            Detail {
+                app.zuri.android.feature.studio.StudioDeckRoute(
+                    nav = studioNav(nav), onBack = { nav.popBackStack() },
+                    start = entry.toRoute<StudioHubDest>().start?.let { s -> app.zuri.android.feature.studio.StudioSection.entries.firstOrNull { it.name == s } },
+                )
+            }
+        }
+        composable<ContactDest> { Detail { app.zuri.android.feature.studio.ContactDetailRoute(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigate(ConversationDest(it)) }, onOpenDeal = { nav.navigate(DealDest(it)) }) } }
+        composable<DealDest> { Detail { app.zuri.android.feature.studio.DealDetailRoute(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(ContactDest(it)) }, onOpenProject = { nav.navigate(StudioHubDest("PROJECTS")) }) } }
+        composable<ProductDest> { Detail { app.zuri.android.feature.studio.ProductDetailRoute(onBack = { nav.popBackStack() }) } }
+        composable<SupplierDest> { Detail { app.zuri.android.feature.studio.SupplierDetailRoute(onBack = { nav.popBackStack() }) } }
         composable<ProjectDest> { Detail { app.zuri.android.feature.studio.ProjectRoute(onBack = { nav.popBackStack() }) } }
-        composable<CatalogDest> { Detail { app.zuri.android.feature.studio.CatalogRoute(onBack = { nav.popBackStack() }) } }
-        composable<SuppliersDest> { Detail { app.zuri.android.feature.studio.SuppliersRoute(onBack = { nav.popBackStack() }) } }
         composable<DocumentsDest> { RootFrame(nav, state, { switcherOpen = true }) { DocumentsRoute(onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspacesDest> { Detail { WorkspacesRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspaceDest> { entry -> Detail { WorkspaceSettingsRoute(id = entry.toRoute<WorkspaceDest>().id, onBack = { nav.popBackStack() }) } }
@@ -266,13 +269,7 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
     }
 }
 
-private fun androidx.navigation.NavController.navigateStudio(section: app.zuri.android.feature.studio.StudioSection) = navigate(
-    when (section) {
-        app.zuri.android.feature.studio.StudioSection.CUSTOMERS -> CustomersDest
-        app.zuri.android.feature.studio.StudioSection.LEADS -> LeadsDest
-        app.zuri.android.feature.studio.StudioSection.DEALS -> DealsDest
-        app.zuri.android.feature.studio.StudioSection.PROJECTS -> ProjectsDest
-        app.zuri.android.feature.studio.StudioSection.CATALOG -> CatalogDest
-        app.zuri.android.feature.studio.StudioSection.SUPPLIERS -> SuppliersDest
-    },
+private fun studioNav(nav: androidx.navigation.NavController) = app.zuri.android.feature.studio.StudioNav(
+    contact = { nav.navigate(ContactDest(it)) }, deal = { nav.navigate(DealDest(it)) }, project = { nav.navigate(ProjectDest(it)) },
+    product = { nav.navigate(ProductDest(it)) }, supplier = { nav.navigate(SupplierDest(it)) },
 )

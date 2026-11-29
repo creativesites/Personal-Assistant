@@ -40,6 +40,8 @@ import kotlin.math.roundToLong
 class BusinessStudioImpl(
     private val api: CloudApi, private val account: CloudAccountStore,
     private val cache: app.zuri.android.data.local.db.CloudCacheDao? = null,
+    /** Finds the phone's chat for a cloud contact (for "Open chat"). */
+    private val chatFor: suspend (String) -> String? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) : BusinessStudio {
     /** Set by [get] when the last read came from the offline copy; read by [load]. */
@@ -242,11 +244,63 @@ class BusinessStudioImpl(
         api.sendRaw("POST", "/api/projects", """{"title":${js(title)}${if (contactId != null) ""","contactId":${js(contactId)}""" else ""}${if (!dueDate.isNullOrBlank()) ""","dueDate":${js(dueDate)}""" else ""}}""")
     }
 
+    override suspend fun contact(id: String) = load("contact") {
+        val r = get("/api/contacts/$id").obj
+        val c = r["contact"].obj
+        val rel = c["relationship"].obj
+        val prof = c["profile"].obj
+        fun text(e: JsonElement?): String? = when (e) {
+            is JsonPrimitive -> e.contentOrNull?.takeIf { it.isNotBlank() }
+            is JsonArray -> e.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ").takeIf { it.isNotBlank() }
+            is JsonObject -> e.values.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ").takeIf { it.isNotBlank() }
+            else -> null
+        }
+        val products = (c["products"] ?: r["products"]).arr.mapNotNull { p -> p.obj.let { it.str("productName") ?: it.str("product_name") } }
+        app.zuri.android.domain.business.ContactDetail(
+            c.str("id") ?: id, c.str("name") ?: c.str("customName") ?: c.str("displayName") ?: "", c.str("phoneNumber"), c.str("email"),
+            c.str("company"), c.str("jobTitle"), c.str("notes"), c.str("customerStatus"), c.str("pipelineStage"), c.int("leadScore"),
+            rel.int("healthScore"), rel.str("healthTrend"), text(prof["personalitySummary"]), text(prof["buyingBehaviour"]), text(prof["painPoints"]),
+            c.str("lastMessageAt"), products.distinct(), chatFor(id),
+        )
+    }
+
+    override suspend fun stockHistory(productId: String) = load("stock_history") {
+        get("/api/products/$productId/stock-movements").obj["movements"].arr.map { m ->
+            val o = m.obj
+            app.zuri.android.domain.business.StockMovement(o.str("id") ?: "", o.str("movementType") ?: "", o.int("quantityDelta") ?: 0, o.int("newStock"), o.str("reason"), o.str("createdAt"), o.str("locationName"))
+        }
+    }
+
+    private fun jsonOf(v: Any?): String = when (v) {
+        null -> "null"; is Boolean, is Int, is Long -> v.toString(); is Double -> v.toString(); is Float -> v.toString()
+        is Number -> v.toString(); else -> JsonPrimitive(v.toString()).toString()
+    }
+
+    private suspend fun attempt(what: String, block: suspend () -> Unit): app.zuri.android.domain.business.Problem {
+        if (account.token == null) return "Connect Zuri cloud first"
+        return try { block(); null } catch (e: CloudApi.HttpError) {
+            ZuriLog.w("STUDIO", "${what}_failed", "code" to e.code)
+            // The server's own words when it gives them ({"error": "..."}), else the status.
+            runCatching { CloudApi.JSON.parseToJsonElement(e.body).obj.str("error") }.getOrNull() ?: "Zuri cloud answered ${e.code}"
+        } catch (e: Exception) { "Couldn't reach Zuri cloud" }
+    }
+
+    override suspend fun edit(entity: app.zuri.android.domain.business.Entity, id: String, fields: Map<String, Any?>) = attempt("edit_${entity.name.lowercase()}") {
+        api.sendRaw("PATCH", "${entity.path}/$id", fields.entries.joinToString(",", "{", "}") { (k, v) -> "${JsonPrimitive(k)}:${jsonOf(v)}" })
+    }
+
+    override suspend fun delete(entity: app.zuri.android.domain.business.Entity, id: String) = attempt("delete_${entity.name.lowercase()}") {
+        api.sendRaw("DELETE", "${entity.path}/$id", null)
+    }
+
+    override suspend fun startProject(dealId: String) = attempt("start_project") { api.sendRaw("POST", "/api/deals/$dealId/start-project", "{}") }
+
     override suspend fun suppliers() = load("suppliers") {
         get("/api/suppliers").obj["suppliers"].arr.map { s ->
             val o = s.obj
             Supplier(o.str("id")!!, o.str("company") ?: "", o.str("contact"), o.str("phone") ?: o.str("whatsapp"), o.int("reliabilityScore"), o.int("averageDeliveryTime"),
-                o.double("outstandingBalance")?.let { (it * 100).roundToLong() }, o.str("paymentTerms"))
+                o.double("outstandingBalance")?.let { (it * 100).roundToLong() }, o.str("paymentTerms"),
+                o.str("whatsapp"), o.str("email"), o.double("minimumOrder"), o.str("notes"))
         }
     }
 }
