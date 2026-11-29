@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { jidForPhone } from '../lib/contact-match'
 import { db } from '../lib/db'
 import { authenticate } from '../plugins/authenticate'
 import { requireMarketingAccess } from '../lib/marketing-access'
@@ -384,11 +385,22 @@ export async function studioRoutes(fastify: FastifyInstance): Promise<void> {
         return reply.status(400).send({ error: 'Name is required' })
       }
 
+      // A number joins the real WhatsApp contact when one has it; no number
+      // gets a private manual address (whatsapp_jid is required).
+      const resolved = phone ? await jidForPhone(userId, phone) : null
+      const jid = resolved?.jid ?? `manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}@c.us`
       const { rows: [contact] } = await db.query(
-        `INSERT INTO contacts (user_id, display_name, phone_number, email, company, job_title, customer_status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'customer')
-         RETURNING id, display_name AS name`,
-        [userId, name, phone || null, email || null, company || null, jobTitle || null],
+        `INSERT INTO contacts (user_id, whatsapp_jid, display_name, custom_name, phone_number, email, company, job_title,
+                               customer_status, source)
+         VALUES ($1, $2, $3, $3, $4, $5, $6, $7, 'customer', 'manual')
+         ON CONFLICT (user_id, whatsapp_jid) DO UPDATE SET
+           custom_name = COALESCE(contacts.custom_name, EXCLUDED.custom_name),
+           email = COALESCE(contacts.email, EXCLUDED.email),
+           company = COALESCE(contacts.company, EXCLUDED.company),
+           job_title = COALESCE(contacts.job_title, EXCLUDED.job_title),
+           customer_status = 'customer', updated_at = NOW()
+         RETURNING id, COALESCE(NULLIF(custom_name, ''), display_name) AS name`,
+        [userId, jid, name, resolved?.digits ?? null, email || null, company || null, jobTitle || null],
       )
 
       await db.query(

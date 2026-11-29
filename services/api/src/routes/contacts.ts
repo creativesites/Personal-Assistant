@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { jidForPhone } from '../lib/contact-match';
 import { db } from '../lib/db';
 import { authenticate } from '../plugins/authenticate';
 import { mergeContacts } from '../lib/contact-merge';
@@ -456,8 +457,10 @@ export async function contactsRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.code(400).send({ error: 'phoneNumber or name is required' });
     }
 
-    const phone = (body.phoneNumber ?? '').replace(/\D/g, '');
-    const jid   = phone ? `${phone}@c.us` : `manual_${Date.now()}@c.us`;
+    // A typed number joins the real WhatsApp contact when there is one.
+    const resolved = body.phoneNumber ? await jidForPhone(userId, body.phoneNumber) : null;
+    const phone = resolved?.digits ?? '';
+    const jid   = resolved?.jid ?? `manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}@c.us`;
 
     const { rows: [created] } = await db.query(
       `INSERT INTO contacts (
@@ -659,8 +662,9 @@ export async function contactsRoutes(fastify: FastifyInstance): Promise<void> {
     for (const item of contacts) {
       if (!item.name && !item.phoneNumber && !item.email) continue;
 
-      const cleanPhone = item.phoneNumber ? item.phoneNumber.replace(/\D/g, '') : null;
-      const jid = cleanPhone ? `${cleanPhone}@c.us` : `import_${Date.now()}_${Math.random().toString(36).substring(2, 7)}@c.us`;
+      const resolved = item.phoneNumber ? await jidForPhone(userId, item.phoneNumber) : null;
+      const cleanPhone = resolved?.digits ?? null;
+      const jid = resolved?.jid ?? `import_${Date.now()}_${Math.random().toString(36).substring(2, 7)}@c.us`;
 
       const { rows: [contact] } = await db.query(
         `INSERT INTO contacts (

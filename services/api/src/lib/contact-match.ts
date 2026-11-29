@@ -48,3 +48,24 @@ export async function matchContact(
   if (rows.length === 1) return { contactId: rows[0].id, candidates: [] }
   return { contactId: null, candidates: rows.map((r) => ({ contactId: r.id, name: r.name })) }
 }
+
+/**
+ * The WhatsApp address to store for a phone number typed by hand: the
+ * existing contact's address when one already has this number (so a manual
+ * client and the real WhatsApp chat are the same contact), otherwise the
+ * modern `<digits>@s.whatsapp.net` form. A local Zambian number (0XXXXXXXXX)
+ * gets the 260 country code.
+ */
+export async function jidForPhone(ownerId: string, raw: string): Promise<{ jid: string; digits: string } | null> {
+  let d = digits(raw)
+  if (!raw.trim().startsWith('+') && d.length === 10 && d.startsWith('0')) d = `260${d.slice(1)}`
+  if (d.length < 9) return null
+  const { rows } = await db.query<{ whatsapp_jid: string }>(
+    `SELECT co.whatsapp_jid FROM contacts co
+     WHERE co.user_id = $1 AND NOT co.is_group AND co.merged_into_id IS NULL
+       AND (co.whatsapp_jid = $2 || '@s.whatsapp.net'
+            OR right(regexp_replace(co.phone_number, '\\D', '', 'g'), 9) = right($2, 9))
+     ORDER BY (co.whatsapp_jid LIKE '%@s.whatsapp.net') DESC, co.last_message_at DESC NULLS LAST LIMIT 1`,
+    [ownerId, d])
+  return { jid: rows[0]?.whatsapp_jid ?? `${d}@s.whatsapp.net`, digits: d }
+}

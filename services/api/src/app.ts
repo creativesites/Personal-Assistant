@@ -17,6 +17,8 @@ import { networkRoutes } from './routes/network';
 import { pushRoutes } from './routes/push';
 import { memoryHubRoutes } from './routes/memory-hub';
 import { meetingRoutes } from './routes/meetings';
+import { documentAddresseeRoutes } from './routes/document-addressees';
+import { importRoutes } from './routes/import';
 import { contactsRoutes } from './routes/contacts';
 import { proactiveRoutes } from './routes/proactive';
 import { suggestionsRoutes } from './routes/suggestions';
@@ -146,6 +148,8 @@ export async function buildApp() {
   await fastify.register(pushRoutes);
   await fastify.register(memoryHubRoutes);
   await fastify.register(meetingRoutes);
+  await fastify.register(documentAddresseeRoutes);
+  await fastify.register(importRoutes);
   await fastify.register(contactsRoutes);
   await fastify.register(proactiveRoutes);
   await fastify.register(suggestionsRoutes);
