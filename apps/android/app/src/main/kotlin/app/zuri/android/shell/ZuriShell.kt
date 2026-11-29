@@ -85,6 +85,13 @@ import kotlinx.serialization.Serializable
 @Serializable data object DocumentsDest
 @Serializable data object WorkspacesDest
 @Serializable data class WorkspaceDest(val id: String)
+@Serializable data object StudioHubDest
+@Serializable data object CustomersDest
+@Serializable data object DealsDest
+@Serializable data object ProjectsDest
+@Serializable data class ProjectDest(val id: String)
+@Serializable data object CatalogDest
+@Serializable data object SuppliersDest
 @Serializable data object ContextLedgerDest
 @Serializable data object CloudDest
 @Serializable data object NetworkDest
@@ -149,7 +156,8 @@ fun ZuriShell(
         composable<MoreDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryDest) },
-                    onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) })
+                    onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
+                    onStudio = { nav.navigate(StudioHubDest) })
             }
         }
         composable<SettingsDest> {
@@ -166,12 +174,26 @@ fun ZuriShell(
         }
         composable<StudioDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
-                StudioRoute(
-                    onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }, onOpenMemory = { nav.navigate(MemoryDest) },
-                    onOpenModels = { nav.navigate(ModelsDest) }, onOpenPrivacy = { nav.navigate(PrivacyDest) }, onOpenSources = { nav.navigate(SourcesDest) },
+                // Business workspace: the cloud Studio first, then this workspace's own settings below.
+                app.zuri.android.feature.studio.StudioHubRoute(
+                    onOpen = { nav.navigateStudio(it) },
+                    footer = {
+                        StudioRoute(
+                            onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }, onOpenMemory = { nav.navigate(MemoryDest) },
+                            onOpenModels = { nav.navigate(ModelsDest) }, onOpenPrivacy = { nav.navigate(PrivacyDest) }, onOpenSources = { nav.navigate(SourcesDest) },
+                            embedded = true,
+                        )
+                    },
                 )
             }
         }
+        composable<StudioHubDest> { Detail { app.zuri.android.feature.studio.StudioHubRoute(onOpen = { nav.navigateStudio(it) }, onBack = { nav.popBackStack() }) } }
+        composable<CustomersDest> { Detail { app.zuri.android.feature.studio.CustomersRoute(onBack = { nav.popBackStack() }) } }
+        composable<DealsDest> { Detail { app.zuri.android.feature.studio.DealsRoute(onBack = { nav.popBackStack() }) } }
+        composable<ProjectsDest> { Detail { app.zuri.android.feature.studio.ProjectsRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(ProjectDest(it)) }) } }
+        composable<ProjectDest> { Detail { app.zuri.android.feature.studio.ProjectRoute(onBack = { nav.popBackStack() }) } }
+        composable<CatalogDest> { Detail { app.zuri.android.feature.studio.CatalogRoute(onBack = { nav.popBackStack() }) } }
+        composable<SuppliersDest> { Detail { app.zuri.android.feature.studio.SuppliersRoute(onBack = { nav.popBackStack() }) } }
         composable<DocumentsDest> { RootFrame(nav, state, { switcherOpen = true }) { DocumentsRoute(onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspacesDest> { Detail { WorkspacesRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspaceDest> { entry -> Detail { WorkspaceSettingsRoute(id = entry.toRoute<WorkspaceDest>().id, onBack = { nav.popBackStack() }) } }
@@ -241,3 +263,13 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
         )
     }
 }
+
+private fun androidx.navigation.NavController.navigateStudio(section: app.zuri.android.feature.studio.StudioSection) = navigate(
+    when (section) {
+        app.zuri.android.feature.studio.StudioSection.CUSTOMERS -> CustomersDest
+        app.zuri.android.feature.studio.StudioSection.DEALS -> DealsDest
+        app.zuri.android.feature.studio.StudioSection.PROJECTS -> ProjectsDest
+        app.zuri.android.feature.studio.StudioSection.CATALOG -> CatalogDest
+        app.zuri.android.feature.studio.StudioSection.SUPPLIERS -> SuppliersDest
+    },
+)

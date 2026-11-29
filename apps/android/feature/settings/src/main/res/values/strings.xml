@@ -78,7 +78,6 @@
     <string name="studio_models">AI models</string>
     <string name="studio_privacy">Privacy Center</string>
     <string name="studio_sources">Sources</string>
-    <string name="studio_next">Catalog, clients, pipeline and projects arrive with Business Studio. Everything here stays inside this workspace.</string>
     <string name="docs_title">Documents</string>
     <string name="docs_empty_t">Documents are coming</string>
     <string name="docs_empty_b_brand">Quotations and invoices arrive with the Document Engine. They will use %1$s\'s brand profile, which is ready.</string>
@@ -120,4 +119,5 @@
     <string name="settings_motion_cosmic">Cosmic</string>
     <string name="settings_motion_hyper">Hyper</string>
     <string name="settings_motion_hint">How fast the stars and orbits move. If Android\'s "Remove animations" is on, everything holds still.</string>
+    <string name="studio_this_workspace">This workspace</string>
 </resources>

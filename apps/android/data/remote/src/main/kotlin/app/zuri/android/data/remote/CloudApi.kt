@@ -251,6 +251,11 @@ class CloudApi(
 
     private fun q(s: String) = kotlinx.serialization.json.JsonPrimitive(s).toString()
 
+    /** Raw JSON for screens that read many server shapes (Business Studio, M10). */
+    suspend fun getRaw(path: String, query: Map<String, String> = emptyMap()): kotlinx.serialization.json.JsonElement =
+        getJson(path, query, kotlinx.serialization.json.JsonElement.serializer())
+    suspend fun sendRaw(method: String, path: String, body: String?): String = sendJson(method, path, body) { it }
+
     private suspend fun <T> sendJson(method: String, path: String, body: String?, parse: (String) -> T): T = withContext(Dispatchers.IO) {
         authorized { token ->
             Request.Builder().url(resolve(path, emptyMap())).header("Authorization", "Bearer $token")

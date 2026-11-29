@@ -118,12 +118,14 @@ fun StudioRoute(
     onOpenModels: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenSources: () -> Unit,
+    embedded: Boolean = false,
     vm: WorkspacesViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ws = state.active ?: return
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+    Column(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        if (!embedded) Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        else SectionHeader(stringResource(R.string.studio_this_workspace))
         ZuriCard(style = CardStyle.Tinted, onClick = { onOpenWorkspace(ws.id) }) {
             Text(ws.brand.displayName ?: ws.name, style = MaterialTheme.typography.titleLarge)
             val line = listOfNotNull(ws.brand.phone, ws.brand.email, ws.brand.address).joinToString(" · ")
@@ -151,9 +153,6 @@ fun StudioRoute(
             { ZuriListRow(stringResource(R.string.studio_privacy), leading = { IconChip(Icons.Rounded.Shield, tone = Tone.Neutral) }, trailing = { Chev() }, onClick = onOpenPrivacy) },
             { ZuriListRow(stringResource(R.string.studio_sources), leading = { IconChip(Icons.Rounded.Sensors, tone = Tone.Neutral) }, trailing = { Chev() }, onClick = onOpenSources) },
         ))
-        ZuriCard(style = CardStyle.Flat) {
-            Text(stringResource(R.string.studio_next), style = MaterialTheme.typography.bodyMedium, color = Zuri.colors.muted)
-        }
         Spacer(Modifier.height(24.dp))
     }
 }
