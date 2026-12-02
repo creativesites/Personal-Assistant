@@ -25,6 +25,7 @@ Working title: **Zuri** (placeholder — rename before launch).
 ├── apps/
 │   ├── web/            Next.js SaaS dashboard + marketing (→ Vercel)
 │   ├── mobile/         React Native + Expo — "Zuri Universe" 3D/animated design (see apps/mobile/CLAUDE.md)
+│   ├── android/        Native Kotlin/Compose app (app.zuri.android), Universe design (see apps/android/CLAUDE.md)
 │   └── companion/      Kotlin Android background notification relay
 ├── services/
 │   ├── api/            Node.js (Fastify) — REST + WebSocket API server
@@ -784,6 +785,7 @@ See `docs/MOBILE_UNIVERSE_DESIGN.md` (full spec) and `apps/mobile/CLAUDE.md` (ag
 - **Verify mobile changes with** `cd apps/mobile && npx tsc --noEmit && npx expo export --platform android`.
 - **APK builds:** `.github/workflows/mobile-apk.yml` ("Mobile APK") builds an installable, debug-keystore-signed `zuri-universe-<run>.apk` artifact on every `apps/mobile/**` push to `main` or on manual dispatch. The package is `com.zuri.app`, separate from the native app's `app.zuri.android`.
 - **Launch assets:** `apps/mobile/assets/` has the Zuri Z-in-orbit app icon, an Android adaptive icon (logo inside the 66% safe zone on `#06223D`), and the splash (`cover` on `#000722`). See design doc §3.1b.
+- **Working on the Mac:** agents on the owner's Mac start with `apps/android/CLAUDE.md` (native app: Universe kit rules, JDK 21 / SDK setup, adb on the owner's phone, and why Linux-recorded Roborazzi baselines can differ on macOS) and the "Working on the Mac" section of `apps/mobile/CLAUDE.md` (React Native app: JDK 17, `expo run:android`, LAN API URL).
 - **Known gaps:** email/password auth (doesn't work for Clerk-only accounts), and `docs/mobile/DECISIONS.md` D-01 (a pending proposal to replace this app with native Kotlin/Compose). If D-01 is approved, carry the Universe design language over (design doc §11).
 
 ---

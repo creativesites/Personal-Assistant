@@ -23,6 +23,27 @@ CI builds it, not this container (cloud sandboxes usually can't reach Google's A
 
 **Building in a cloud session (works, if CI is down):** the environment must allow `dl.google.com`, `www.jitpack.io` and `repo.reactnative.dev` (Maven Central redirects the `react-android`/`hermes-android` AARs there). You also need a Java 17 JDK (`apt-get install -y openjdk-17-jdk-headless`). The sandbox's `JAVA_TOOL_OPTIONS`/`_JAVA_OPTIONS` make every JVM print "Picked up ..." on stderr, and AGP treats any stderr from the prefab tool as `CXX1210 No compatible library found`. So run gradle with both vars unset (`env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS`), and put the proxy/truststore settings in `~/.gradle/gradle.properties` as `systemProp.*` + `org.gradle.jvmargs` instead. Then run `npx expo prebuild --platform android --no-install` and `cd android && ./gradlew :app:assembleRelease --no-daemon`. Expect about 17 minutes. Maven Central may return 429 on the first run, so retry.
 
+## Working on the Mac
+The owner's Mac is the easiest place to run this app on a real phone or emulator.
+- **Node and JDK.**
+  - Use Node 20, the version CI uses: `brew install node@20`, or nvm.
+  - React Native 0.74's Gradle plugin needs **JDK 17**, not 21: `brew install --cask zulu@17`, then `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
+  - The native app in `apps/android` wants 21, so set `JAVA_HOME` per terminal.
+- **Android SDK** from Android Studio: `export ANDROID_HOME=~/Library/Android/sdk` and add
+  `$ANDROID_HOME/platform-tools` to `PATH` for `adb`.
+- **Run on the phone or emulator** (dev client, hot reload): `npx expo run:android`. To point the app at
+  the API on your Mac, set `EXPO_PUBLIC_API_URL=http://<your-mac-LAN-IP>:3000`. `localhost` means the
+  phone itself.
+- **Release APK.** Run `npx expo prebuild --platform android --no-install`, then
+  `cd android && ./gradlew :app:assembleRelease`. The APK lands in `android/app/build/outputs/apk/release/`.
+  The cloud-only workarounds above (env vars, proxy, init scripts) are not needed on a Mac.
+- **Two apps on one phone.** This app (`com.zuri.app`) installs alongside the native app
+  (`app.zuri.android`). Don't uninstall or clear data for either without asking the owner: the native
+  app's data lives only on the phone.
+- **iOS** is not set up (no iOS build has been made). Don't add `ios/` to git.
+- **Keep it out of git.** `android/`, `ios/` and `.expo/` are generated. Phone screenshots and logs show
+  real conversations.
+
 ## Layout
 ```
 src/
