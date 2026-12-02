@@ -40,6 +40,8 @@
     <string name="lock_title">Zuri is locked</string>
     <string name="lock_body">Unlock with your fingerprint, face or screen lock.</string>
     <string name="lock_unlock">Unlock</string>
+    <string name="lock_pill">Locked · encrypted on this phone</string>
+    <string name="lock_tagline">Every conversation and memory you keep, sealed in orbit. Only you can open it.</string>
     <string name="lock_prompt_title">Unlock Zuri</string>
     <string name="lock_prompt_sub">Your conversations and memories are protected</string>
 

@@ -70,6 +70,9 @@ fun OrbitSystem(
     description: String = "",
     onBody: (String) -> Unit = {},
     onCenter: () -> Unit = {},
+    /** Drawn just behind / just over the centre orb (atmospheres, bands); centre and radius in px. */
+    beforeCenter: (DrawScope.(Offset, Float) -> Unit)? = null,
+    afterCenter: (DrawScope.(Offset, Float) -> Unit)? = null,
 ) {
     val p by loop(periodMs, label = "orbit")
     val pulse by loop(1800, label = "orbitPulse")
@@ -117,7 +120,10 @@ fun OrbitSystem(
         rings.forEach { ring(it, front = false) }
         projected.filter { it.second.second < 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 0.78f, pulse, measurer, u.ion) }
         // The centre: the owner's sun with its glow.
-        drawOrb(c, centerSize.toPx() / 2, center, glow = true)
+        val cr = centerSize.toPx() / 2
+        beforeCenter?.invoke(this, c, cr)
+        drawOrb(c, cr, center, glow = true)
+        afterCenter?.invoke(this, c, cr)
         if (centerLabel.isNotEmpty()) label(centerLabel, c, centerSize.toPx() * 0.3f, measurer)
         rings.forEach { ring(it, front = true) }
         projected.filter { it.second.second >= 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 1f, pulse, measurer, u.ion) }

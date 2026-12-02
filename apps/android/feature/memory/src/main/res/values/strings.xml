@@ -41,7 +41,16 @@
     <string name="memory_kind_event">Event</string>
     <string name="memory_kind_fact">About them</string>
     <string name="hub_title">Memory</string>
-    <string name="hub_subtitle">Everything Zuri remembers, to check and act on</string>
+    <string name="hub_eyebrow">Everything Zuri remembers</string>
+    <plurals name="hub_pill_check">
+        <item quantity="one">%1$d to check</item>
+        <item quantity="other">%1$d to check</item>
+    </plurals>
+    <string name="hub_pill_clear">All checked</string>
+    <string name="hub_core_desc">%1$d memories orbiting Zuri. Tap one to act on it.</string>
+    <string name="hub_stat_streak">Day streak</string>
+    <string name="hub_stat_check">To check</string>
+    <string name="hub_stat_owed">Still owed</string>
     <string name="hub_loading">Gathering what Zuri remembers…</string>
     <string name="hub_connect_t">Connect Zuri cloud</string>
     <string name="hub_connect_b">The memory hub reads what Zuri remembers across your account. Sign in from Settings → Zuri cloud.</string>
@@ -49,7 +58,6 @@
     <string name="hub_retry">Try again</string>
     <string name="hub_local">See memories kept only on this phone</string>
     <string name="hub_local_short">On this phone</string>
-    <string name="hub_streak">%1$d-day streak</string>
     <string name="hub_sync_on">Phone memories: synced</string>
     <string name="hub_sync_off">Phone memories: private</string>
     <string name="hub_accuracy">Zuri’s accuracy (30 days)</string>

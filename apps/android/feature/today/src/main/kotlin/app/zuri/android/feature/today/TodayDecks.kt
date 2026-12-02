@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
+import app.zuri.android.core.ui.universe.StatPlanet
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
 import app.zuri.android.core.ui.universe.Orb
@@ -63,27 +64,6 @@ internal fun StatPlanets(waiting: Int, commitments: Int, events: Int, modifier: 
         StatPlanet(waiting, stringResource(R.string.today_stat_waiting), u.ion, 0, Modifier.weight(1f))
         StatPlanet(commitments, stringResource(R.string.today_stat_commitments), u.star, 1, Modifier.weight(1f))
         StatPlanet(events, stringResource(R.string.today_stat_events), u.sun, 2, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun StatPlanet(value: Int, label: String, color: Color, index: Int, modifier: Modifier) {
-    val u = Zuri.universe
-    val float by loop(5200 + index * 700, pingPong = true, rest = 0.5f, label = "stat$index")
-    Column(
-        modifier.rise(index).graphicsLayer { translationY = (float - 0.5f) * 5.dp.toPx() }
-            .glass(RoundedCornerShape(22.dp)).padding(vertical = 12.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(44.dp)) {
-                drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.45f), Color.Transparent), center, size.minDimension / 2))
-                drawCircle(color.copy(alpha = 0.55f), size.minDimension * 0.36f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-            }
-            Text(value.toString(), style = MaterialTheme.typography.titleLarge, color = u.ink)
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
@@ -70,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
@@ -119,7 +117,7 @@ fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerso
     var filter by remember { mutableStateOf<String?>(null) }
     var rejecting by remember { mutableStateOf<HubMemory?>(null) }
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(stringResource(R.string.hub_title), onBack, subtitle = stringResource(R.string.hub_subtitle))
+        MemoryHubHeader(onBack, toCheck = if (ui is HubUi.Ready) deck.size else null)
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             when (val s = ui) {
                 HubUi.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { LoadingOrb(stringResource(R.string.hub_loading)) }
@@ -130,17 +128,7 @@ fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerso
                 is HubUi.Failed -> { EmptyState(Icons.Rounded.AutoAwesome, stringResource(R.string.hub_failed), s.message); TextButton(onClick = { vm.reload() }) { Text(stringResource(R.string.hub_retry)) } }
                 is HubUi.Ready -> {
                     val st = s.value
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.glass(RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.LocalFireDepartment, null, tint = if (streak > 0) u.ember else u.inkMuted, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.hub_streak, streak), style = MaterialTheme.typography.labelLarge, color = u.ink)
-                        }
-                        Row(Modifier.glass(RoundedCornerShape(16.dp)).tiltClickable { syncSheet = true }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(stringResource(if (st.cloudSync == true) R.string.hub_sync_on else R.string.hub_sync_off), style = MaterialTheme.typography.labelLarge, color = if (st.cloudSync == true) u.aurora else u.inkSoft)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(stringResource(R.string.hub_local_short), style = MaterialTheme.typography.labelLarge, color = u.ion, modifier = Modifier.tiltClickable(onClick = onOpenLocal).padding(6.dp))
-                    }
+                    MemoryCore(st.feed, streak, deck.size, st.cloudSync, onPick = { picked = it }, onSync = { syncSheet = true }, onLocal = onOpenLocal)
                     if (st.accuracy.isNotEmpty()) AccuracyMeter(st.accuracy)
                     if (deck.isNotEmpty()) {
                         Text(stringResource(R.string.hub_deck, deck.size), style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
