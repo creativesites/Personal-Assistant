@@ -27,7 +27,7 @@
     <string name="studio_at_risk">At risk</string>
     <string name="studio_owes">Owes %1$s</string>
     <string name="studio_deals">Deals</string>
-    <string name="studio_deals_s">Swipe across stages; tap a deal to open it, hold to move it</string>
+    <string name="studio_deals_s">Swipe stages · tap to open · hold to move</string>
     <string name="studio_open_deals">Open deals</string>
     <string name="studio_pipeline_value">In the pipeline</string>
     <string name="studio_weighted">Likely (weighted)</string>
@@ -93,7 +93,7 @@
     <string name="studio_review_hint">Pick the steps to run. Steps that build on another only run if that one does.</string>
     <string name="studio_approve_n">Run %1$d steps</string>
     <string name="studio_leads">Leads</string>
-    <string name="studio_leads_s">Hottest first; tap to move them along</string>
+    <string name="studio_leads_s">Hottest first · tap to move them along</string>
     <string name="studio_leads_none">No leads yet.</string>
     <string name="studio_hot">Hot (70+)</string>
     <string name="studio_warm">Warm</string>

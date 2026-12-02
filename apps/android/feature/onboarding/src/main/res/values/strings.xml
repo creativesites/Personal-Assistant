@@ -2,6 +2,9 @@
 <resources>
     <string name="onb_welcome_title">Your conversations, remembered. Your promises, kept.</string>
     <string name="onb_welcome_body">Zuri understands the messages you choose to share with it, remembers what matters, and helps you run your personal life and your business, privately on this phone.</string>
+    <string name="onb_pill">Relationship OS · on this phone</string>
+    <string name="onb_privacy_eyebrow">Before you start</string>
+    <string name="onb_choice_eyebrow">Last step</string>
     <string name="onb_get_started">Get started</string>
     <string name="onb_have_account">I already use Zuri on the web</string>
     <string name="onb_privacy_title">Private by design</string>

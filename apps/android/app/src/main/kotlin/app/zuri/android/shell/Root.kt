@@ -9,19 +9,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.zuri.android.core.ui.theme.Inter
-import app.zuri.android.core.ui.theme.SpaceGrotesk
 import app.zuri.android.core.ui.universe.LaunchButton
 import app.zuri.android.core.ui.universe.LivePill
 import app.zuri.android.core.ui.universe.PlanetHero
 import app.zuri.android.core.ui.universe.rise
+import app.zuri.android.core.ui.universe.Wordmark
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,14 +88,7 @@ fun LockScreen(onUnlock: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 LivePill(stringResource(R.string.lock_pill), Modifier.rise(0), color = u.aurora)
                 Column(Modifier.rise(1)) {
-                    Text(
-                        "Zuri",
-                        Modifier.semantics { heading(); contentDescription = locked },
-                        style = TextStyle(
-                            fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 66.sp, lineHeight = 70.sp, letterSpacing = (-3).sp,
-                            color = u.ink, shadow = Shadow(u.nebula.copy(alpha = if (u.night) 0.75f else 0.35f), blurRadius = 48f),
-                        ),
-                    )
+                    Wordmark(label = locked)
                     Text(stringResource(R.string.lock_tagline), color = u.inkSoft, fontFamily = Inter, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 6.dp))
                 }
             }

@@ -283,7 +283,7 @@ fun ContextLedgerRoute(onBack: () -> Unit, vm: WorkspacesViewModel = hiltViewMod
 fun WorkspacesRoute(onBack: () -> Unit, onOpen: (WorkspaceId) -> Unit, vm: WorkspacesViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(stringResource(R.string.settings_workspaces), onBack)
+        DetailTopBar(stringResource(R.string.settings_workspaces), onBack, subtitle = stringResource(R.string.workspaces_eyebrow))
         ZuriListGroup(rows = state.workspaces.map { ws ->
             @Composable {
                 ZuriListRow(

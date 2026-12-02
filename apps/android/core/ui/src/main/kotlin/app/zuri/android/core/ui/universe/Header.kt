@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,34 +28,45 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
 
 /**
  * The Universe header (spec §4): an optional back arrow, an uppercase eyebrow and the big Space
- * Grotesk title, with a status pill or action on the right. Every top-level and hub screen uses it,
- * so screens read as one system instead of a mix of hero titles and plain toolbars.
+ * Grotesk title, with a status pill or actions on the right. Every hub and detail screen uses it
+ * (DetailTopBar delegates here), so screens read as one system. Long titles (a document's or a
+ * person's name) step down a size and wrap to two lines.
  */
 @Composable
 fun UniverseHeader(
-    eyebrow: String,
+    eyebrow: String?,
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
-    trailing: @Composable () -> Unit = {},
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    val u = Zuri.universe
     Row(
         modifier.fillMaxWidth().statusBarsPadding().padding(start = if (onBack != null) 4.dp else 20.dp, end = 12.dp, top = 4.dp),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.Top,
     ) {
-        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, backLabel, tint = Zuri.universe.ink) }
-        Column(Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp)) {
-            Eyebrow(eyebrow)
-            ScreenTitle(title)
+        // The arrow sits beside the title's first line, below the eyebrow, however many lines the title takes.
+        val hasEyebrow = !eyebrow.isNullOrBlank()
+        if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(top = if (hasEyebrow && title.isNotEmpty()) 14.dp else 0.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, backLabel, tint = u.ink)
         }
-        trailing()
+        Column(Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp)) {
+            if (hasEyebrow) Eyebrow(eyebrow!!)
+            if (title.isNotEmpty()) Text(
+                title, Modifier.semantics { heading() }, color = u.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = if (title.length <= 16) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge,
+            )
+        }
+        Row(Modifier.align(Alignment.Bottom).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { trailing() }
     }
 }
 

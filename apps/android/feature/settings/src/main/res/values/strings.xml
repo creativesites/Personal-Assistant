@@ -120,4 +120,8 @@
     <string name="settings_motion_hyper">Hyper</string>
     <string name="settings_motion_hint">How fast the stars and orbits move. If Android\'s "Remove animations" is on, everything holds still.</string>
     <string name="studio_this_workspace">This workspace</string>
+    <string name="settings_eyebrow">Make Zuri yours</string>
+    <string name="security_eyebrow">Who can open Zuri</string>
+    <string name="privacy_eyebrow">What Zuri keeps, and what can leave</string>
+    <string name="workspaces_eyebrow">Your worlds, kept apart</string>
 </resources>

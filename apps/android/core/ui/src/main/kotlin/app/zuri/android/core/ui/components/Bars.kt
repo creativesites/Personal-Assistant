@@ -99,7 +99,10 @@ fun RootTopBar(
     }
 }
 
-/** Top bar for detail screens: back arrow, title and optional subtitle, actions. */
+/**
+ * Top bar for detail screens, in the Universe style: back arrow, the subtitle as an eyebrow, the
+ * big title, actions on the right. With an empty title it is just the back arrow (onboarding).
+ */
 @Composable
 fun DetailTopBar(
     title: String,
@@ -107,16 +110,4 @@ fun DetailTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
-) {
-    Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 6.dp).heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Zuri.colors.muted)
-        }
-        actions()
-    }
-}
+) = app.zuri.android.core.ui.universe.UniverseHeader(eyebrow = subtitle, title = title, modifier = modifier, onBack = onBack, trailing = actions)

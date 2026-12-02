@@ -1,16 +1,13 @@
 package app.zuri.android.feature.onboarding
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,26 +22,18 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.ToggleOn
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -53,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.CardStyle
-import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.components.IconChip
 import app.zuri.android.core.ui.components.StatusTag
 import app.zuri.android.core.ui.components.Tone
@@ -61,6 +49,15 @@ import app.zuri.android.core.ui.components.ZuriCard
 import app.zuri.android.core.ui.components.ZuriListGroup
 import app.zuri.android.core.ui.components.ZuriListRow
 import app.zuri.android.core.ui.theme.Zuri
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import app.zuri.android.core.ui.universe.GhostButton
+import app.zuri.android.core.ui.universe.LaunchButton
+import app.zuri.android.core.ui.universe.LivePill
+import app.zuri.android.core.ui.universe.PlanetHero
+import app.zuri.android.core.ui.universe.UniverseHeader
+import app.zuri.android.core.ui.universe.Wordmark
+import app.zuri.android.core.ui.universe.rise
 
 /** Onboarding G01 → G02 → G03 (SCREEN_MAP.md). Completing it is what moves the app to the shell. */
 @Composable
@@ -84,65 +81,41 @@ private fun OnboardingPage(top: (@Composable () -> Unit)? = null, bottom: @Compo
     }
 }
 
+/**
+ * G01 Welcome is the Ignition screen (spec §4.1): the ringed planet floating over the sky, the
+ * glowing wordmark and the promise, then one launch button. The lock screen opens on the same view.
+ */
 @Composable
 fun WelcomeContent(onStart: () -> Unit, onHaveAccount: () -> Unit) {
+    val u = Zuri.universe
     OnboardingPage(
         bottom = {
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.onb_get_started)) }
-            OutlinedButton(onClick = onHaveAccount, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.onb_have_account)) }
+            LaunchButton(
+                stringResource(R.string.onb_get_started), onStart, Modifier.rise(3), height = 58.dp,
+                icon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(20.dp)) },
+            )
+            GhostButton(stringResource(R.string.onb_have_account), onHaveAccount, Modifier.fillMaxWidth().rise(4))
         },
     ) {
-        ThreadIllustration(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).aspectRatio(1.1f))
-        Text(stringResource(R.string.onb_welcome_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 22.dp))
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.onb_welcome_body), style = MaterialTheme.typography.bodyLarge, color = Zuri.colors.muted, modifier = Modifier.padding(horizontal = 22.dp))
-    }
-}
-
-/** The product idea drawn: messages from different apps connected by threads to what Zuri understood. */
-@Composable
-private fun ThreadIllustration(modifier: Modifier = Modifier) {
-    val c = Zuri.colors
-    val surface = MaterialTheme.colorScheme.surfaceContainerLowest.let { if (c.dark) MaterialTheme.colorScheme.surfaceContainer else it }
-    val sourceColors = listOf(Color(0xFF1FA855), Color(0xFF229ED9), Color(0xFFD93025), Color(0xFF1FA855), Color(0xFF1A73E8), Color(0xFF128C7E), Color(0xFF3A76F0))
-    val points = listOf(0.17f to 0.2f, 0.83f to 0.17f, 0.11f to 0.58f, 0.89f to 0.61f, 0.27f to 0.88f, 0.75f to 0.88f, 0.5f to 0.11f)
-    Canvas(modifier) {
-        val center = Offset(size.width / 2, size.height / 2)
-        val thread = Brush.linearGradient(listOf(Color(0xFF0F8C7A), Color(0xFF4F46E5)))
-        points.forEach { (x, y) ->
-            val p = Offset(size.width * x, size.height * y)
-            val path = Path().apply {
-                moveTo(p.x, p.y)
-                quadraticTo(center.x + (p.x - center.x) * 0.3f, center.y + (p.y - center.y) * 0.2f, center.x, center.y)
+        PlanetHero(size = 168.dp, height = 290.dp)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LivePill(stringResource(R.string.onb_pill), Modifier.rise(0))
+            Wordmark(Modifier.rise(1))
+            Column(Modifier.rise(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.onb_welcome_title), style = MaterialTheme.typography.headlineSmall, color = u.ink)
+                Text(stringResource(R.string.onb_welcome_body), style = MaterialTheme.typography.bodyLarge, color = u.inkSoft)
             }
-            drawPath(path, thread, alpha = 0.7f, style = Stroke(width = 1.5.dp.toPx()))
         }
-        val pill = Size(48.dp.toPx(), 26.dp.toPx())
-        points.forEachIndexed { i, (x, y) ->
-            val p = Offset(size.width * x, size.height * y)
-            val tl = Offset(p.x - pill.width / 2, p.y - pill.height / 2)
-            drawRoundRect(surface, tl, pill, CornerRadius(pill.height / 2))
-            drawRoundRect(c.line, tl, pill, CornerRadius(pill.height / 2), style = Stroke(1.dp.toPx()))
-            drawCircle(sourceColors[i], radius = 5.dp.toPx(), center = Offset(tl.x + 13.dp.toPx(), p.y))
-            drawRoundRect(c.surface3, Offset(tl.x + 22.dp.toPx(), p.y - 3.dp.toPx()), Size(17.dp.toPx(), 6.dp.toPx()), CornerRadius(3.dp.toPx()))
-        }
-        drawCircle(c.ctxWeak, radius = 62.dp.toPx(), center = center)
-        drawCircle(
-            Brush.radialGradient(listOf(Color(0xFFA5F3FC), Color(0xFF06B6D4), Color(0xFF4F46E5)), center = center - Offset(12.dp.toPx(), 12.dp.toPx()), radius = 60.dp.toPx()),
-            radius = 42.dp.toPx(), center = center,
-        )
-        drawCircle(Color.White.copy(alpha = 0.55f), radius = 9.dp.toPx(), center = center - Offset(12.dp.toPx(), 12.dp.toPx()))
     }
 }
 
 @Composable
 fun PrivacyContent(onContinue: () -> Unit, onBack: () -> Unit) {
     OnboardingPage(
-        top = { DetailTopBar(title = "", onBack = onBack) },
-        bottom = { Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.onb_continue)) } },
+        top = { UniverseHeader(stringResource(R.string.onb_privacy_eyebrow), stringResource(R.string.onb_privacy_title), onBack = onBack) },
+        bottom = { LaunchButton(stringResource(R.string.onb_continue), onContinue, height = 56.dp) },
     ) {
-        Text(stringResource(R.string.onb_privacy_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
-        Text(stringResource(R.string.onb_privacy_sub), color = Zuri.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        Text(stringResource(R.string.onb_privacy_sub), color = Zuri.universe.inkSoft, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         Spacer(Modifier.height(6.dp))
         val items = listOf(
             Triple(Icons.Rounded.PhoneAndroid, R.string.onb_p1_t, R.string.onb_p1_s),
@@ -160,8 +133,8 @@ fun PrivacyContent(onContinue: () -> Unit, onBack: () -> Unit) {
 @Composable
 fun SetupChoiceContent(status: SetupStatus, onStartLocal: () -> Unit, onBack: () -> Unit) {
     val working = status == SetupStatus.Working
-    OnboardingPage(top = { DetailTopBar(title = "", onBack = onBack) }, bottom = {}) {
-        Text(stringResource(R.string.onb_choice_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+    OnboardingPage(top = { UniverseHeader(stringResource(R.string.onb_choice_eyebrow), stringResource(R.string.onb_choice_title), onBack = onBack) }, bottom = {}) {
+        Spacer(Modifier.height(10.dp))
         ZuriCard(onClick = if (working) null else onStartLocal, modifier = Modifier.semantics { role = Role.Button }) {
             Row(verticalAlignment = Alignment.Top) {
                 IconChip(Icons.Rounded.PhoneAndroid)

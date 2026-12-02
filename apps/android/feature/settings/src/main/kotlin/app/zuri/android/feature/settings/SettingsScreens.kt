@@ -78,7 +78,7 @@ fun SettingsContent(
     onOpenAi: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(stringResource(R.string.settings_title), onBack)
+        DetailTopBar(stringResource(R.string.settings_title), onBack, subtitle = stringResource(R.string.settings_eyebrow))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             SectionHeader(stringResource(R.string.settings_appearance))
             ZuriCard {
@@ -174,7 +174,7 @@ fun SecurityContent(
 ) {
     val s = state.security
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(stringResource(R.string.security_title), onBack)
+        DetailTopBar(stringResource(R.string.security_title), onBack, subtitle = stringResource(R.string.security_eyebrow))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ZuriListGroup(rows = listOf {
                 ZuriListRow(
@@ -225,7 +225,7 @@ fun PrivacyCenterRoute(onBack: () -> Unit, onOpenLedger: () -> Unit = {}, onOpen
 @Composable
 fun PrivacyCenterContent(state: PrivacyState, onBack: () -> Unit, onOpenLedger: () -> Unit = {}, onOpenContextLedger: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
-        DetailTopBar(stringResource(R.string.privacy_title), onBack)
+        DetailTopBar(stringResource(R.string.privacy_title), onBack, subtitle = stringResource(R.string.privacy_eyebrow))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             StorageCard(state.storage)
             SectionHeader(stringResource(R.string.privacy_leaves))

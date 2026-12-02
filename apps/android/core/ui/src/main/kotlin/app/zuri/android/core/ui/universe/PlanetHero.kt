@@ -17,6 +17,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.PlanetSkin
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import app.zuri.android.core.ui.theme.SpaceGrotesk
 
 /** The Ignition world: violet, banded, ringed (spec §4.1). */
 val IgnitionSkin = PlanetSkin(Color(0xFFC9BBFF), Color(0xFF8C6BFF), Color(0xFF160C45))
@@ -83,5 +91,22 @@ fun PlanetHero(modifier: Modifier = Modifier, size: Dp = 176.dp, height: Dp = 30
                 )
             }
         },
+    )
+}
+
+/** The glowing Zuri wordmark under the Ignition planet (spec §4.1). [label] is read instead of "Zuri". */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier, label: String? = null) {
+    val u = app.zuri.android.core.ui.theme.Zuri.universe
+    androidx.compose.material3.Text(
+        "Zuri",
+        modifier.semantics {
+            heading()
+            if (label != null) contentDescription = label
+        },
+        style = TextStyle(
+            fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 66.sp, lineHeight = 70.sp, letterSpacing = (-3).sp,
+            color = u.ink, shadow = Shadow(u.nebula.copy(alpha = if (u.night) 0.75f else 0.35f), blurRadius = 48f),
+        ),
     )
 }
