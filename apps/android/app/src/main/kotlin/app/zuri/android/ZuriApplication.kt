@@ -31,7 +31,8 @@ class ZuriApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // The model's process (core-ai LlmService) runs no app code: no lock, no capture, no database.
-        if (getProcessName().endsWith(":llm")) return
+        // Likewise the town's process (feature:town TownActivity): it gets its data from this one over a service.
+        if (getProcessName().endsWith(":llm") || getProcessName().endsWith(":town")) return
         // Cloud account (M7): Clerk keeps its own session; Zuri exchanges it for this phone's session.
         ClerkAuth.initialize(this)
         // G7 push tickles: set up Firebase only when this build has its config.

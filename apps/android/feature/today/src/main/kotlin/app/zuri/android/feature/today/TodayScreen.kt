@@ -44,6 +44,7 @@ fun TodayRoute(
     onOpenSources: () -> Unit,
     onOpenMemory: () -> Unit = {},
     onOpenConversation: (ConversationId) -> Unit = {},
+    onOpenTown: (() -> Unit)? = null,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,7 +53,7 @@ fun TodayRoute(
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { viewModel.refreshMissions(); onPauseOrDispose { } }
     TodayContent(
         state, onOpenPrivacy, onOpenSources, onOpenMemory = onOpenMemory, onOpenConversation = onOpenConversation,
-        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip, photos = photos,
+        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip, photos = photos, onOpenTown = onOpenTown,
     )
 }
 
@@ -72,6 +73,8 @@ fun TodayContent(
     onMissionDone: (app.zuri.android.domain.people.Mission) -> Unit = {},
     onMissionSkip: (app.zuri.android.domain.people.Mission) -> Unit = {},
     photos: Map<String, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
+    /** Opens Zuri Town; the card is left out when there is no town to open. */
+    onOpenTown: (() -> Unit)? = null,
 ) {
     val u = Zuri.universe
     val greeting = stringResource(
@@ -99,6 +102,7 @@ fun TodayContent(
         DayOrrery(state.dayPart, now, moons, orreryDescription)
         StatPlanets(state.waiting.size, state.promises.size, state.upcoming.size)
         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+        if (onOpenTown != null) TownCard(state.waiting.size, onOpenTown, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         if (state.missions.isNotEmpty() || state.tally.total > 0) {
             MissionsDeck(state.missions, state.tally, onOpen = { onOpenConversation(it.conversationId) }, onDone = onMissionDone, onSkip = onMissionSkip)
         }

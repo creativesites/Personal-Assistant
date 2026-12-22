@@ -54,7 +54,7 @@ class TodayScreenshotTest {
     )
 
     private fun shot(name: String, dark: Boolean, s: TodayState = state) {
-        compose.setContent { ZuriTheme(darkTheme = dark) { app.zuri.android.core.ui.universe.SpaceBackground { TodayContent(s, {}, {}) } } }
+        compose.setContent { ZuriTheme(darkTheme = dark) { app.zuri.android.core.ui.universe.SpaceBackground { TodayContent(s, {}, {}, onOpenTown = {}) } } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

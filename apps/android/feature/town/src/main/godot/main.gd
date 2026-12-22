@@ -1,0 +1,805 @@
+## Zuri Town: the people in your life, as neighbours. This script runs the game: it lays out the
+## town from a snapshot, moves you and the camera, and turns a sent reply into a small celebration.
+extends Node3D
+
+const Kit := preload("res://world/kit.gd")
+const Island := preload("res://world/island.gd")
+const House := preload("res://world/house.gd")
+const Props := preload("res://world/props.gd")
+const Folk := preload("res://actors/folk.gd")
+const Critters := preload("res://actors/critters.gd")
+const Courier := preload("res://actors/courier.gd")
+const Synth := preload("res://audio/synth.gd")
+const Hud := preload("res://ui/hud.gd")
+const Bridge := preload("res://bridge.gd")
+
+enum State { OVERVIEW, APPROACH, VISIT, DELIVERING, FESTIVAL }
+
+## Where neighbours live, nearest your door first. Each faces the street below it.
+const SLOTS := [
+	Vector3(-3.05, 0, 3.9), Vector3(3.05, 0, 3.9), Vector3(-3.05, 0, -1.7), Vector3(3.05, 0, -1.7),
+	Vector3(-3.05, 0, -7.3), Vector3(3.05, 0, -7.3), Vector3(0, 0, -9.7),
+]
+const STREETS := [-5.6, 0.0, 5.6, 8.6]
+const HOME := Vector3(-3.2, 0, 7.15)
+const POST := Vector3(3.2, 0, 7.15)
+const NEIGHBOUR_COLOURS := ["e85d45", "2f7fc1", "8a5bd1", "e08a00", "d2457f", "2e8b63", "4355b9", "c2410c"]
+const FOV := 24.0
+const PITCH_OVERVIEW := 50.0
+const PITCH_VISIT := 45.0
+const DIST_OVERVIEW := 27.5
+const DIST_VISIT := 14.0
+
+var state: State = State.OVERVIEW
+var island: Island
+var props: Props
+var critters: Critters
+var courier: Courier
+var synth: Synth
+var hud: Hud
+var bridge: Bridge
+var player: Folk
+var camera: Camera3D
+
+## id -> {data, house, folk, tag, slot, state}
+var people := {}
+var order: Array[String] = []
+var doors: Array = []
+var done := {}
+var visiting := ""
+
+var _cam_target := Vector3(0, 0, 1.0)
+var _cam_dist := 36.0
+var _cam_pitch := 58.0
+var _pan := Vector2.ZERO
+var _zoom := 1.0
+var _press := Vector2.ZERO
+var _pressed := false
+var _dragging := false
+var _touches := {}
+var _pinching := false
+var _route: Array[Vector3] = []
+var _approach_time := 0.0
+var _step_time := 0.0
+var _chirp_time := 4.0
+var _celebrated := false
+var _config := ConfigFile.new()
+var _generation := 0
+var _got_snapshot := false
+var _own_houses: Array[House] = []
+
+func _ready() -> void:
+	_config.load("user://town.cfg")
+	island = Island.new()
+	add_child(island)
+	island.build()
+	props = Props.new()
+	add_child(props)
+	props.build()
+	critters = Critters.new()
+	add_child(critters)
+	critters.build()
+	_own_places()
+	camera = Camera3D.new()
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = FOV
+	camera.far = 140.0
+	add_child(camera)
+	synth = Synth.new()
+	add_child(synth)
+	synth.build()
+	synth.set_enabled(_config.get_value("town", "sound", true))
+	hud = Hud.new()
+	add_child(hud)
+	hud.set_sound(synth.enabled)
+	hud.back_pressed.connect(_leave)
+	hud.sound_pressed.connect(_toggle_sound)
+	hud.next_pressed.connect(_visit_next)
+	hud.tag_pressed.connect(visit)
+	hud.sheet.close_pressed.connect(_end_visit)
+	hud.sheet.send_pressed.connect(_send)
+	hud.sheet.chat_pressed.connect(_open_chat)
+	hud.sheet.later_pressed.connect(_later)
+	hud.sheet.picked.connect(func(): _feedback("select", "tick"))
+	bridge = Bridge.new()
+	add_child(bridge)
+	bridge.snapshot.connect(apply)
+	bridge.drafts.connect(_on_drafts)
+	bridge.send_result.connect(_on_send_result)
+	_apply_light(Time.get_datetime_dict_from_system().hour)
+	hud.say("Waking the town up…")
+	bridge.start()
+	_update_camera(10.0)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tour=") and OS.is_debug_build():
+			add_child(load(arg.trim_prefix("--tour=")).new())
+
+func _own_places() -> void:
+	var home := House.new()
+	add_child(home)
+	home.position = HOME
+	home.build(1, Kit.EMERALD, 2, 0)
+	home.set_bloom(1.0)
+	_own_houses.append(home)
+	_flag(HOME + Vector3(-1.25, 0, 0.2))
+	var post := House.new()
+	add_child(post)
+	post.position = POST
+	post.build(2, Kit.MARIGOLD, 1, 1)
+	post.set_bloom(0.8)
+	_own_houses.append(post)
+	var sign_board := Kit.node(self, POST + Vector3(-0.42, 1.32, 0.95))
+	Kit.add(sign_board, Kit.rbox(Vector3(0.62, 0.4, 0.08), 0.05), Color.WHITE)
+	Kit.add(sign_board, Kit.rbox(Vector3(0.4, 0.25, 0.02), 0.01), Kit.CORAL, Vector3(0, 0, 0.05))
+	Kit.add(sign_board, Kit.rbox(Vector3(0.24, 0.03, 0.02), 0.008), Color.WHITE, Vector3(-0.07, 0.01, 0.065), Vector3(0, 0, -30))
+	Kit.add(sign_board, Kit.rbox(Vector3(0.24, 0.03, 0.02), 0.008), Color.WHITE, Vector3(0.07, 0.01, 0.065), Vector3(0, 0, 30))
+	courier = Courier.new()
+	add_child(courier)
+	courier.build()
+	courier.home = Vector3(4.55, 0, 8.55)
+	courier.position = courier.home
+	courier.rotation.y = -0.6
+	courier.delivered.connect(_on_delivered)
+	player = Folk.new()
+	add_child(player)
+	player.build(99, Kit.MARIGOLD, 2)
+	player.scale = Vector3.ONE * 1.12
+	player.position = Vector3(-1.2, 0, 8.6)
+	player.arrived.connect(_next_waypoint)
+
+func _flag(at: Vector3) -> void:
+	var pole := Kit.node(self, at)
+	Kit.add(pole, Kit.cylinder(0.035, 0.045, 2.1, 8), Kit.PLASTER, Vector3(0, 1.05, 0))
+	Kit.add(pole, Kit.rbox(Vector3(0.62, 0.38, 0.05), 0.02), Kit.EMERALD, Vector3(0.34, 1.86, 0))
+	Kit.add(pole, Kit.sphere(0.09, 10), Kit.MARIGOLD, Vector3(0.34, 1.86, 0.04))
+	Kit.add(pole, Kit.sphere(0.07, 8), Kit.MARIGOLD, Vector3(0, 2.14, 0))
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+func apply(data: Dictionary) -> void:
+	var first := not _got_snapshot
+	_got_snapshot = true
+	_apply_light(int(data.get("hour", 12)))
+	hud.set_greeting(String(data.get("title", "Hello")), String(data.get("subtitle", "Zuri Town")))
+	doors = data.get("doors", [])
+	for id in data.get("done", []):
+		done[id] = true
+	var newcomers: Array[String] = []
+	var present := {}
+	for raw in data.get("people", []):
+		var info: Dictionary = raw
+		var id := String(info.id)
+		present[id] = true
+		if not people.has(id):
+			if order.size() >= SLOTS.size() and not _make_room(data):
+				continue
+			_move_in(id, info)
+			newcomers.append(id)
+		_update_person(id, info)
+	for id in people.keys():
+		if not present.has(id) and id != visiting:
+			_move_out(id)
+	if state != State.DELIVERING:
+		props.set_garden(int(data.get("garden", 0)))
+	_apply_glow(false)
+	_refresh_doors()
+	if first:
+		_celebrated = _all_done()
+		_intro()
+	elif _all_done() and not _celebrated and state == State.OVERVIEW:
+		_festival()
+	elif not newcomers.is_empty() and state == State.OVERVIEW:
+		_feedback("chirp", "")
+		_say_next()
+	elif state == State.OVERVIEW:
+		_say_next()
+
+func _make_room(data: Dictionary) -> bool:
+	var wanted := {}
+	for raw in data.get("people", []):
+		wanted[String(raw.id)] = true
+	for id in order:
+		if not wanted.has(id) and id != visiting:
+			_move_out(id)
+			return true
+	return false
+
+func _move_in(id: String, info: Dictionary) -> void:
+	var slot := 0
+	var taken := {}
+	var colours := {}
+	for other in people.values():
+		taken[other.slot] = true
+		colours[other.colour] = true
+	while taken.has(slot):
+		slot += 1
+	var seed_value := absi(id.hash())
+	var pick := seed_value % NEIGHBOUR_COLOURS.size()
+	for i in NEIGHBOUR_COLOURS.size():
+		if not colours.has(NEIGHBOUR_COLOURS[(pick + i) % NEIGHBOUR_COLOURS.size()]):
+			pick = (pick + i) % NEIGHBOUR_COLOURS.size()
+			break
+	var colour: String = NEIGHBOUR_COLOURS[pick]
+	var house := House.new()
+	add_child(house)
+	house.position = SLOTS[slot]
+	house.rotation.y = -0.1 * signf(SLOTS[slot].x)
+	house.build(seed_value, Color(colour), int(info.get("floors", 1)))
+	var folk := Folk.new()
+	add_child(folk)
+	folk.build(seed_value, Color(colour))
+	folk.global_position = house.porch()
+	people[id] = {"data": info, "house": house, "folk": folk, "tag": hud.make_tag(id), "slot": slot, "colour": colour, "state": ""}
+	order.append(id)
+
+func _move_out(id: String) -> void:
+	var p: Dictionary = people[id]
+	p.house.queue_free()
+	p.folk.queue_free()
+	p.tag.queue_free()
+	people.erase(id)
+	order.erase(id)
+
+func _update_person(id: String, info: Dictionary) -> void:
+	var p: Dictionary = people[id]
+	p.data = info.duplicate()
+	p.data["color"] = p.colour
+	var now := String(info.get("state", "fine"))
+	if done.has(id) and now != "waiting":
+		now = "done"
+	elif now == "waiting" and not doors.has(id):
+		done.erase(id)
+	p.state = now
+	p.tag.setup(id, String(info.name), now)
+	p.house.set_lit(now == "waiting" or now == "promise")
+	if id != visiting:
+		_rest(p)
+
+func _rest(p: Dictionary) -> void:
+	var folk: Folk = p.folk
+	folk.set_sleeping(p.state == "quiet")
+	if p.state == "waiting" or p.state == "promise":
+		folk.mood = Folk.Mood.WAVE
+	folk.rotation.y = 0.0
+
+# ── Mood of the day ──────────────────────────────────────────────────────────
+func _apply_light(hour: int) -> void:
+	var mood := Island.mood_for_hour(hour)
+	if island.mood_name != mood or hud != null:
+		island.set_mood(mood)
+	props.set_lamps(mood == "night" or mood == "evening" or _all_done())
+
+func _progress() -> float:
+	if doors.is_empty():
+		return 0.5
+	return float(_done_doors()) / float(doors.size())
+
+func _done_doors() -> int:
+	var n := 0
+	for id in doors:
+		if done.has(id):
+			n += 1
+	return n
+
+func _all_done() -> bool:
+	return not doors.is_empty() and _done_doors() == doors.size()
+
+func _apply_glow(animate: bool) -> void:
+	var glow := _progress()
+	for p in people.values():
+		var bloom := 0.7 + glow * 0.3
+		match p.state:
+			"done":
+				bloom = 1.0
+			"waiting", "promise":
+				bloom = 0.55
+			"quiet":
+				bloom = 0.05
+		p.house.set_bloom(bloom, animate)
+	props.set_flow(glow)
+	props.set_bunting(not doors.is_empty() and glow >= 0.6)
+
+func _refresh_doors() -> void:
+	hud.set_doors(_done_doors(), doors.size())
+
+func _next_door() -> String:
+	for id in doors:
+		if not done.has(id) and people.has(id):
+			return id
+	return ""
+
+func _first_name(id: String) -> String:
+	var data: Dictionary = people[id].data
+	return String(data.get("short", String(data.name).split(" ")[0]))
+
+func _say_next() -> void:
+	var next := _next_door()
+	if people.is_empty():
+		hud.say("Your town is quiet for now. When people write to you, they'll move in.")
+	elif next != "":
+		var line := String(people[next].data.get("line", people[next].data.get("why", "")))
+		hud.say(line, "Walk to %s" % _first_name(next))
+	elif _all_done():
+		hud.say("Every door's open. Have a wander; the goat would love some attention.")
+	else:
+		hud.say("Everyone's looked after. Tap a house if you'd like to say hello anyway.")
+
+func _intro() -> void:
+	_cam_dist = 40.0
+	_cam_pitch = 64.0
+	_say_next()
+	if not _config.get_value("town", "met_pip", false) and _next_door() != "":
+		hud.say("Hello, I'm Pip! Tap the ground to stroll, or let me take you to someone who's waiting.", "Take me there")
+		_config.set_value("town", "met_pip", true)
+		_config.save("user://town.cfg")
+	synth.play("chirp")
+
+# ── Visiting ─────────────────────────────────────────────────────────────────
+func _visit_next() -> void:
+	var next := _next_door()
+	if next != "":
+		visit(next)
+
+func visit(id: String) -> void:
+	if not people.has(id) or state == State.DELIVERING or state == State.FESTIVAL:
+		return
+	if state == State.VISIT:
+		if visiting == id:
+			return
+		_leave_house()
+	visiting = id
+	state = State.APPROACH
+	_approach_time = 0.0
+	_pan = Vector2.ZERO
+	hud.show_chrome(false)
+	_feedback("open", "tick")
+	var house: House = people[id].house
+	house.bounce()
+	_route = _route_to(player.position, house.doorstep())
+	player.walk_speed = 8.0
+	_next_waypoint()
+
+func _street_for(z: float) -> float:
+	var best: float = STREETS[-1]
+	for s in STREETS:
+		if s >= z - 0.4 and s - z < best - z:
+			best = s
+	return best
+
+func _route_to(from: Vector3, door: Vector3) -> Array[Vector3]:
+	var route: Array[Vector3] = []
+	if from.distance_to(door) > 3.0:
+		var out := _street_for(from.z)
+		var into := _street_for(door.z)
+		for point in [Vector3(from.x, 0, out), Vector3(0, 0, out), Vector3(0, 0, into), Vector3(door.x, 0, into)]:
+			if route.is_empty() or route[-1].distance_to(point) > 0.3:
+				route.append(point)
+	route.append(Vector3(door.x, 0, door.z))
+	return route
+
+func _next_waypoint() -> void:
+	if not _route.is_empty():
+		player.walk_to(_route.pop_front())
+	elif state == State.APPROACH:
+		_arrive()
+
+func _arrive() -> void:
+	if not people.has(visiting):
+		state = State.OVERVIEW
+		return
+	state = State.VISIT
+	player.stop()
+	var p: Dictionary = people[visiting]
+	var folk: Folk = p.folk
+	folk.set_sleeping(false)
+	folk.face(player.position)
+	folk.mood = Folk.Mood.IDLE
+	player.face(folk.position)
+	hud.sheet.open(p.data)
+	bridge.request_drafts(visiting)
+
+func _on_drafts(id: String, result: Dictionary) -> void:
+	if state == State.VISIT and id == visiting:
+		hud.sheet.show_drafts(result.get("options", []), result.get("sendable", false), String(result.get("note", "")))
+
+func _leave_house() -> void:
+	if people.has(visiting):
+		_rest(people[visiting])
+	hud.sheet.shut()
+	visiting = ""
+
+func _end_visit() -> void:
+	_route.clear()
+	player.stop()
+	player.walk_speed = 3.4
+	_leave_house()
+	state = State.OVERVIEW
+	hud.show_chrome(true)
+	_say_next()
+	_feedback("tap", "")
+
+func _open_chat(id: String, text: String) -> void:
+	if bridge.is_sample():
+		hud.stamp("Preview", "In the app this opens the conversation.", 1.6)
+		return
+	bridge.open_chat(id, text)
+
+func _later(id: String) -> void:
+	bridge.later(id)
+	doors.erase(id)
+	_refresh_doors()
+	_apply_glow(true)
+	_end_visit()
+
+# ── Sending ──────────────────────────────────────────────────────────────────
+func _send(id: String, text: String) -> void:
+	hud.sheet.sending()
+	_feedback("tap", "tick")
+	bridge.send(id, text)
+
+func _on_send_result(id: String, ok: bool, message: String) -> void:
+	if not people.has(id):
+		return
+	if not ok:
+		if visiting == id:
+			hud.sheet.failed(message if message != "" else "That didn't send. You can reply in the chat instead.")
+			_feedback("soft", "warn")
+		return
+	visiting = id
+	state = State.DELIVERING
+	_generation += 1
+	hud.sheet.shut()
+	hud.show_chrome(false)
+	courier.deliver_to(people[id].house.doorstep())
+	_feedback("send", "tick")
+	synth.play("bell")
+
+func _on_delivered() -> void:
+	var id := visiting
+	if not people.has(id):
+		_after_delivery()
+		return
+	var p: Dictionary = people[id]
+	var generation := _generation
+	done[id] = true
+	p.state = "done"
+	p.tag.setup(id, String(p.data.name), "done")
+	p.house.set_lit(false)
+	p.house.bounce()
+	p.folk.set_sleeping(false)
+	p.folk.face(courier.position)
+	p.folk.cheer(2.6)
+	player.cheer(1.4)
+	props.burst(p.folk.position + Vector3(0, 1.0, 0), Color(p.colour), 46, 3.6)
+	props.burst(p.folk.position + Vector3(0, 1.0, 0), Kit.MARIGOLD, 30, 3.0)
+	var at := camera.unproject_position(p.folk.position + Vector3(0, 1.1, 0))
+	hud.confetti.pop(at, 60)
+	hud.confetti.hearts(at, 9)
+	_feedback("yay", "success")
+	hud.stamp("Sent!", "Your words are on their way to %s." % _first_name(id), 1.9)
+	await get_tree().create_timer(2.2).timeout
+	if generation != _generation:
+		return
+	# Home to plant a flower for it.
+	_pan = Vector2.ZERO
+	visiting = ""
+	courier.go_home()
+	await get_tree().create_timer(0.7).timeout
+	var spot: Vector3 = props.plant()
+	props.burst(spot + Vector3(0, 0.4, 0), Color.WHITE, 18, 1.6, 0.07)
+	_feedback("select", "tick")
+	_apply_glow(true)
+	_refresh_doors()
+	await get_tree().create_timer(1.3).timeout
+	if generation == _generation:
+		_after_delivery()
+
+func _after_delivery() -> void:
+	visiting = ""
+	player.walk_speed = 3.4
+	if _all_done() and not _celebrated:
+		_festival()
+		return
+	state = State.OVERVIEW
+	hud.show_chrome(true)
+	_say_next()
+
+func _festival() -> void:
+	_celebrated = true
+	state = State.FESTIVAL
+	_pan = Vector2.ZERO
+	_apply_glow(true)
+	props.set_bunting(true)
+	props.set_lamps(true)
+	props.set_flow(1.0)
+	for p in people.values():
+		p.folk.set_sleeping(false)
+		p.folk.cheer(6.5)
+	player.cheer(6.5)
+	critters.poke_goat()
+	critters.scare(Vector3.ZERO, 30.0)
+	_feedback("festival", "success")
+	hud.confetti.rain(170)
+	hud.stamp("What a day!", "You opened every door. The whole town is glad.", 4.2)
+	for i in 14:
+		var at := Vector3(randf_range(-4.5, 4.5), randf_range(3.0, 5.0), randf_range(-7.0, 6.0))
+		props.burst(at, Color(NEIGHBOUR_COLOURS[i % NEIGHBOUR_COLOURS.size()]), 56, 4.2, 0.14)
+		if i % 3 == 0:
+			synth.play("chirp", 0.8 + randf() * 0.5)
+		await get_tree().create_timer(0.34).timeout
+	await get_tree().create_timer(1.2).timeout
+	state = State.OVERVIEW
+	hud.show_chrome(true)
+	_say_next()
+
+# ── Camera and movement ──────────────────────────────────────────────────────
+func _update_camera(delta: float) -> void:
+	var target := Vector3(clampf(player.position.x * 0.25, -0.5, 0.5) + _pan.x, 0, clampf(player.position.z - 7.0, -3.5, 1.0) + _pan.y)
+	var dist := DIST_OVERVIEW / _zoom
+	var pitch := PITCH_OVERVIEW
+	var rate := 3.2
+	match state:
+		State.APPROACH, State.VISIT:
+			if people.has(visiting):
+				var h: Vector3 = people[visiting].house.position
+				target = Vector3(h.x * 0.95, 0.6, h.z + 3.5)
+				dist = DIST_VISIT
+				pitch = PITCH_VISIT
+				rate = 4.2
+		State.DELIVERING:
+			if visiting != "" and people.has(visiting):
+				var h: Vector3 = people[visiting].house.position
+				var ride := courier.position
+				var near := clampf(1.0 - ride.distance_to(h) / 7.0, 0.0, 1.0)
+				target = ride.lerp(h + Vector3(0, 0.5, 1.4), near)
+				dist = lerpf(21.0, 15.0, near)
+				pitch = lerpf(50.0, 45.0, near)
+			else:
+				target = props.garden_position() + Vector3(0.4, 0, -2.6)
+				dist = 14.0
+				pitch = 46.0
+			rate = 3.6
+		State.FESTIVAL:
+			target = Vector3(0, 0.5, -0.5)
+			dist = 34.0
+			pitch = 46.0
+			rate = 2.0
+	var k := 1.0 - exp(-delta * rate)
+	_cam_target = _cam_target.lerp(target, k)
+	_cam_dist = lerpf(_cam_dist, dist, k)
+	_cam_pitch = lerpf(_cam_pitch, pitch, k)
+	var rad := deg_to_rad(_cam_pitch)
+	camera.position = _cam_target + Vector3(0, sin(rad), cos(rad)) * _cam_dist
+	camera.look_at(_cam_target)
+
+func _process(delta: float) -> void:
+	_update_camera(delta)
+	_keep_out_of_walls()
+	critters.follow(player.position + (Vector3(-1.7, 0.2, 0.3) if state == State.VISIT else Vector3.ZERO), delta)
+	if player.mood == Folk.Mood.WALK:
+		_step_time -= delta
+		if _step_time <= 0.0:
+			_step_time = 0.27
+			synth.play("step", randf_range(0.85, 1.2), -9.0)
+		if critters.scare(player.position, 1.0) > 0:
+			synth.play("chirp", randf_range(0.9, 1.2), -4.0)
+		if props.ball.position.distance_to(player.position + Vector3(0, 0.18, 0)) < 0.45:
+			props.kick(Vector3(sin(player.rotation.y), 0, cos(player.rotation.y)), 4.6)
+			synth.play("kick")
+	if state == State.APPROACH:
+		_approach_time += delta
+		if _approach_time > 1.7 and people.has(visiting):
+			# Long way round: hop straight there.
+			_route.clear()
+			var door: Vector3 = people[visiting].house.doorstep()
+			props.burst(player.position + Vector3(0, 0.4, 0), Color.WHITE, 16, 1.4, 0.09)
+			player.position = Vector3(door.x, 0, door.z)
+			props.burst(player.position + Vector3(0, 0.4, 0), Color.WHITE, 16, 1.4, 0.09)
+			_arrive()
+	_chirp_time -= delta
+	if _chirp_time <= 0.0:
+		_chirp_time = randf_range(6.0, 14.0)
+		if island.mood_name != "night":
+			synth.play("chirp", randf_range(0.8, 1.15), -12.0)
+	_clear_view(delta)
+	_place_tags(delta)
+
+## Houses standing between the camera and the neighbour you're with duck out of the way.
+func _clear_view(delta: float) -> void:
+	var focus := Vector3.INF
+	if (state == State.APPROACH or state == State.VISIT or state == State.DELIVERING) and people.has(visiting):
+		focus = people[visiting].house.position
+	var houses: Array = _own_houses.duplicate()
+	for p in people.values():
+		houses.append(p.house)
+	for h in houses:
+		var blocking: bool = focus != Vector3.INF and h.position.z > focus.z + 1.0 and h.position.z < focus.z + 7.5 and absf(h.position.x - focus.x) < 2.4
+		h.scale.y = lerpf(h.scale.y, 0.05 if blocking else 1.0, minf(1.0, delta * 9.0))
+		h.visible = h.scale.y > 0.16
+
+func _keep_out_of_walls() -> void:
+	if state != State.OVERVIEW or player.mood != Folk.Mood.WALK:
+		return
+	var boxes: Array[Vector3] = [HOME, POST]
+	for p in people.values():
+		boxes.append(p.house.position)
+	for b in boxes:
+		var dx := player.position.x - b.x
+		var dz := player.position.z - b.z
+		if absf(dx) < 1.25 and absf(dz) < 1.1:
+			if 1.25 - absf(dx) < 1.1 - absf(dz):
+				player.position.x = b.x + 1.25 * (1.0 if dx >= 0 else -1.0)
+			else:
+				player.position.z = b.z + 1.1 * (1.0 if dz >= 0 else -1.0)
+	var flat := Vector2(player.position.x, player.position.z)
+	if flat.length() < 1.35:
+		flat = flat.normalized() * 1.35
+		player.position.x = flat.x
+		player.position.z = flat.y
+
+func _place_tags(delta: float) -> void:
+	var view := hud.root.get_viewport_rect().size
+	var bounds := hud.tag_bounds()
+	var scale_to_ui := view / get_viewport().get_visible_rect().size
+	for id in people:
+		var p: Dictionary = people[id]
+		var tag: Control = p.tag
+		var show := state == State.OVERVIEW
+		tag.visible = show
+		if not show:
+			continue
+		var anchor: Vector3 = p.house.position + Vector3(0, p.house.top_height + 0.35, 0)
+		var at := camera.unproject_position(anchor) * scale_to_ui
+		var pos := at - Vector2(tag.size.x * 0.5, tag.size.y - tag.bob(delta))
+		# Someone waiting off-screen keeps their sign at the edge so you can't miss them.
+		var off := pos.y < bounds.x or pos.y + tag.size.y > bounds.y
+		if off and p.state != "waiting" and p.state != "promise":
+			tag.visible = false
+			continue
+		pos.x = clampf(pos.x, 24.0, view.x - tag.size.x - 24.0)
+		pos.y = clampf(pos.y, bounds.x, bounds.y - tag.size.y)
+		tag.position = pos
+
+# ── Touch ────────────────────────────────────────────────────────────────────
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		if _touches.size() >= 2:
+			_pinching = true
+		elif _touches.is_empty():
+			_pinching = false
+		return
+	if event is InputEventScreenDrag:
+		if _touches.size() >= 2 and _touches.has(event.index) and state == State.OVERVIEW:
+			var others: Array = _touches.keys().filter(func(k): return k != event.index)
+			var other: Vector2 = _touches[others[0]]
+			var before: float = other.distance_to(_touches[event.index])
+			var after: float = other.distance_to(event.position)
+			if before > 10.0:
+				_zoom = clampf(_zoom * after / before, 0.72, 1.6)
+		if _touches.has(event.index):
+			_touches[event.index] = event.position
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressed = true
+			_dragging = false
+			_press = event.position
+		else:
+			if _pressed and not _dragging and not _pinching:
+				tap(event.position)
+			_pressed = false
+	elif event is InputEventMouseMotion and _pressed and state == State.OVERVIEW and not _pinching:
+		if not _dragging and event.position.distance_to(_press) > 28.0:
+			_dragging = true
+		if _dragging:
+			var per_pixel := _cam_dist * 2.0 * tan(deg_to_rad(FOV * 0.5)) / get_viewport().get_visible_rect().size.x
+			_pan.x = clampf(_pan.x - event.relative.x * per_pixel, -4.0, 4.0)
+			_pan.y = clampf(_pan.y - event.relative.y * per_pixel / sin(deg_to_rad(_cam_pitch)), -9.0, 7.0)
+
+func _near(at: Vector2, world: Vector3, radius: float) -> bool:
+	if camera.is_position_behind(world):
+		return false
+	var centre := camera.unproject_position(world)
+	var edge := camera.unproject_position(world + camera.global_transform.basis.x * radius)
+	return at.distance_to(centre) < centre.distance_to(edge)
+
+## A tap on the world: visit someone, play with something, or stroll there.
+func tap(at: Vector2) -> void:
+	if state == State.VISIT:
+		_end_visit()
+		return
+	if state != State.OVERVIEW:
+		return
+	for id in people:
+		var p: Dictionary = people[id]
+		if _near(at, p.folk.position + Vector3(0, 0.5, 0), 0.75) or _near(at, p.house.position + Vector3(0, 1.1, 0), 1.25):
+			visit(id)
+			return
+	if _near(at, critters.pip.position, 0.55):
+		_feedback("chirp", "tick")
+		hud.confetti.hearts(at, 4)
+		_say_next()
+		return
+	if _near(at, critters.goat.position + Vector3(0, 0.45, 0), 0.6):
+		critters.poke_goat()
+		hud.confetti.hearts(at, 5)
+		_feedback("goat", "tick")
+		return
+	for c in critters.chickens:
+		if _near(at, c.position + Vector3(0, 0.25, 0), 0.4):
+			props.burst(c.position + Vector3(0, 0.4, 0), Color.WHITE, 20, 2.0, 0.09)
+			_feedback("chirp", "tick")
+			return
+	if _near(at, props.ball.position, 0.5):
+		var away := props.ball.position - player.position
+		props.kick(away if away.length() > 0.2 else Vector3(0.3, 0, -1), 5.5)
+		_feedback("kick", "tick")
+		return
+	for b in critters.birds:
+		if _near(at, b.position + Vector3(0, 0.2, 0), 0.5):
+			critters.scare(b.position, 2.0)
+			_feedback("chirp", "")
+			return
+	if _near(at, Vector3(0, 0.8, 0), 1.05):
+		props.splash()
+		_feedback("splash", "tick")
+		return
+	for tree in props.trees:
+		if _near(at, tree.position + Vector3(0, 1.3, 0), 0.8):
+			props.shake(tree)
+			_feedback("rustle", "tick")
+			return
+	var origin := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	if dir.y < -0.01:
+		var spot := origin - dir * (origin.y / dir.y)
+		spot.x = clampf(spot.x, -6.1, 6.1)
+		spot.z = clampf(spot.z, -10.0, 10.0)
+		_route.clear()
+		_pan = Vector2.ZERO
+		player.walk_speed = 3.4
+		player.walk_to(spot)
+		_ripple(spot)
+		synth.play("tap", 1.0, -8.0)
+
+func _ripple(at: Vector3) -> void:
+	var ring := Kit.add(self, Kit.torus(0.2, 0.28), Color(1, 1, 1, 0.9), Vector3(at.x, 0.08, at.z))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.scale = Vector3(0.3, 0.3, 0.3)
+	var tw := create_tween()
+	tw.tween_property(ring, "scale", Vector3(1.7, 0.2, 1.7), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ring.queue_free)
+
+# ── Little things ────────────────────────────────────────────────────────────
+func _feedback(sound: String, haptic: String) -> void:
+	synth.play(sound)
+	if haptic != "":
+		bridge.haptic(haptic)
+
+func _toggle_sound() -> void:
+	synth.set_enabled(not synth.enabled)
+	hud.set_sound(synth.enabled)
+	_config.set_value("town", "sound", synth.enabled)
+	_config.save("user://town.cfg")
+	synth.play("tap")
+
+func _leave() -> void:
+	synth.play("tap")
+	bridge.close()
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if state == State.VISIT or state == State.APPROACH:
+				_end_visit()
+			else:
+				_leave()
+		NOTIFICATION_APPLICATION_PAUSED:
+			if synth:
+				synth.set_paused(true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			if synth:
+				synth.set_paused(false)

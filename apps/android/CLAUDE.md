@@ -36,6 +36,10 @@ Native app (`com.zuri.app`), see `apps/mobile/CLAUDE.md` instead.
 - **Touch targets** are at least 44dp. Don't use phone-specific sizes: size from `BoxWithConstraints`
   (see `LockScreen`).
 
+## Zuri Town (`feature/town`)
+The 3D town is a Godot 4 game, not Compose, so the Universe rules above don't apply inside it. Read
+`docs/ZURI_TOWN.md` before touching it. `:townpreview` installs the town alone with invented people.
+
 ## Screenshots (Roborazzi)
 - Each screen with a test has baselines in `<module>/src/test/screenshots/`. When you change a screen,
   re-record that module and **look at the PNGs** before you commit.

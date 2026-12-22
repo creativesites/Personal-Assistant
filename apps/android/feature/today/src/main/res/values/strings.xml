@@ -51,4 +51,11 @@
     <string name="today_kind_request">Asked of you</string>
     <string name="today_kind_event">Event</string>
     <string name="today_overdue">Overdue</string>
+    <string name="today_town_title">Your town</string>
+    <string name="today_town_quiet">Everyone\'s looked after. Go for a wander.</string>
+    <plurals name="today_town_waiting">
+        <item quantity="one">%1$d neighbour is waving at you.</item>
+        <item quantity="other">%1$d neighbours are waving at you.</item>
+    </plurals>
+    <string name="today_town_open">Walk in</string>
 </resources>

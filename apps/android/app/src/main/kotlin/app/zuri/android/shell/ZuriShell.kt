@@ -140,6 +140,7 @@ fun ZuriShell(
     onSwitchWorkspace: (WorkspaceId) -> Unit,
     onCreateBusiness: (String, WorkspaceAccent) -> Unit,
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
+    onOpenTown: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     // Home-screen shortcuts (M14): only reached once unlocked, since the shell exists only then.
@@ -153,6 +154,12 @@ fun ZuriShell(
         }
         app.zuri.android.system.LaunchTarget.pending.value = null
     }
+    // A chat asked for from the town.
+    val chat by app.zuri.android.system.LaunchTarget.chat.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(chat) {
+        chat?.let { nav.navigate(ConversationDest(it)) { launchSingleTop = true } }
+        app.zuri.android.system.LaunchTarget.chat.value = null
+    }
     var switcherOpen by rememberSaveable { mutableStateOf(false) }
 
     NavHost(nav, startDestination = TodayDest) {
@@ -161,6 +168,7 @@ fun ZuriShell(
                 TodayRoute(
                     onOpenPrivacy = { nav.navigate(PrivacyDest) }, onOpenSources = { nav.navigate(SourcesDest) }, onOpenMemory = { nav.navigate(MemoryDest) },
                     onOpenConversation = { nav.navigate(ConversationDest(it.value)) },
+                    onOpenTown = onOpenTown,
                 )
             }
         }

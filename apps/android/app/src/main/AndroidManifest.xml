@@ -73,6 +73,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Zuri Town (its own process, feature:town) gets its data here. Not exported; serves nothing while locked. -->
+        <service android:name=".system.TownBridgeService" android:exported="false">
+            <intent-filter><action android:name="app.zuri.android.town.BRIDGE" /></intent-filter>
+        </service>
+
         <!-- G7: data-only sync tickles from Zuri's server (no content, no notification shown). -->
         <service android:name=".push.ZuriMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
@@ -99,8 +104,10 @@
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.media"
             android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/media_paths" />
+            android:grantUriPermissions="true"
+            tools:replace="android:authorities">
+            <!-- The Godot library declares a FileProvider under this name too; Zuri's is the one that stays. -->
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/media_paths" tools:replace="android:resource" />
         </provider>
 </application>
 </manifest>

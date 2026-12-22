@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Zuri Town in its own process: see TownActivity. -->
+        <activity
+            android:name=".TownActivity"
+            android:exported="false"
+            android:process=":town"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:configChanges="mcc|mnc|locale|layoutDirection|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|density|fontScale|fontWeightAdjustment|grammaticalGender|uiMode|colorMode|assetsPaths"
+            android:theme="@style/Theme.ZuriTown" />
+    </application>
+</manifest>

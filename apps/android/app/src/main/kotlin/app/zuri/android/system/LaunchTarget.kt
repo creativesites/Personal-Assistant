@@ -9,5 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 object LaunchTarget {
     val pending = MutableStateFlow<String?>(null)
+    /** A chat to open, asked for from inside Zuri (the town). Never filled from an intent. */
+    val chat = MutableStateFlow<String?>(null)
     fun from(intent: Intent?) { intent?.getStringExtra("zuri.open")?.let { pending.value = it; intent.removeExtra("zuri.open") } }
 }
