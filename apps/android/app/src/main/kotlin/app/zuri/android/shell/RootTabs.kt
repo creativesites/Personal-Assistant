@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.WavingHand
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Description
@@ -54,12 +56,16 @@ fun MoreTab(
     onDocuments: () -> Unit = {},
     onCompanies: () -> Unit = {},
     onWhatsApp: () -> Unit = {},
+    onNotices: () -> Unit = {},
+    onNudges: () -> Unit = {},
 ) {
     @Composable fun chevron() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Zuri.colors.muted)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.more_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         ZuriListGroup(rows = listOf(
             { ZuriListRow(stringResource(app.zuri.android.feature.settings.R.string.wa_row), supporting = stringResource(app.zuri.android.feature.settings.R.string.wa_row_s), leading = { IconChip(Icons.Rounded.Forum) }, trailing = { chevron() }, onClick = onWhatsApp) },
+            { ZuriListRow(stringResource(app.zuri.android.feature.people.R.string.nudges_title), supporting = stringResource(app.zuri.android.feature.people.R.string.nudges_eyebrow), leading = { IconChip(Icons.Rounded.WavingHand) }, trailing = { chevron() }, onClick = onNudges) },
+            { ZuriListRow(stringResource(app.zuri.android.feature.settings.R.string.notices_row), supporting = stringResource(app.zuri.android.feature.settings.R.string.notices_row_s), leading = { IconChip(Icons.Rounded.Notifications) }, trailing = { chevron() }, onClick = onNotices) },
         ))
         // Business Studio (M10): reachable from Personal too, since the account's business is one.
         ZuriListGroup(rows = listOf(

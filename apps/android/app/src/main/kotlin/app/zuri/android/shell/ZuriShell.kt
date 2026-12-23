@@ -107,6 +107,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object WhatsAppDest
 @Serializable data object NetworkDest
 @Serializable data object NudgesDest
+@Serializable data object NoticesDest
 @Serializable data object AiSettingsDest
 @Serializable data object TrajectoryDest
 @Serializable data object GoalsDest
@@ -188,7 +189,7 @@ fun ZuriShell(
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryHubDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
-                    onStudio = { nav.navigate(StudioHubDest()) }, onWhatsApp = { nav.navigate(WhatsAppDest) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
+                    onStudio = { nav.navigate(StudioHubDest()) }, onWhatsApp = { nav.navigate(WhatsAppDest) }, onNotices = { nav.navigate(NoticesDest) }, onNudges = { nav.navigate(NudgesDest) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
             }
         }
         composable<SettingsDest> {
@@ -201,6 +202,7 @@ fun ZuriShell(
                     onOpenCloud = { nav.navigate(CloudDest) },
                     onOpenAi = { nav.navigate(AiSettingsDest) },
                     onOpenWhatsApp = { nav.navigate(WhatsAppDest) },
+                    onOpenNotices = { nav.navigate(NoticesDest) },
                 )
             }
         }
@@ -277,6 +279,7 @@ fun ZuriShell(
         composable<AiSettingsDest> { Detail { app.zuri.android.feature.settings.AiSettingsRoute(onBack = { nav.popBackStack() }) } }
         composable<NetworkDest> { Detail { app.zuri.android.feature.people.NetworkRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<NudgesDest> { Detail { app.zuri.android.feature.people.NudgesRoute(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(ContactDest(it)) }) } }
+        composable<NoticesDest> { Detail { app.zuri.android.feature.settings.NoticesRoute(onBack = { nav.popBackStack() }) } }
         composable<CloudDest> { Detail { CloudRoute(onBack = { nav.popBackStack() }) } }
         composable<WhatsAppDest> { Detail { WhatsAppRoute(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(CloudDest) }) } }
         composable<ContextLedgerDest> { Detail { ContextLedgerRoute(onBack = { nav.popBackStack() }) } }

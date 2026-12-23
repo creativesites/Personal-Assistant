@@ -190,4 +190,16 @@
     <string name="wa_problem_offline">Couldn\'t reach your Zuri server. Check your internet and try again.</string>
     <string name="wa_about_t">Good to know</string>
     <string name="wa_about_b">Your Zuri server is the linked device: it receives your WhatsApp messages and syncs them to this phone. WhatsApp lists it under Linked devices, where you can remove it at any time.</string>
+    <string name="notices_title">Notices</string>
+    <string name="notices_eyebrow">The town noticeboard</string>
+    <string name="notices_loading">Reading the board…</string>
+    <string name="notices_signin_t">Sign in to see notices</string>
+    <string name="notices_signin_b">Notices come from your Zuri account. Connect it under Settings → Zuri cloud.</string>
+    <string name="notices_retry">Try again</string>
+    <string name="notices_none_t">Nothing pinned up</string>
+    <string name="notices_none_b">Plan, billing and relationship alerts from your account appear here.</string>
+    <string name="notices_read_all">Mark all read</string>
+    <string name="notices_unread">Unread</string>
+    <string name="notices_row">Notices</string>
+    <string name="notices_row_s">Alerts from your Zuri account</string>
 </resources>

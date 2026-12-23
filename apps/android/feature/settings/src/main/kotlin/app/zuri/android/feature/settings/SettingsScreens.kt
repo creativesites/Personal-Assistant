@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Shield
@@ -64,10 +65,10 @@ private fun Chevron() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null
 @Composable
 fun SettingsRoute(
     versionName: String, onBack: () -> Unit, onOpenSecurity: () -> Unit, onOpenPrivacy: () -> Unit, onOpenSources: () -> Unit,
-    onOpenWorkspaces: () -> Unit = {}, onOpenCloud: () -> Unit = {}, onOpenAi: () -> Unit = {}, onOpenWhatsApp: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel(),
+    onOpenWorkspaces: () -> Unit = {}, onOpenCloud: () -> Unit = {}, onOpenAi: () -> Unit = {}, onOpenWhatsApp: () -> Unit = {}, onOpenNotices: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(state, versionName, onBack, viewModel::setTheme, onOpenSecurity, onOpenPrivacy, onOpenSources, onOpenWorkspaces, onOpenCloud, { viewModel.setMotion(it) }, onOpenAi, onOpenWhatsApp)
+    SettingsContent(state, versionName, onBack, viewModel::setTheme, onOpenSecurity, onOpenPrivacy, onOpenSources, onOpenWorkspaces, onOpenCloud, { viewModel.setMotion(it) }, onOpenAi, onOpenWhatsApp, onOpenNotices)
 }
 
 @Composable
@@ -78,6 +79,7 @@ fun SettingsContent(
     onMotion: (app.zuri.android.domain.settings.MotionSpeed) -> Unit = {},
     onOpenAi: () -> Unit = {},
     onOpenWhatsApp: () -> Unit = {},
+    onOpenNotices: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(stringResource(R.string.settings_title), onBack, subtitle = stringResource(R.string.settings_eyebrow))
@@ -128,6 +130,11 @@ fun SettingsContent(
                 ZuriListRow(
                     stringResource(R.string.wa_row), supporting = stringResource(R.string.wa_row_s),
                     leading = { IconChip(Icons.Rounded.Forum) }, trailing = { Chevron() }, onClick = onOpenWhatsApp,
+                )
+            }, {
+                ZuriListRow(
+                    stringResource(R.string.notices_row), supporting = stringResource(R.string.notices_row_s),
+                    leading = { IconChip(Icons.Rounded.Notifications) }, trailing = { Chevron() }, onClick = onOpenNotices,
                 )
             }, {
                 ZuriListRow(

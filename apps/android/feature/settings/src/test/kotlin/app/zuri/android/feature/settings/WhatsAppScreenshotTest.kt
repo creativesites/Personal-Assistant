@@ -44,6 +44,17 @@ class WhatsAppScreenshotTest {
         Column { WhatsAppBannerContent(WhatsAppStatus(LinkState.OFF, lastConnectedAtMillis = 1), {}) }
     }
 
+    @Test fun notices() = shot("notices_light", false) {
+        NoticesContent(
+            app.zuri.android.domain.business.Loaded.Ok(
+                listOf(
+                    app.zuri.android.domain.cloud.Notice("1", "billing", "Your trial ends in 3 days", "Renew to keep drafting replies.", false, null, null),
+                    app.zuri.android.domain.cloud.Notice("2", "relationship_alert", "Time to catch up", "It has been a while.", true, null, "Mutale Banda"),
+                ),
+            ),
+        )
+    }
+
     @Test fun onlyFullInternationalNumbersAreAccepted() {
         assertThat(validNumber("260970000000")).isTrue()
         assertThat(validNumber("0970000000")).isFalse()
