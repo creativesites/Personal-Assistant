@@ -106,6 +106,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object CloudDest
 @Serializable data object WhatsAppDest
 @Serializable data object NetworkDest
+@Serializable data object NudgesDest
 @Serializable data object AiSettingsDest
 @Serializable data object TrajectoryDest
 @Serializable data object GoalsDest
@@ -181,7 +182,7 @@ fun ZuriShell(
             }
         }
         composable<ConversationDest> { Detail { ConversationRoute(onBack = { nav.popBackStack() }) } }
-        composable<PeopleDest> { RootFrame(nav, state, { switcherOpen = true }) { app.zuri.android.feature.people.OrbitsRoute(onOpenConversation = { nav.navigate(ConversationDest(it.value)) }, onOpenNetwork = { nav.navigate(NetworkDest) }) } }
+        composable<PeopleDest> { RootFrame(nav, state, { switcherOpen = true }) { app.zuri.android.feature.people.OrbitsRoute(onOpenConversation = { nav.navigate(ConversationDest(it.value)) }, onOpenNetwork = { nav.navigate(NetworkDest) }, onOpenNudges = { nav.navigate(NudgesDest) }) } }
         composable<AskDest> { RootFrame(nav, state, { switcherOpen = true }) { AskRoute(onOpenSource = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<MoreDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
@@ -275,6 +276,7 @@ fun ZuriShell(
         composable<NotesDest> { Detail { app.zuri.android.feature.life.NotesRoute(onBack = { nav.popBackStack() }) } }
         composable<AiSettingsDest> { Detail { app.zuri.android.feature.settings.AiSettingsRoute(onBack = { nav.popBackStack() }) } }
         composable<NetworkDest> { Detail { app.zuri.android.feature.people.NetworkRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }
+        composable<NudgesDest> { Detail { app.zuri.android.feature.people.NudgesRoute(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(ContactDest(it)) }) } }
         composable<CloudDest> { Detail { CloudRoute(onBack = { nav.popBackStack() }) } }
         composable<WhatsAppDest> { Detail { WhatsAppRoute(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(CloudDest) }) } }
         composable<ContextLedgerDest> { Detail { ContextLedgerRoute(onBack = { nav.popBackStack() }) } }

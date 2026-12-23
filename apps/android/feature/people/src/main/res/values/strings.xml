@@ -58,4 +58,27 @@
     <string name="net_not_them">Not them</string>
     <string name="net_add_important">Important</string>
     <string name="net_add_key">Key contact</string>
+    <string name="orbits_nudges">Nudges</string>
+    <string name="nudges_title">Nudges</string>
+    <string name="nudges_eyebrow">Who to say hello to</string>
+    <string name="nudges_loading">Asking around town…</string>
+    <string name="nudges_signin_t">Sign in to get nudges</string>
+    <string name="nudges_signin_b">Nudges come from your Zuri account. Connect it under Settings → Zuri cloud.</string>
+    <string name="nudges_retry">Try again</string>
+    <string name="nudges_none_t">Nobody is waiting on a hello</string>
+    <string name="nudges_none_b">New suggestions appear here when someone is worth a visit.</string>
+    <string name="nudges_slipping">Drifting away</string>
+    <string name="nudges_standings_failed">Couldn\'t load who\'s drifting: %1$s</string>
+    <string name="nudges_send">Send</string>
+    <string name="nudges_send_t">Send to %1$s on WhatsApp?</string>
+    <string name="nudges_cancel">Cancel</string>
+    <string name="nudges_rewrite">Rewrite</string>
+    <string name="nudges_write">Write one</string>
+    <string name="nudges_rewrite_t">How should it sound?</string>
+    <string name="nudges_rewrite_hint">Shorter, warmer, ask about the new job… (optional)</string>
+    <string name="nudges_open">Profile</string>
+    <string name="nudges_dismiss">Dismiss</string>
+    <string name="nudges_last">Last spoke %1$s</string>
+    <string name="nudges_cooling">Cooling · %1$d</string>
+    <string name="nudges_quiet">Quiet · %1$d</string>
 </resources>

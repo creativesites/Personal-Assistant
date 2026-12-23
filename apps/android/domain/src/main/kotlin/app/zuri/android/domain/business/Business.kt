@@ -124,6 +124,17 @@ data class ContactDetail(
     val conversationId: String?,
 )
 
+/** What a supplier can source, and at what price. */
+data class SupplierItem(val productId: String, val name: String, val costCents: Long?, val leadDays: Int?)
+
+/** A purchase order's life: written, ordered (stock counts as incoming), then received onto the shelf. */
+enum class OrderStage { DRAFT, ORDERED, RECEIVED, CLOSED }
+
+data class PurchaseOrder(
+    val id: String, val number: String, val supplierId: String?, val stage: OrderStage, val totalCents: Long, val currency: String,
+    val lines: List<String>, val createdAt: String?,
+)
+
 data class StockMovement(val id: String, val type: String, val delta: Int, val after: Int?, val reason: String?, val at: String?, val location: String?)
 
 /** What can be edited or deleted from the phone, and where it lives on the server. */
@@ -158,6 +169,12 @@ interface BusinessStudio {
     suspend fun products(): Loaded<List<Product>>
     suspend fun moveStock(productId: String, move: StockMove, quantity: Int, reason: String?): Boolean
     suspend fun suppliers(): Loaded<List<Supplier>>
+    suspend fun supplierItems(supplierId: String): Loaded<List<SupplierItem>> = Loaded.Ok(emptyList())
+    suspend fun purchaseOrders(): Loaded<List<PurchaseOrder>> = Loaded.Ok(emptyList())
+    /** [quantities] by product id. [order] places it at once (stock counts as incoming); otherwise it stays a draft. Nothing is sent to the supplier. */
+    suspend fun createPurchaseOrder(supplierId: String, quantities: Map<String, Int>, order: Boolean): Problem = "Not available"
+    /** Moves a draft to ordered, or an ordered one to received. */
+    suspend fun advancePurchaseOrder(id: String, stage: OrderStage): Problem = "Not available"
 
     /** Runs the chosen steps in order; a step whose prerequisite wasn't done is skipped, never forced. */
     suspend fun approveBundle(bundle: ActionBundle, chosen: Set<Int>): BundleResult

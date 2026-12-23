@@ -73,6 +73,8 @@ object SyncModule {
     fun cloudAi(db: ZuriDatabase, api: CloudApi, store: CloudAccountStore, clock: Clock, prefs: SyncPrefs) = app.zuri.android.engine.sync.CloudAiImpl(db, api, store, clock, prefs)
     @Provides fun cloudReplies(impl: app.zuri.android.engine.sync.CloudAiImpl): app.zuri.android.domain.cloud.CloudReplies = impl
     @Provides @Singleton
+    fun relations(api: CloudApi, store: CloudAccountStore): app.zuri.android.domain.cloud.Relations = app.zuri.android.engine.sync.RelationsImpl(api, store)
+    @Provides @Singleton
     fun businessStudio(api: CloudApi, store: CloudAccountStore, db: ZuriDatabase): app.zuri.android.domain.business.BusinessStudio =
         app.zuri.android.engine.sync.BusinessStudioImpl(api, store, db.cloudCacheDao(), chatFor = { cid -> db.cloudSyncDao().conversationsOfContact(cid).firstOrNull { !it.isGroup }?.id })
 

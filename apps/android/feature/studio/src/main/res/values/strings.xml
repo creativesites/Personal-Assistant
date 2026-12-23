@@ -261,4 +261,27 @@
     <string name="bi_leads">Leads found</string>
     <string name="bi_explain">Explain this</string>
     <string name="bi_where_from">Where this comes from</string>
+    <string name="po_title">Purchase orders</string>
+    <string name="po_new">New order</string>
+    <string name="po_none">No orders with this supplier yet.</string>
+    <string name="po_draft">Draft</string>
+    <string name="po_ordered">Ordered</string>
+    <string name="po_received">Received</string>
+    <string name="po_closed">Closed</string>
+    <string name="po_mark_ordered">Mark as ordered</string>
+    <string name="po_mark_received">Goods arrived</string>
+    <string name="po_receive_t">Put these on the shelf?</string>
+    <string name="po_receive_b">This adds the quantities to your stock and can\'t be undone here.</string>
+    <string name="po_confirm_receive">Add to stock</string>
+    <string name="po_cancel">Cancel</string>
+    <string name="po_sheet_t">Order stock</string>
+    <string name="po_sheet_b">How many of each? Zuri doesn\'t message the supplier: use Call or WhatsApp above to tell them.</string>
+    <string name="po_no_products">Add products that track stock to your catalog first.</string>
+    <string name="po_costs">%1$s each</string>
+    <string name="po_stock">%1$d in stock</string>
+    <string name="po_total">About %1$s</string>
+    <string name="po_total_partial">About %1$s, plus items with no saved price</string>
+    <string name="po_place">Place order</string>
+    <string name="po_save_draft">Save as draft</string>
+    <string name="po_qty">Qty</string>
 </resources>

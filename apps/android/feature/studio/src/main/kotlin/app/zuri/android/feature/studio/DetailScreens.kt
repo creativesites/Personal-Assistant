@@ -188,13 +188,16 @@ fun SupplierDetailRoute(onBack: () -> Unit, vm: SupplierDetailViewModel = hiltVi
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
+    val orderProblem by vm.orderProblem.collectAsStateWithLifecycle()
     val gone by vm.gone.collectAsStateWithLifecycle()
     LeaveWhenGone(gone, onBack)
     val ctx = LocalContext.current
     val u = Zuri.town
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    StudioScreen((ui as? Ui.Ready)?.value?.company ?: stringResource(R.string.studio_suppliers), null, ui, onBack, { vm.load() }) { s ->
+    var ordering by remember { mutableStateOf(false) }
+    StudioScreen((ui as? Ui.Ready)?.value?.supplier?.company ?: stringResource(R.string.studio_suppliers), null, ui, onBack, { vm.load() }) { view ->
+        val s = view.supplier
         DetailHero(skinFor(s.id), initialOf(s.company), s.company, listOfNotNull(s.contact, s.paymentTerms).joinToString(" · ").ifBlank { null })
         ActionPills(buildList {
             s.phone?.let { p -> add(Action(Icons.Rounded.Call, stringResource(R.string.studio_call)) { dial(ctx, p) }) }
@@ -215,7 +218,9 @@ fun SupplierDetailRoute(onBack: () -> Unit, vm: SupplierDetailViewModel = hiltVi
             stringResource(R.string.f_min_order) to s.minimumOrder?.let { money((it * 100).toLong()) },
         ))
         TextCard(stringResource(R.string.f_notes), s.notes)
+        PurchaseOrders(view.orders, busy, orderProblem, onNew = { ordering = true }, onAdvance = vm::advance)
         Spacer(Modifier.height(24.dp))
+        if (ordering) OrderSheet(view.items, view.products, busy, orderProblem, { ordering = false }) { q, now -> vm.order(q, now) { ok -> if (ok) ordering = false } }
         if (editing) CreateSheet(
             stringResource(R.string.studio_edit_supplier),
             listOf(FormField("company", stringResource(R.string.f_company), required = true), FormField("contact", stringResource(R.string.f_contact_person)),
