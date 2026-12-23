@@ -43,7 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LoadingOrb
+import app.zuri.android.core.ui.town.LoadingOrb
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,14 +64,14 @@ fun PdfRoute(onBack: () -> Unit, vm: PdfViewModel = hiltViewModel()) {
                 IconButton(onClick = {
                     val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".media", File(p))
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-                }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) { Icon(Icons.Rounded.Share, stringResource(R.string.docs_share_pdf), tint = Zuri.universe.ink) }
+                }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) { Icon(Icons.Rounded.Share, stringResource(R.string.docs_share_pdf), tint = Zuri.town.ink) }
             }
         }
         when (val r = path) {
             null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingOrb(stringResource(R.string.docs_preparing_pdf)) }
             else -> r.fold(
                 onSuccess = { Pages(it) },
-                onFailure = { Text(it.message ?: "", color = Zuri.universe.ember, modifier = Modifier.padding(20.dp)) },
+                onFailure = { Text(it.message ?: "", color = Zuri.town.coral, modifier = Modifier.padding(20.dp)) },
             )
         }
     }

@@ -42,11 +42,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.documents.DocType
 import app.zuri.android.domain.documents.DocumentMath
 import app.zuri.android.domain.documents.LineItem
@@ -63,7 +63,7 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
     LaunchedEffect(saved) { saved?.let { (id, send) -> onSaved(id, send) } }
     var newClient by remember { mutableStateOf(false) }
     var newCompany by remember { mutableStateOf(false) }
-    val u = Zuri.universe
+    val u = Zuri.town
     var picking by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var catalogFor by remember { mutableStateOf(false) }
@@ -91,7 +91,7 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                 when {
                     s.contactId != null -> WhatsAppRow(
                         app.zuri.android.domain.cloud.WhatsAppContact(s.contactId!!, s.contactName ?: s.people.firstOrNull { it.first == s.contactId }?.second ?: "—", s.contactPhone, null),
-                        trailing = { Text(stringResource(R.string.docs_change), color = u.ion, style = MaterialTheme.typography.labelLarge) },
+                        trailing = { Text(stringResource(R.string.docs_change), color = u.brook, style = MaterialTheme.typography.labelLarge) },
                     ) { vm.update { it.copy(contactId = null, contactName = null, contactPhone = null) } }
                     s.manual != null -> {
                         val m = s.manual!!
@@ -100,13 +100,13 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                         Field(m.company.orEmpty(), stringResource(R.string.docs_f_company)) { v -> vm.update { it.copy(manual = m.copy(company = v)) } }
                         Field(m.phone.orEmpty(), stringResource(R.string.docs_f_phone)) { v -> vm.update { it.copy(manual = m.copy(phone = v)) } }
                         Field(m.email.orEmpty(), stringResource(R.string.docs_f_email)) { v -> vm.update { it.copy(manual = m.copy(email = v)) } }
-                        Text(stringResource(R.string.docs_pick_wa), color = u.ion, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = null) } }.padding(top = 6.dp))
+                        Text(stringResource(R.string.docs_pick_wa), color = u.brook, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = null) } }.padding(top = 6.dp))
                     }
                     else -> {
                         WhatsAppPicker(waResults, { vm.searchWa(it) }, { vm.pickWa(it) }, max = 6)
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text(stringResource(R.string.docs_new_client), color = u.aurora, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { newClient = true }.padding(vertical = 6.dp))
-                            Text(stringResource(R.string.docs_enter_manually), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact("")) } }.padding(vertical = 6.dp))
+                            Text(stringResource(R.string.docs_new_client), color = u.leaf, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { newClient = true }.padding(vertical = 6.dp))
+                            Text(stringResource(R.string.docs_enter_manually), color = u.brook, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.update { it.copy(manual = ManualContact("")) } }.padding(vertical = 6.dp))
                         }
                     }
                 }
@@ -165,7 +165,7 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                             Num(item.discountPct?.let { qty(it) }.orEmpty(), stringResource(R.string.docs_f_discount), Modifier.weight(1f)) { v -> vm.update { it.copy(items = it.items.set(i, item.copy(discountPct = v.toDoubleOrNull()?.coerceIn(0.0, 100.0)))) } }
                             Num(item.taxPct?.let { qty(it) }.orEmpty(), stringResource(R.string.docs_f_tax), Modifier.weight(1f)) { v -> vm.update { it.copy(items = it.items.set(i, item.copy(taxPct = v.toDoubleOrNull()?.coerceIn(0.0, 100.0)))) } }
                         }
-                        Text(stringResource(R.string.docs_line_total, docMoney(totals.lines.getOrElse(i) { 0 }, s.currency)), style = MaterialTheme.typography.labelLarge, color = u.ion, modifier = Modifier.align(Alignment.End).padding(top = 4.dp))
+                        Text(stringResource(R.string.docs_line_total, docMoney(totals.lines.getOrElse(i) { 0 }, s.currency)), style = MaterialTheme.typography.labelLarge, color = u.brook, modifier = Modifier.align(Alignment.End).padding(top = 4.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,9 +222,9 @@ fun EditorRoute(onBack: () -> Unit, onSaved: (String, Boolean) -> Unit, vm: Edit
                 }
                 Text(docMoney(totals.totalCents, s.currency), style = MaterialTheme.typography.headlineSmall, color = u.ink)
             }
-            s.problem?.let { Text(it, color = u.ember, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+            s.problem?.let { Text(it, color = u.coral, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                app.zuri.android.core.ui.universe.GhostButton(stringResource(R.string.docs_save_draft), { vm.save() }, Modifier.weight(1f))
+                app.zuri.android.core.ui.town.GhostButton(stringResource(R.string.docs_save_draft), { vm.save() }, Modifier.weight(1f))
                 LaunchButton(stringResource(R.string.docs_save_send), { vm.save(andSend = true) }, Modifier.weight(1.3f), enabled = s.contactId != null, loading = s.saving, height = 50.dp)
             }
         }
@@ -272,23 +272,23 @@ private fun Num(value: String, label: String, modifier: Modifier = Modifier, onC
 
 @Composable
 private fun Chip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(modifier.glass(RoundedCornerShape(16.dp)).tiltClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = u.ion); Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelLarge, color = u.ink)
+        Icon(icon, null, tint = u.brook); Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelLarge, color = u.ink)
     }
 }
 
 /** A template as a tiny page: the selected one lifts and glows. */
 @Composable
 private fun TemplateCard(name: String, on: Boolean, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(
         Modifier.width(104.dp).then(if (on) Modifier.deepCard(RoundedCornerShape(16.dp)) else Modifier.glass(RoundedCornerShape(16.dp))).tiltClickable(onClick = onClick).padding(10.dp),
     ) {
         Column(Modifier.fillMaxWidth().height(64.dp).glass(RoundedCornerShape(8.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(4) { i -> androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(if (i == 0) 0.6f else 1f - i * 0.15f).height(if (i == 0) 6.dp else 3.dp).glass(RoundedCornerShape(2.dp))) }
         }
-        Text(name, style = MaterialTheme.typography.labelMedium, color = if (on) u.ion else u.inkSoft, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        Text(name, style = MaterialTheme.typography.labelMedium, color = if (on) u.brook else u.inkSoft, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -296,7 +296,7 @@ private fun TemplateCard(name: String, on: Boolean, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddClientSheet(busy: Boolean, onDismiss: () -> Unit, onAdd: (String, String?, String?, String?) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }

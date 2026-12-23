@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -18,8 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.PlanetSkin
-import app.zuri.android.core.ui.theme.SpaceGrotesk
+import app.zuri.android.core.ui.theme.FolkSkin
+import app.zuri.android.core.ui.theme.Bricolage
 
 /**
  * A lit sphere: the atom of the universe (spec §5). Every contact, the owner's sun and Zuri's core
@@ -27,17 +27,17 @@ import app.zuri.android.core.ui.theme.SpaceGrotesk
  * optional colour-matched glow.
  */
 @Composable
-fun Orb(
-    size: Dp, skin: PlanetSkin, modifier: Modifier = Modifier, label: String? = null, glow: Boolean = false,
+fun Face(
+    size: Dp, skin: FolkSkin, modifier: Modifier = Modifier, label: String? = null, glow: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) { drawOrb(center, this.size.minDimension / 2f, skin, glow) }
+        Canvas(Modifier.size(size)) { drawFace(center, this.size.minDimension / 2f, skin, glow) }
         if (label != null) {
             val px = size.value
             Text(
                 label, color = Color.White,
-                style = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = maxOf(10f, px * 0.36f).sp,
+                style = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = maxOf(10f, px * 0.36f).sp,
                     shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 4f)),
             )
         }
@@ -46,7 +46,7 @@ fun Orb(
 }
 
 /** Draws an orb into any canvas (orbit systems draw many per frame). */
-fun DrawScope.drawOrb(c: Offset, r: Float, skin: PlanetSkin, glow: Boolean = false, alpha: Float = 1f) {
+fun DrawScope.drawFace(c: Offset, r: Float, skin: FolkSkin, glow: Boolean = false, alpha: Float = 1f) {
     if (glow) drawCircle(Brush.radialGradient(listOf(skin.body.copy(alpha = 0.55f * alpha), Color.Transparent), c, r * 1.9f), r * 1.9f, c)
     drawCircle(
         Brush.radialGradient(

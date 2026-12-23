@@ -36,16 +36,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.zuri.android.core.ui.theme.PlanetSkin
+import app.zuri.android.core.ui.theme.FolkSkin
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.Customer
 import app.zuri.android.domain.business.CustomerTier
 import app.zuri.android.domain.business.Product
@@ -53,9 +53,9 @@ import app.zuri.android.domain.business.StockMove
 import app.zuri.android.domain.business.Supplier
 import androidx.compose.ui.graphics.Color
 
-private val Gold = PlanetSkin(Color(0xFFFFF1B8), Color(0xFFF5B83D), Color(0xFF7A4B06))
-private val Silver = PlanetSkin(Color(0xFFF4F6FA), Color(0xFFB8C0CC), Color(0xFF4A5260))
-private val Bronze = PlanetSkin(Color(0xFFFFD3B0), Color(0xFFC77B45), Color(0xFF5A2E12))
+private val Gold = FolkSkin(Color(0xFFFFF1B8), Color(0xFFF5B83D), Color(0xFF7A4B06))
+private val Silver = FolkSkin(Color(0xFFF4F6FA), Color(0xFFB8C0CC), Color(0xFF4A5260))
+private val Bronze = FolkSkin(Color(0xFFFFD3B0), Color(0xFFC77B45), Color(0xFF5A2E12))
 
 @Composable
 fun CustomersRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: CustomersViewModel = hiltViewModel()) {
@@ -73,29 +73,29 @@ fun CustomersRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: Custom
 /** Customers ranked by lifetime value; their planet is their tier (gold, silver, bronze). */
 @Composable
 fun CustomersContent(ui: Ui<List<Customer>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var query by remember { mutableStateOf("") }
     StudioScreen(stringResource(R.string.studio_customers), stringResource(R.string.studio_customers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_customer), onAdd = onAdd) { list ->
         StatRow {
-            StatTile(list.size.toString(), stringResource(R.string.studio_customers), u.ion, 0, Modifier.weight(1f))
-            StatTile(moneyShort(list.sumOf { it.lifetimeValueCents }), stringResource(R.string.studio_lifetime), u.aurora, 1, Modifier.weight(1f))
-            StatTile(moneyShort(list.sumOf { it.outstandingCents }), stringResource(R.string.studio_owed), u.star, 2, Modifier.weight(1f))
+            StatTile(list.size.toString(), stringResource(R.string.studio_customers), u.brook, 0, Modifier.weight(1f))
+            StatTile(moneyShort(list.sumOf { it.lifetimeValueCents }), stringResource(R.string.studio_lifetime), u.leaf, 1, Modifier.weight(1f))
+            StatTile(moneyShort(list.sumOf { it.outstandingCents }), stringResource(R.string.studio_owed), u.marigold, 2, Modifier.weight(1f))
         }
         if (list.size > 6) SearchField(query, { query = it }, stringResource(R.string.studio_search_customers))
         if (list.isEmpty()) Text(stringResource(R.string.studio_customers_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         list.filter { query.isBlank() || it.name.contains(query, true) || it.company?.contains(query, true) == true }.forEachIndexed { i, c ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable { onOpen(c.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Orb(44.dp, when (c.tier) { CustomerTier.GOLD -> Gold; CustomerTier.SILVER -> Silver; CustomerTier.BRONZE -> Bronze }, label = initialOf(c.name), glow = c.tier == CustomerTier.GOLD)
+                Face(44.dp, when (c.tier) { CustomerTier.GOLD -> Gold; CustomerTier.SILVER -> Silver; CustomerTier.BRONZE -> Bronze }, label = initialOf(c.name), glow = c.tier == CustomerTier.GOLD)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(c.name, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(c.company, stringResource(R.string.studio_purchases_n, c.purchases), shortDate(c.lastPurchase)).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 1)
                     if (c.atRisk || c.outstandingCents > 0) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (c.atRisk) UChip(stringResource(R.string.studio_at_risk), u.ember)
-                        if (c.outstandingCents > 0) UChip(stringResource(R.string.studio_owes, money(c.outstandingCents)), u.star)
+                        if (c.atRisk) TownChip(stringResource(R.string.studio_at_risk), u.coral)
+                        if (c.outstandingCents > 0) TownChip(stringResource(R.string.studio_owes, money(c.outstandingCents)), u.marigold)
                     }
                 }
-                Text(moneyShort(c.lifetimeValueCents), style = MaterialTheme.typography.titleMedium, color = u.aurora)
+                Text(moneyShort(c.lifetimeValueCents), style = MaterialTheme.typography.titleMedium, color = u.leaf)
             }
         }
     }
@@ -132,7 +132,7 @@ fun CatalogRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: CatalogV
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Product, StockMove, Int, String?, (Boolean) -> Unit) -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var picked by remember { mutableStateOf<Product?>(null) }
     var lowOnly by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -151,7 +151,7 @@ fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onL
                     .tiltClickable(onLongClick = if (p.tracksInventory) ({ picked = p }) else null) { onOpen(p.id) }.padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Orb(36.dp, skinFor(p.id), label = initialOf(p.name))
+                    Face(36.dp, skinFor(p.id), label = initialOf(p.name))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.name, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -165,7 +165,7 @@ fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onL
                     StockBar(p)
                     Text(
                         stringResource(R.string.studio_stock_line, avail, p.minimum ?: 0) + (p.incoming?.takeIf { it > 0 }?.let { " · " + stringResource(R.string.studio_incoming, it) } ?: ""),
-                        style = MaterialTheme.typography.labelSmall, color = if (p.low) u.ember else u.inkSoft, modifier = Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.labelSmall, color = if (p.low) u.coral else u.inkSoft, modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -201,14 +201,14 @@ fun CatalogContent(ui: Ui<List<Product>>, busy: Boolean, onBack: () -> Unit, onL
 
 @Composable
 private fun StockBar(p: Product) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val cap = maxOf(p.available ?: 0, (p.minimum ?: 0) * 3, 1)
     val f = ((p.available ?: 0).toFloat() / cap).coerceIn(0f, 1f)
     val minF = ((p.minimum ?: 0).toFloat() / cap).coerceIn(0f, 1f)
     Canvas(Modifier.fillMaxWidth().height(8.dp)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(u.inkMuted.copy(alpha = 0.2f), cornerRadius = r)
-        drawRoundRect(Brush.horizontalGradient(if (p.low) listOf(u.ember, u.star) else listOf(u.ion, u.aurora)), size = size.copy(width = size.width * f), cornerRadius = r)
+        drawRoundRect(Brush.horizontalGradient(if (p.low) listOf(u.coral, u.marigold) else listOf(u.brook, u.leaf)), size = size.copy(width = size.width * f), cornerRadius = r)
         if (minF > 0) drawLine(u.ink.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(size.width * minF, 0f), androidx.compose.ui.geometry.Offset(size.width * minF, size.height), 2f)
     }
 }
@@ -228,22 +228,22 @@ fun SuppliersRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: Suppli
 
 @Composable
 fun SuppliersContent(ui: Ui<List<Supplier>>, onBack: () -> Unit, onLoad: () -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     StudioScreen(stringResource(R.string.studio_suppliers), stringResource(R.string.studio_suppliers_s), ui, onBack, onLoad, addLabel = stringResource(R.string.studio_new_supplier), onAdd = onAdd) { list ->
         if (list.isEmpty()) Text(stringResource(R.string.studio_suppliers_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         list.forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable { onOpen(s.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Orb(40.dp, skinFor(s.id), label = initialOf(s.company))
+                Face(40.dp, skinFor(s.id), label = initialOf(s.company))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(s.company, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(s.contact, s.phone, s.paymentTerms).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 1)
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        s.reliability?.let { UChip(stringResource(R.string.studio_reliable, it), if (it < 80) u.ember else u.aurora) }
-                        s.deliveryDays?.let { UChip(stringResource(R.string.studio_delivery_days, it), if (it > 14) u.star else u.ion) }
+                        s.reliability?.let { TownChip(stringResource(R.string.studio_reliable, it), if (it < 80) u.coral else u.leaf) }
+                        s.deliveryDays?.let { TownChip(stringResource(R.string.studio_delivery_days, it), if (it > 14) u.marigold else u.brook) }
                     }
                 }
-                s.outstandingCents?.takeIf { it > 0 }?.let { Text(moneyShort(it), style = MaterialTheme.typography.titleSmall, color = u.star) }
+                s.outstandingCents?.takeIf { it > 0 }?.let { Text(moneyShort(it), style = MaterialTheme.typography.titleSmall, color = u.marigold) }
             }
         }
     }

@@ -24,9 +24,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.loop
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.loop
 
 /**
  * The door into Zuri Town: a little window onto the street, a house lit for each person waiting
@@ -34,7 +34,7 @@ import app.zuri.android.core.ui.universe.loop
  */
 @Composable
 internal fun TownCard(waiting: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(modifier.fillMaxWidth().deepCard(RoundedCornerShape(28.dp))) {
         val bob by loop(2400, label = "town")
         Canvas(Modifier.fillMaxWidth().height(118.dp).clipToBounds()) { street(waiting, bob) }

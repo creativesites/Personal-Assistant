@@ -8,7 +8,7 @@ import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.SpaceBackground
+import app.zuri.android.core.ui.town.TownBackground
 import app.zuri.android.feature.studio.ImportRoute
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -34,7 +34,7 @@ class ImportShareActivity : ComponentActivity() {
         val export = text?.takeIf { app.zuri.android.domain.capture.ChatExport.looksLikeExport(it) }?.let { app.zuri.android.domain.capture.ChatExport.parse(it, fileName) }
         setContent {
             ZuriTheme(darkTheme = true) {
-                SpaceBackground {
+                TownBackground {
                     if (export != null) ChatExportScreen(export, chatImporter, onOpenZuri = {
                         startActivity(Intent(this@ImportShareActivity, app.zuri.android.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
                     }, onDone = { finish() })

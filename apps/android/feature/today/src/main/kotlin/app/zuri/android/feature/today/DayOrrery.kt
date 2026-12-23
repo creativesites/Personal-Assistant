@@ -30,12 +30,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.Inter
-import app.zuri.android.core.ui.theme.PlanetSkin
+import app.zuri.android.core.ui.theme.Jakarta
+import app.zuri.android.core.ui.theme.FolkSkin
 import app.zuri.android.core.ui.theme.SunSkin
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.drawOrb
-import app.zuri.android.core.ui.universe.loop
+import app.zuri.android.core.ui.town.drawFace
+import app.zuri.android.core.ui.town.loop
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.PI
@@ -47,7 +47,7 @@ import kotlin.math.sin
 internal data class OrreryMoon(val atMillis: Long, val label: String, val color: Color)
 
 private const val DAY_MS = 24L * 60 * 60 * 1000
-private val MoonSkin = PlanetSkin(Color(0xFFF4F6FF), Color(0xFFB9C3E6), Color(0xFF39436A))
+private val MoonSkin = FolkSkin(Color(0xFFF4F6FF), Color(0xFFB9C3E6), Color(0xFF39436A))
 
 /**
  * Today's hero: the owner's sun inside a tilted 24-hour ring. "Now" is always at the front, as a
@@ -58,13 +58,13 @@ private val MoonSkin = PlanetSkin(Color(0xFFF4F6FF), Color(0xFFB9C3E6), Color(0x
  */
 @Composable
 internal fun DayOrrery(dayPart: DayPart, nowMillis: Long, moons: List<OrreryMoon>, description: String, modifier: Modifier = Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val tilt by rememberDeviceTilt()
     val spin by loop(90_000, label = "orrery-dust")
     val breathe by loop(4200, pingPong = true, rest = 0.5f, label = "orrery-sun")
     val measurer = rememberTextMeasurer()
     val zone = remember { ZoneId.systemDefault() }
-    val labelStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = u.inkSoft)
+    val labelStyle = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = u.inkSoft)
     val nowStyle = labelStyle.copy(color = u.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     val sunSkin = if (dayPart == DayPart.Evening) MoonSkin else SunSkin
     val nowText = remember(nowMillis) { Instant.ofEpochMilli(nowMillis).atZone(zone).let { "%02d:%02d".format(it.hour, it.minute) } }
@@ -88,7 +88,7 @@ internal fun DayOrrery(dayPart: DayPart, nowMillis: Long, moons: List<OrreryMoon
         repeat(48) { i ->
             val th = i / 48.0 * 2 * PI + spin * 2 * PI
             val depth = sin(th).toFloat()
-            if (depth < 0) drawCircle(u.star.copy(alpha = 0.10f + 0.06f * (i % 3)), (1.1f + (i % 3) * 0.5f).dp.toPx(), at(th, dustR))
+            if (depth < 0) drawCircle(u.marigold.copy(alpha = 0.10f + 0.06f * (i % 3)), (1.1f + (i % 3) * 0.5f).dp.toPx(), at(th, dustR))
         }
 
         drawRing(u.night, ringR, k, c, back = true, ::hourAt)
@@ -104,13 +104,13 @@ internal fun DayOrrery(dayPart: DayPart, nowMillis: Long, moons: List<OrreryMoon
             val r1 = sunR * 1.25f; val r2 = sunR * (1.55f + 0.18f * ((i % 2) * breathe))
             drawLine(sunSkin.highlight.copy(alpha = 0.22f), Offset(c.x + r1 * cos(a).toFloat(), c.y + r1 * sin(a).toFloat()), Offset(c.x + r2 * cos(a).toFloat(), c.y + r2 * sin(a).toFloat()), 2.dp.toPx(), StrokeCap.Round)
         }
-        drawOrb(c, sunR, sunSkin, glow = false)
+        drawFace(c, sunR, sunSkin, glow = false)
 
         drawRing(u.night, ringR, k, c, back = false, ::hourAt)
         repeat(48) { i ->
             val th = i / 48.0 * 2 * PI + spin * 2 * PI
             val depth = sin(th).toFloat()
-            if (depth >= 0) drawCircle(u.star.copy(alpha = 0.18f + 0.2f * depth), (1.3f + (i % 3) * 0.6f).dp.toPx(), at(th, dustR))
+            if (depth >= 0) drawCircle(u.marigold.copy(alpha = 0.18f + 0.2f * depth), (1.3f + (i % 3) * 0.6f).dp.toPx(), at(th, dustR))
         }
 
         // Moons in front, labelled when they're near the front. A label goes below its moon, else
@@ -137,9 +137,9 @@ internal fun DayOrrery(dayPart: DayPart, nowMillis: Long, moons: List<OrreryMoon
         val head = at(PI / 2)
         repeat(18) { i ->
             val th = PI / 2 + (i + 1) * (PI / 6) / 18
-            drawCircle(u.ion.copy(alpha = 0.55f * (1 - i / 18f)), (4.5f - i * 0.2f).dp.toPx(), at(th))
+            drawCircle(u.brook.copy(alpha = 0.55f * (1 - i / 18f)), (4.5f - i * 0.2f).dp.toPx(), at(th))
         }
-        drawCircle(Brush.radialGradient(listOf(u.ion.copy(alpha = 0.7f), Color.Transparent), head, 18.dp.toPx()), 18.dp.toPx(), head)
+        drawCircle(Brush.radialGradient(listOf(u.brook.copy(alpha = 0.7f), Color.Transparent), head, 18.dp.toPx()), 18.dp.toPx(), head)
         drawCircle(Color.White, 4.5.dp.toPx(), head)
         val nowLayout = measurer.measure(nowText, nowStyle)
         drawText(nowLayout, topLeft = Offset(head.x - nowLayout.size.width / 2, head.y + 12.dp.toPx()))
@@ -167,8 +167,8 @@ private fun DrawScope.drawRing(night: Boolean, r: Float, k: Float, c: Offset, ba
 
 private fun drawMoon(p: Offset, color: Color, depth: Float, scope: DrawScope) = with(scope) {
     val r = (5f + 3.5f * (depth + 1) / 2).dp.toPx()
-    val skin = PlanetSkin(lerp(color, Color.White, 0.55f), color, lerp(color, Color.Black, 0.6f))
-    drawOrb(p, r, skin, glow = depth > 0, alpha = if (depth < 0) 0.45f else 1f)
+    val skin = FolkSkin(lerp(color, Color.White, 0.55f), color, lerp(color, Color.Black, 0.6f))
+    drawFace(p, r, skin, glow = depth > 0, alpha = if (depth < 0) 0.45f else 1f)
 }
 
 /** The sky at an hour of the day: night, dawn, day, dusk. */

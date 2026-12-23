@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.zuri.android.core.ui.theme.PlanetSkin
+import app.zuri.android.core.ui.theme.FolkSkin
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -24,24 +24,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.SpaceGrotesk
+import app.zuri.android.core.ui.theme.Bricolage
 
 /** The Ignition world: violet, banded, ringed (spec §4.1). */
-val IgnitionSkin = PlanetSkin(Color(0xFFC9BBFF), Color(0xFF8C6BFF), Color(0xFF160C45))
+val IgnitionSkin = FolkSkin(Color(0xFFC9BBFF), Color(0xFF8C6BFF), Color(0xFF160C45))
 
 /**
  * The Ignition hero (spec §4.1): a banded, ringed planet with two moons, floating above the sky
  * inside a breathing atmosphere. Used where Zuri opens: sign-in and the app lock. Decorative only.
  */
 @Composable
-fun PlanetHero(modifier: Modifier = Modifier, size: Dp = 176.dp, height: Dp = 300.dp) {
+fun TownHero(modifier: Modifier = Modifier, size: Dp = 176.dp, height: Dp = 300.dp) {
     val float by loop(6000, pingPong = true, rest = 0.5f, label = "heroFloat")
     val atmo = loop(5000, pingPong = true, rest = 0.5f, label = "heroAtmo")
     val bands = loop(14_000, label = "heroBands")
     OrbitSystem(
         bodies = listOf(
-            OrbitBody("moon", PlanetSkin(Color.White, Color(0xFF7DF9FF), Color(0xFF137C8A)), 18.dp, size * 0.85f, 0.35f, speed = 2),
-            OrbitBody("moon2", PlanetSkin(Color(0xFFFFF4E0), Color(0xFFFFB86B), Color(0xFF8A4A12)), 12.dp, size * 0.98f, 3.49f, speed = 1),
+            OrbitBody("moon", FolkSkin(Color.White, Color(0xFF7DF9FF), Color(0xFF137C8A)), 18.dp, size * 0.85f, 0.35f, speed = 2),
+            OrbitBody("moon2", FolkSkin(Color(0xFFFFF4E0), Color(0xFFFFB86B), Color(0xFF8A4A12)), 12.dp, size * 0.98f, 3.49f, speed = 1),
         ),
         rings = listOf(
             OrbitRing(size * 0.98f, Color.White.copy(alpha = 0.28f), dashed = true),
@@ -97,7 +97,7 @@ fun PlanetHero(modifier: Modifier = Modifier, size: Dp = 176.dp, height: Dp = 30
 /** The glowing Zuri wordmark under the Ignition planet (spec §4.1). [label] is read instead of "Zuri". */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier, label: String? = null) {
-    val u = app.zuri.android.core.ui.theme.Zuri.universe
+    val u = app.zuri.android.core.ui.theme.Zuri.town
     androidx.compose.material3.Text(
         "Zuri",
         modifier.semantics {
@@ -105,8 +105,8 @@ fun Wordmark(modifier: Modifier = Modifier, label: String? = null) {
             if (label != null) contentDescription = label
         },
         style = TextStyle(
-            fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 66.sp, lineHeight = 70.sp, letterSpacing = (-3).sp,
-            color = u.ink, shadow = Shadow(u.nebula.copy(alpha = if (u.night) 0.75f else 0.35f), blurRadius = 48f),
+            fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 66.sp, lineHeight = 70.sp, letterSpacing = (-3).sp,
+            color = u.ink, shadow = Shadow(u.primary.copy(alpha = if (u.night) 0.75f else 0.35f), blurRadius = 48f),
         ),
     )
 }

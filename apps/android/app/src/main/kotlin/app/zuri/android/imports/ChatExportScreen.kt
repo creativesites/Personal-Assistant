@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.dp
 import app.zuri.android.R
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.capture.ChatExportImporter
 import app.zuri.android.domain.capture.ChatExportParse
 import java.time.Instant
@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatExportScreen(parsed: ChatExportParse, importer: ChatExportImporter, onOpenZuri: () -> Unit, onDone: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(parsed.chatName ?: parsed.senders.firstOrNull { it.length > 1 } ?: "") }
     var me by remember { mutableStateOf<String?>(null) }
@@ -65,13 +65,13 @@ internal fun ChatExportScreen(parsed: ChatExportParse, importer: ChatExportImpor
             Text(stringResource(R.string.export_who), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(top = 14.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 parsed.senders.forEach { s ->
-                    Text(s, color = if (me == s) u.aurora else u.ink, style = MaterialTheme.typography.labelLarge,
+                    Text(s, color = if (me == s) u.leaf else u.ink, style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.glass(RoundedCornerShape(16.dp)).tiltClickable { me = s }.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
             result?.let { r ->
-                r.onSuccess { n -> Text(stringResource(R.string.export_done, n, name), style = MaterialTheme.typography.titleMedium, color = u.aurora, modifier = Modifier.padding(top = 16.dp)) }
-                    .onFailure { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 16.dp)) }
+                r.onSuccess { n -> Text(stringResource(R.string.export_done, n, name), style = MaterialTheme.typography.titleMedium, color = u.leaf, modifier = Modifier.padding(top = 16.dp)) }
+                    .onFailure { Text(it.message ?: "", color = u.coral, modifier = Modifier.padding(top = 16.dp)) }
             }
             Spacer(Modifier.height(24.dp))
         }

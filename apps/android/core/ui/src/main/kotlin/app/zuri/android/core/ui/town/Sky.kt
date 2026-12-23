@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -51,8 +51,8 @@ private fun stars(n: Int, seed: Long, size: Float): List<Star> {
  * twinkling star layers drifting upward. Decorative only: no touch, no semantics.
  */
 @Composable
-fun SpaceBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
-    val u = Zuri.universe
+fun TownBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    val u = Zuri.town
     val layers = remember { listOf(stars(70, 7, 1.4f), stars(36, 29, 2.2f), stars(14, 101, 2.6f)) }
     val tw = listOf(loop(3500, true, 1f, "tw1"), loop(6000, true, 1f, "tw2"), loop(9000, true, 1f, "tw3"))
     val drift = listOf(loop(160_000, label = "d1"), loop(90_000, label = "d2"), loop(160_000, label = "d3"))

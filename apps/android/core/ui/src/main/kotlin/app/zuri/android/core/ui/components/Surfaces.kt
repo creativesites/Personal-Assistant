@@ -2,9 +2,9 @@ package app.zuri.android.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column

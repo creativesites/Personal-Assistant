@@ -5,8 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-import app.zuri.android.core.ui.universe.WarpTunnel
-import app.zuri.android.core.ui.universe.glass
+import app.zuri.android.core.ui.town.WarpTunnel
+import app.zuri.android.core.ui.town.glass
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -211,7 +211,7 @@ fun ConversationContent(
         )
         if (ai != null && ai.linked && !ai.aiEnabled) {
             Text(
-                stringResource(R.string.ai_off_banner), style = MaterialTheme.typography.labelMedium, color = Zuri.universe.inkMuted,
+                stringResource(R.string.ai_off_banner), style = MaterialTheme.typography.labelMedium, color = Zuri.town.inkMuted,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -294,15 +294,15 @@ fun ConversationContent(
 /** The engine needs something only the owner knows: one tap answers, and Zuri redrafts with it. */
 @Composable
 private fun QuestionCard(q: app.zuri.android.domain.cloud.ReplyQuestion, onAnswer: (String) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
-        Text(stringResource(R.string.question_eyebrow), style = MaterialTheme.typography.labelSmall, color = u.star)
+        Text(stringResource(R.string.question_eyebrow), style = MaterialTheme.typography.labelSmall, color = u.marigold)
         Text(q.text, style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             q.answers.forEach { a ->
                 Text(
                     a, style = MaterialTheme.typography.labelLarge, color = u.ink,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(u.ion.copy(alpha = 0.18f)).clickable { onAnswer(a) }
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(u.brook.copy(alpha = 0.18f)).clickable { onAnswer(a) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
@@ -313,7 +313,7 @@ private fun QuestionCard(q: app.zuri.android.domain.cloud.ReplyQuestion, onAnswe
 /** The tunnel's glass header: back, the contact's planet, name and coverage. */
 @Composable
 private fun TunnelHeader(id: String, title: String, isGroup: Boolean, photo: androidx.compose.ui.graphics.ImageBitmap?, subtitle: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)
             .glass(RoundedCornerShape(24.dp)).padding(horizontal = 4.dp, vertical = 6.dp),
@@ -362,12 +362,12 @@ private fun Bubble(
 ) {
     val mine = m.direction == Direction.OUTGOING
     val c = Zuri.colors
-    val u = Zuri.universe
+    val u = Zuri.town
     val tail = if (grouped) 20.dp else 6.dp
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = if (mine) 20.dp else tail, bottomEnd = if (mine) tail else 20.dp)
     // Theirs are glass; mine are the violet outgoing gradient (spec §4.3).
     val surface = when {
-        highlighted -> Modifier.clip(shape).background(u.ion.copy(alpha = 0.3f))
+        highlighted -> Modifier.clip(shape).background(u.brook.copy(alpha = 0.3f))
         mine -> Modifier.clip(shape).background(androidx.compose.ui.graphics.Brush.linearGradient(app.zuri.android.core.ui.theme.OutgoingGradient))
         else -> Modifier.glass(shape)
     }
@@ -513,7 +513,7 @@ private fun ReplyComposer(
             Row(Modifier.glass(RoundedCornerShape(26.dp)).padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.TextField(
                     value = text, onValueChange = { text = it }, modifier = Modifier.weight(1f),
-                    placeholder = { Text(stringResource(R.string.reply_hint), color = Zuri.universe.inkMuted) }, maxLines = 5,
+                    placeholder = { Text(stringResource(R.string.reply_hint), color = Zuri.town.inkMuted) }, maxLines = 5,
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
                         focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                         disabledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -527,7 +527,7 @@ private fun ReplyComposer(
                         .semantics { contentDescription = sendLabel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    app.zuri.android.core.ui.universe.Orb(44.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = canSend) {
+                    app.zuri.android.core.ui.town.Face(44.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = canSend) {
                         Icon(Icons.AutoMirrored.Rounded.Send, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = if (canSend) 1f else 0.5f), modifier = Modifier.size(20.dp))
                     }
                 }
@@ -579,14 +579,14 @@ fun DraftsPanel(
                 onPickIndex = { i -> onPickCloud(drafts.draftId, drafts.options[i]) },
                 onCopyIndex = { i -> onCopy(drafts.options[i].messages.joinToString("\n")) },
             )
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.holo_not_now), color = Zuri.universe.inkMuted) }
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.holo_not_now), color = Zuri.town.inkMuted) }
         }
         is DraftsState.Ready -> Column(Modifier.fillMaxWidth()) {
             HoloDeck(
                 drafts.drafts.map { HoloCard(listOf(it), null, null) }, stringResource(if (drafts.byModel) R.string.drafts_by_model else R.string.drafts_quick),
                 onPickIndex = { onPick(drafts.drafts[it]) }, onCopyIndex = { onCopy(drafts.drafts[it]) },
             )
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.holo_not_now), color = Zuri.universe.inkMuted) }
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.holo_not_now), color = Zuri.town.inkMuted) }
         }
     }
 }

@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -52,24 +52,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.zuri.android.core.ui.theme.CoreSkin
-import app.zuri.android.core.ui.theme.Inter
+import app.zuri.android.core.ui.theme.Jakarta
 import app.zuri.android.core.ui.theme.LaunchGradient
 import app.zuri.android.core.ui.theme.Zuri
 
-/** Uppercase eyebrow label: Inter Bold 11, +1.5 tracking. */
+/** Uppercase eyebrow label: Jakarta Bold 11, +1.5 tracking. */
 @Composable
-fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Zuri.universe.inkMuted) {
-    Text(text.uppercase(), modifier, color = color, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Zuri.town.inkMuted) {
+    Text(text.uppercase(), modifier, color = color, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
 }
 
 /** Screen title: Space Grotesk 38 / −1.5. */
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.semantics { heading() }, color = Zuri.universe.ink, style = MaterialTheme.typography.displaySmall)
+    Text(text, modifier.semantics { heading() }, color = Zuri.town.ink, style = MaterialTheme.typography.displaySmall)
 }
 
 @Composable
-fun LiveDot(color: Color = Zuri.universe.aurora, size: Dp = 7.dp) {
+fun LiveDot(color: Color = Zuri.town.leaf, size: Dp = 7.dp) {
     val v by loop(800, pingPong = true, rest = 1f, label = "live")
     Canvas(Modifier.size(size * 2)) {
         val r = size.toPx() / 2
@@ -80,22 +80,22 @@ fun LiveDot(color: Color = Zuri.universe.aurora, size: Dp = 7.dp) {
 
 /** "Live" status pill: a pulsing dot and a short status. */
 @Composable
-fun LivePill(text: String, modifier: Modifier = Modifier, color: Color = Zuri.universe.aurora) {
+fun LivePill(text: String, modifier: Modifier = Modifier, color: Color = Zuri.town.leaf) {
     Row(
         modifier.heightIn(min = 34.dp).glass(RoundedCornerShape(50)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         LiveDot(color)
-        Text(text, color = Zuri.universe.nebulaSoft, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(text, color = Zuri.town.primarySoft, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     }
 }
 
 /** Small tinted chip (health band, Pinned, Group…). */
 @Composable
-fun UChip(text: String, color: Color, modifier: Modifier = Modifier) {
+fun TownChip(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text, modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).padding(horizontal = 9.dp, vertical = 3.dp),
-        color = color, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
+        color = color, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
     )
 }
 
@@ -141,7 +141,7 @@ fun GhostButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifie
             .clickable(role = Role.Button) { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); onClick() }
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Zuri.universe.inkSoft, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+    ) { Text(title, color = Zuri.town.inkSoft, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
 }
 
 /** A card that tilts back into the screen while pressed (spec: TiltPressable). */
@@ -179,14 +179,14 @@ fun Modifier.rise(index: Int = 0, delayMs: Int = 0): Modifier = composed {
 fun LoadingOrb(caption: String? = null, modifier: Modifier = Modifier) {
     val v by loop(1400, pingPong = true, rest = 0.5f, label = "breathe")
     Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Orb(72.dp, CoreSkin, Modifier.graphicsLayer { val s = 0.9f + 0.18f * v; scaleX = s; scaleY = s }, glow = true)
-        caption?.let { Text(it, color = Zuri.universe.inkMuted, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+        Face(72.dp, CoreSkin, Modifier.graphicsLayer { val s = 0.9f + 0.18f * v; scaleX = s; scaleY = s }, glow = true)
+        caption?.let { Text(it, color = Zuri.town.inkMuted, fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
     }
 }
 
 /** An ion ring that expands and fades (unread / waiting on you). */
 @Composable
-fun PulseRing(size: Dp, color: Color = Zuri.universe.ion, modifier: Modifier = Modifier) {
+fun PulseRing(size: Dp, color: Color = Zuri.town.brook, modifier: Modifier = Modifier) {
     val p by loop(1800, label = "pulse")
     Canvas(modifier.size(size)) {
         val r = this.size.minDimension / 2 * (0.62f + 0.38f * p)

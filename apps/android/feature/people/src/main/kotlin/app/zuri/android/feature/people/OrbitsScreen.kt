@@ -71,18 +71,18 @@ import app.zuri.android.core.ui.theme.bandColor
 import app.zuri.android.core.ui.theme.healthBand
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LivePill
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.OrbitBody
-import app.zuri.android.core.ui.universe.OrbitRing
-import app.zuri.android.core.ui.universe.OrbitSystem
-import app.zuri.android.core.ui.universe.ScreenTitle
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LivePill
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.OrbitBody
+import app.zuri.android.core.ui.town.OrbitRing
+import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.ScreenTitle
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.inbox.ConversationId
 import app.zuri.android.domain.people.HealthTrend
 import app.zuri.android.domain.people.Relationship
@@ -109,7 +109,7 @@ fun OrbitsContent(
     onOpenConversation: (ConversationId) -> Unit = {},
     onOpenNetwork: () -> Unit = {},
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var selected by remember { mutableStateOf<Relationship?>(null) }
     val list = state.visible
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -120,7 +120,7 @@ fun OrbitsContent(
                     ScreenTitle(stringResource(R.string.orbits_title))
                 }
                 val thriving = state.people.count { healthBand(it.score) == HealthBand.Thriving }
-                if (state.people.isNotEmpty()) LivePill(stringResource(R.string.orbits_thriving, thriving), color = u.aurora)
+                if (state.people.isNotEmpty()) LivePill(stringResource(R.string.orbits_thriving, thriving), color = u.leaf)
             }
         }
         if (!state.loading && state.people.isEmpty()) {
@@ -154,7 +154,7 @@ fun OrbitsContent(
 
 @Composable
 private fun FilterPill(text: String, on: Boolean, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Text(
         text, color = if (on) Color.White else u.inkSoft, style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50))
@@ -172,7 +172,7 @@ private fun FilterPill(text: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun GravityMap(people: List<Relationship>, avatars: Map<String, ImageBitmap>, selected: ConversationId?, onSelect: (String) -> Unit) {
     if (people.isEmpty()) return
-    val u = Zuri.universe
+    val u = Zuri.town
     val maxR = 150f
     val shown = people.sortedWith(compareBy<Relationship> { it.tier }.thenByDescending { it.score }).take(10)
     val bodies = shown.mapIndexed { i, r ->
@@ -187,9 +187,9 @@ private fun GravityMap(people: List<Relationship>, avatars: Map<String, ImageBit
     OrbitSystem(
         bodies = bodies,
         rings = listOf(
-            OrbitRing((maxR * 0.42f).dp, u.aurora.copy(alpha = 0.55f)),
-            OrbitRing((maxR * 0.70f).dp, u.ion.copy(alpha = 0.45f)),
-            OrbitRing(maxR.dp, u.ember.copy(alpha = 0.6f), dashed = true),
+            OrbitRing((maxR * 0.42f).dp, u.leaf.copy(alpha = 0.55f)),
+            OrbitRing((maxR * 0.70f).dp, u.brook.copy(alpha = 0.45f)),
+            OrbitRing(maxR.dp, u.coral.copy(alpha = 0.6f), dashed = true),
         ),
         center = SunSkin, centerSize = 44.dp, centerLabel = "YOU", height = 300.dp, tiltDeg = 64f, periodMs = 80_000,
         description = stringResource(R.string.orbits_map_description, shown.joinToString { "${it.name}, health ${it.score}" }),
@@ -203,12 +203,12 @@ internal fun PersonAvatar(r: Relationship, photo: ImageBitmap?, size: Dp) {
         val skin = skinFor(r.conversationId.value)
         Image(photo, null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).clip(CircleShape).border(2.dp, Brush.linearGradient(listOf(skin.highlight, skin.body, skin.shadow)), CircleShape))
-    } else Orb(size, skinFor(r.conversationId.value), label = initialOf(r.name))
+    } else Face(size, skinFor(r.conversationId.value), label = initialOf(r.name))
 }
 
 @Composable
 private fun PersonRow(r: Relationship, photo: ImageBitmap?, index: Int, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val band = healthBand(r.score)
     Row(
         Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 4.dp).glass(RoundedCornerShape(22.dp))
@@ -224,8 +224,8 @@ private fun PersonRow(r: Relationship, photo: ImageBitmap?, index: Int, onClick:
             }
             Text(r.reason, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                UChip(band.label, u.bandColor(band))
-                trendLabel(r.trend)?.let { UChip(it, if (r.trend == HealthTrend.IMPROVING) u.aurora else u.ember) }
+                TownChip(band.label, u.bandColor(band))
+                trendLabel(r.trend)?.let { TownChip(it, if (r.trend == HealthTrend.IMPROVING) u.leaf else u.coral) }
             }
         }
     }
@@ -241,13 +241,13 @@ private fun trendLabel(t: HealthTrend): String? = when (t) {
 /** The profile sheet: health ring, why, rhythm, circle, and the one action, open the chat. */
 @Composable
 private fun ProfileSheet(r: Relationship, photo: ImageBitmap?, onSetTier: (Int) -> Unit, onOpenChat: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val band = healthBand(r.score)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(132.dp)) {
                 val w = 8.dp.toPx(); val inset = w / 2
-                drawArc(u.glassBorder, 0f, 360f, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w))
+                drawArc(u.outline, 0f, 360f, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w))
                 drawArc(u.bandColor(band), -90f, 360f * r.score / 100f, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
             }
             PersonAvatar(r, photo, 96.dp)
@@ -257,9 +257,9 @@ private fun ProfileSheet(r: Relationship, photo: ImageBitmap?, onSetTier: (Int) 
         Text(stringResource(R.string.orbits_health, r.score), style = MaterialTheme.typography.bodyMedium, color = u.bandColor(band))
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            UChip(stringResource(tierLabel(r.tier)), u.nebulaSoft)
-            UChip(band.label, u.bandColor(band))
-            trendLabel(r.trend)?.let { UChip(it, if (r.trend == HealthTrend.IMPROVING) u.aurora else u.ember) }
+            TownChip(stringResource(tierLabel(r.tier)), u.primarySoft)
+            TownChip(band.label, u.bandColor(band))
+            trendLabel(r.trend)?.let { TownChip(it, if (r.trend == HealthTrend.IMPROVING) u.leaf else u.coral) }
         }
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

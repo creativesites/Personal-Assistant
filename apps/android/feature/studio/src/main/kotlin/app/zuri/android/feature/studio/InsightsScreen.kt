@@ -47,12 +47,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.BusinessIntelligence
 import app.zuri.android.domain.business.BusinessStudio
 import app.zuri.android.domain.business.Deal
@@ -130,11 +130,11 @@ private data class Explain(val title: String, val source: String, val context: S
 fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
-    val u = Zuri.universe
+    val u = Zuri.town
     var explain by remember { mutableStateOf<Explain?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         StudioState(ui, { vm.load() }) { v ->
-            v.problem?.let { Text(it, color = u.star, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
+            v.problem?.let { Text(it, color = u.marigold, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
             v.bi?.health?.let { h ->
                 Card(R.string.bi_health, onExplain = { explain = Explain("Business health", "The server's health roll-up of sales, pipeline, relationships, customer satisfaction, automation and knowledge. A part with no data shows —, not a guess.", "Overall ${h.overall ?: "no data"}; " + h.parts.joinToString { "${it.label} ${it.score ?: "no data"}" }) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,15 +152,15 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
             v.money?.let { m ->
                 Card(R.string.bi_money, onExplain = { explain = Explain("Money", "Computed on this phone from your invoices (paid this month, unpaid, overdue past their due date) and your deals (open value, and value × each deal's probability).", "Collected this month ${money(m.collectedMonthCents)}; owed ${money(m.owedCents)}; overdue ${money(m.overdueCents)} on ${m.overdueCount} invoices; open pipeline ${money(m.openPipelineCents)}; weighted ${money(m.weightedCents)}; won this month ${money(m.wonMonthCents)}") }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big(moneyShort(m.collectedMonthCents), stringResource(R.string.bi_collected), u.aurora, Modifier.weight(1f))
-                        Big(moneyShort(m.owedCents), stringResource(R.string.bi_owed), u.star, Modifier.weight(1f))
-                        Big(moneyShort(m.overdueCents), stringResource(R.string.bi_overdue, m.overdueCount), if (m.overdueCents > 0) u.ember else u.inkSoft, Modifier.weight(1f))
+                        Big(moneyShort(m.collectedMonthCents), stringResource(R.string.bi_collected), u.leaf, Modifier.weight(1f))
+                        Big(moneyShort(m.owedCents), stringResource(R.string.bi_owed), u.marigold, Modifier.weight(1f))
+                        Big(moneyShort(m.overdueCents), stringResource(R.string.bi_overdue, m.overdueCount), if (m.overdueCents > 0) u.coral else u.inkSoft, Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big(moneyShort(m.openPipelineCents), stringResource(R.string.bi_pipeline), u.ion, Modifier.weight(1f))
-                        Big(moneyShort(m.weightedCents), stringResource(R.string.bi_likely), u.nebula, Modifier.weight(1f))
-                        Big(moneyShort(m.wonMonthCents), stringResource(R.string.bi_won), u.aurora, Modifier.weight(1f))
+                        Big(moneyShort(m.openPipelineCents), stringResource(R.string.bi_pipeline), u.brook, Modifier.weight(1f))
+                        Big(moneyShort(m.weightedCents), stringResource(R.string.bi_likely), u.primary, Modifier.weight(1f))
+                        Big(moneyShort(m.wonMonthCents), stringResource(R.string.bi_won), u.leaf, Modifier.weight(1f))
                     }
                     if (m.byStage.any { it.second > 0 }) {
                         Spacer(Modifier.height(12.dp))
@@ -174,7 +174,7 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
                     Text(money(r.totalCents), style = MaterialTheme.typography.headlineSmall, color = u.ink)
                     Text(stringResource(R.string.bi_revenue_s, r.deals, r.avgDealCents?.let { money(it) } ?: "—"), style = MaterialTheme.typography.labelMedium, color = u.inkSoft)
                     Spacer(Modifier.height(10.dp))
-                    Bars(r.byMonth.takeLast(8).map { it.month.takeLast(5) to it.cents.toFloat() }, u.aurora)
+                    Bars(r.byMonth.takeLast(8).map { it.month.takeLast(5) to it.cents.toFloat() }, u.leaf)
                 }
             }
             v.bi?.funnel?.takeIf { it.isNotEmpty() }?.let { f ->
@@ -183,7 +183,7 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
                     f.forEach { s ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(s.stage.replace('_', ' ').replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = u.ink, modifier = Modifier.width(96.dp))
-                            Box(Modifier.weight(1f).height(18.dp)) { Canvas(Modifier.fillMaxSize()) { drawRoundRect(Brush.horizontalGradient(listOf(u.ion, u.nebula)), size = Size(size.width * s.count / max, size.height), cornerRadius = CornerRadius(8f)) } }
+                            Box(Modifier.weight(1f).height(18.dp)) { Canvas(Modifier.fillMaxSize()) { drawRoundRect(Brush.horizontalGradient(listOf(u.brook, u.primary)), size = Size(size.width * s.count / max, size.height), cornerRadius = CornerRadius(8f)) } }
                             Text(" ${s.count}" + (s.toNextRate?.let { " · ${(it * 100).toInt()}%" } ?: ""), style = MaterialTheme.typography.labelMedium, color = u.inkSoft)
                         }
                     }
@@ -193,7 +193,7 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
                 Card(R.string.bi_customers, onExplain = { explain = Explain("Customers", "Segments come from relationship health and how recently you've talked; the at-risk list from health and silence. Unknown values show —.", "Segments ${v.bi?.segments}; at risk: " + v.bi?.atRisk.orEmpty().take(8).joinToString { "${it.name} (health ${it.health ?: "?"}, ${it.daysSince ?: "never"} days)" }) }) {
                     v.bi?.segments?.let { s ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            UChip("VIP ${s.vip}", u.star); UChip("Active ${s.active}", u.aurora); UChip("At risk ${s.atRisk}", u.ember); UChip("Quiet ${s.dormant}", u.inkMuted); UChip("New ${s.new}", u.ion)
+                            TownChip("VIP ${s.vip}", u.marigold); TownChip("Active ${s.active}", u.leaf); TownChip("At risk ${s.atRisk}", u.coral); TownChip("Quiet ${s.dormant}", u.inkMuted); TownChip("New ${s.new}", u.brook)
                         }
                     }
                     v.bi?.atRisk?.take(6)?.forEach { a ->
@@ -202,7 +202,7 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
                                 Text(a.name, style = MaterialTheme.typography.bodyMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(listOfNotNull(a.health?.let { "health $it" }, a.daysSince?.let { "$it days quiet" } ?: "never talked").joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                             }
-                            UChip(a.level, if (a.level == "high") u.ember else u.star)
+                            TownChip(a.level, if (a.level == "high") u.coral else u.marigold)
                         }
                     }
                 }
@@ -210,21 +210,21 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
             v.bi?.conversations?.let { c ->
                 Card(R.string.bi_conversations, onExplain = { explain = Explain("Conversations", "Messages analysed over the last 30 days: volume per day, mood, what people talk about and what still needs a reply.", "Total ${c.total}, this week ${c.week}, today ${c.today}, need reply ${c.needReply}, sentiment ${c.sentiment}, topics ${c.topics.take(6)}") }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big(c.week.toString(), stringResource(R.string.bi_week), u.ion, Modifier.weight(1f))
-                        Big(c.needReply.toString(), stringResource(R.string.bi_need_reply), if (c.needReply > 0) u.star else u.inkSoft, Modifier.weight(1f))
-                        Big(c.aiRatePct?.let { "${it.toInt()}%" } ?: "—", stringResource(R.string.bi_ai_rate), u.nebula, Modifier.weight(1f))
+                        Big(c.week.toString(), stringResource(R.string.bi_week), u.brook, Modifier.weight(1f))
+                        Big(c.needReply.toString(), stringResource(R.string.bi_need_reply), if (c.needReply > 0) u.marigold else u.inkSoft, Modifier.weight(1f))
+                        Big(c.aiRatePct?.let { "${it.toInt()}%" } ?: "—", stringResource(R.string.bi_ai_rate), u.primary, Modifier.weight(1f))
                     }
-                    if (c.daily.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Bars(c.daily.takeLast(14).map { it.first.takeLast(2) to it.second.toFloat() }, u.ion) }
+                    if (c.daily.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Bars(c.daily.takeLast(14).map { it.first.takeLast(2) to it.second.toFloat() }, u.brook) }
                     if (c.sentiment.values.sum() > 0) { Spacer(Modifier.height(10.dp)); Sentiment(c.sentiment) }
-                    if (c.topics.isNotEmpty()) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { c.topics.take(4).forEach { UChip("${it.first} ${it.second}", u.nebula) } }
+                    if (c.topics.isNotEmpty()) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { c.topics.take(4).forEach { TownChip("${it.first} ${it.second}", u.primary) } }
                 }
             }
             v.bi?.ai?.let { a ->
                 Card(R.string.bi_ai, onExplain = { explain = Explain("What AI did for you", "AI replies sent, leads found and follow-ups automated in 30 days. Hours are an estimate at 3 minutes per reply.", "Replies ${a.replies} (${a.repliesDelta} vs before), ~${"%.1f".format(a.hoursEstimate)} h, leads ${a.leadsFound}, follow-ups ${a.followUps}") }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big(a.replies.toString(), stringResource(R.string.bi_replies), u.ion, Modifier.weight(1f))
-                        Big("~" + "%.1f".format(a.hoursEstimate) + "h", stringResource(R.string.bi_hours), u.aurora, Modifier.weight(1f))
-                        Big(a.leadsFound.toString(), stringResource(R.string.bi_leads), u.star, Modifier.weight(1f))
+                        Big(a.replies.toString(), stringResource(R.string.bi_replies), u.brook, Modifier.weight(1f))
+                        Big("~" + "%.1f".format(a.hoursEstimate) + "h", stringResource(R.string.bi_hours), u.leaf, Modifier.weight(1f))
+                        Big(a.leadsFound.toString(), stringResource(R.string.bi_leads), u.marigold, Modifier.weight(1f))
                     }
                 }
             }
@@ -236,7 +236,7 @@ fun InsightsRoute(onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltV
 
 @Composable
 private fun Card(title: Int, onExplain: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).rise(0).deepCard(RoundedCornerShape(26.dp)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.weight(1f))
@@ -248,7 +248,7 @@ private fun Card(title: Int, onExplain: () -> Unit, content: @Composable ColumnS
 
 @Composable
 private fun Big(value: String, label: String, color: Color, modifier: Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(modifier) {
         Text(value, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelSmall, color = u.inkSoft, maxLines = 2)
@@ -257,7 +257,7 @@ private fun Big(value: String, label: String, color: Color, modifier: Modifier) 
 
 @Composable
 private fun Bar(label: String, score: Int?) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = u.inkSoft, modifier = Modifier.width(110.dp), maxLines = 1)
         Box(Modifier.weight(1f).height(6.dp)) {
@@ -272,7 +272,7 @@ private fun Bar(label: String, score: Int?) {
 
 @Composable
 private fun StageBar(label: String, cents: Long, max: Long, color: Color) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = u.inkSoft, modifier = Modifier.width(90.dp))
         Box(Modifier.weight(1f).height(10.dp)) { Canvas(Modifier.fillMaxSize()) { drawRoundRect(color, size = Size(size.width * cents / max, size.height), cornerRadius = CornerRadius(8f)) } }
@@ -283,7 +283,7 @@ private fun StageBar(label: String, cents: Long, max: Long, color: Color) {
 /** Simple vertical bars with labels under them. */
 @Composable
 private fun Bars(points: List<Pair<String, Float>>, color: Color) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val max = (points.maxOfOrNull { it.second } ?: 1f).coerceAtLeast(1f)
     Column {
         Canvas(Modifier.fillMaxWidth().height(90.dp)) {
@@ -301,8 +301,8 @@ private fun Bars(points: List<Pair<String, Float>>, color: Color) {
 /** Positive / neutral / mixed / negative as one bar. */
 @Composable
 private fun Sentiment(s: Map<String, Int>) {
-    val u = Zuri.universe
-    val parts = listOf("positive" to u.aurora, "neutral" to u.inkMuted, "mixed" to u.star, "negative" to u.ember).map { (k, c) -> Triple(k, s[k] ?: 0, c) }
+    val u = Zuri.town
+    val parts = listOf("positive" to u.leaf, "neutral" to u.inkMuted, "mixed" to u.marigold, "negative" to u.coral).map { (k, c) -> Triple(k, s[k] ?: 0, c) }
     val total = parts.sumOf { it.second }.coerceAtLeast(1)
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {
         var x = 0f
@@ -316,7 +316,7 @@ private fun Sentiment(s: Map<String, Int>) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExplainSheet(e: Explain, vm: InsightsViewModel, onDismiss: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val answer by vm.answer.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
@@ -326,7 +326,7 @@ private fun ExplainSheet(e: Explain, vm: InsightsViewModel, onDismiss: () -> Uni
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("What stands out?", "What should I do this week?").forEach { q ->
                     Row(Modifier.glass(RoundedCornerShape(16.dp)).tiltClickable { vm.ask(q, "${e.title}: ${e.context}") }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.AutoAwesome, null, tint = u.ion, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(q, style = MaterialTheme.typography.labelLarge, color = u.ink)
+                        Icon(Icons.Rounded.AutoAwesome, null, tint = u.brook, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(q, style = MaterialTheme.typography.labelLarge, color = u.ink)
                     }
                 }
             }
@@ -337,7 +337,7 @@ private fun ExplainSheet(e: Explain, vm: InsightsViewModel, onDismiss: () -> Uni
 }
 
 private fun grade(s: Int?) = when { s == null -> "no data"; s >= 90 -> "A"; s >= 75 -> "B"; s >= 60 -> "C"; s >= 40 -> "D"; else -> "F" }
-@Composable private fun gradeColor(s: Int?): Color = gradeColorRaw(s, Zuri.universe)
-private fun gradeColorRaw(s: Int?, u: app.zuri.android.core.ui.theme.UniverseColors): Color = when { s == null -> u.inkMuted; s >= 75 -> u.aurora; s >= 50 -> u.star; else -> u.ember }
+@Composable private fun gradeColor(s: Int?): Color = gradeColorRaw(s, Zuri.town)
+private fun gradeColorRaw(s: Int?, u: app.zuri.android.core.ui.theme.TownColors): Color = when { s == null -> u.inkMuted; s >= 75 -> u.leaf; s >= 50 -> u.marigold; else -> u.coral }
 
 @Composable private fun stringResource(id: Int, vararg a: Any) = androidx.compose.ui.res.stringResource(id, *a)

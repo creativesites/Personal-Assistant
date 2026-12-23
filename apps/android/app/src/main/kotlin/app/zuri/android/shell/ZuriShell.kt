@@ -1,8 +1,8 @@
 package app.zuri.android.shell
 
-import app.zuri.android.core.ui.universe.Dock
-import app.zuri.android.core.ui.universe.DockItem
-import app.zuri.android.core.ui.universe.dockClearance
+import app.zuri.android.core.ui.town.Dock
+import app.zuri.android.core.ui.town.DockItem
+import app.zuri.android.core.ui.town.dockClearance
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding

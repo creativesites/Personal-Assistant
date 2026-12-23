@@ -48,8 +48,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import kotlinx.coroutines.launch
 
 /** Where each item opens; the shell supplies navigation. */
@@ -71,7 +71,7 @@ private data class Page(val section: StudioSection?, val icon: ImageVector, val 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioSection? = null, workspace: (@Composable () -> Unit)? = null) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val pages = buildList {
         add(Page(null, Icons.Rounded.Dashboard, R.string.studio_overview))
         add(Page(null, Icons.Rounded.Insights, R.string.studio_insights))
@@ -99,7 +99,7 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
                 StudioSection.DEALS -> "deals"; StudioSection.PROJECTS -> "projects"; null -> null
             }
             Row(Modifier.glass(RoundedCornerShape(14.dp)).tiltClickable { nav.import(kind) }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(androidx.compose.material.icons.Icons.Rounded.FileOpen, null, tint = u.ion, modifier = Modifier.size(16.dp))
+                Icon(androidx.compose.material.icons.Icons.Rounded.FileOpen, null, tint = u.brook, modifier = Modifier.size(16.dp))
                 androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.studio_import), style = MaterialTheme.typography.labelLarge, color = u.ink)
             }

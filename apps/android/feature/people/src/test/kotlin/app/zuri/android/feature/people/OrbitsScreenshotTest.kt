@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.SpaceBackground
+import app.zuri.android.core.ui.town.TownBackground
 import app.zuri.android.domain.inbox.ConversationId
 import app.zuri.android.domain.people.HealthTrend
 import app.zuri.android.domain.people.Relationship
@@ -25,7 +25,7 @@ class OrbitsScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit) {
-        compose.setContent { ZuriTheme(darkTheme = dark) { SpaceBackground { content() } } }
+        compose.setContent { ZuriTheme(darkTheme = dark) { TownBackground { content() } } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

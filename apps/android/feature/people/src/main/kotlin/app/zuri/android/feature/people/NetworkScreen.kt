@@ -56,16 +56,16 @@ import app.zuri.android.core.ui.theme.OutgoingGradient
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.ScreenTitle
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.ScreenTitle
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.cloud.CloudAvatars
 import app.zuri.android.domain.cloud.KeepWarmNudge
 import app.zuri.android.domain.cloud.NetworkContact
@@ -115,7 +115,7 @@ class NetworkViewModel @Inject constructor(private val net: Networking, val avat
 fun NetworkRoute(onBack: () -> Unit, onOpenConversation: (ConversationId) -> Unit, viewModel: NetworkViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.Bottom) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.net_back), tint = u.ink) }
@@ -135,18 +135,18 @@ fun NetworkRoute(onBack: () -> Unit, onOpenConversation: (ConversationId) -> Uni
 
 @Composable
 private fun NetworkContent(o: NetworkOverview, state: NetworkState, vm: NetworkViewModel, onOpen: (ConversationId) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item("counts") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UChip(stringResource(R.string.net_warm, o.counts[Warmth.WARM] ?: 0), u.aurora)
-                UChip(stringResource(R.string.net_cooling, o.counts[Warmth.COOLING] ?: 0), u.star)
-                UChip(stringResource(R.string.net_cold, o.counts[Warmth.COLD] ?: 0), u.ember)
+                TownChip(stringResource(R.string.net_warm, o.counts[Warmth.WARM] ?: 0), u.leaf)
+                TownChip(stringResource(R.string.net_cooling, o.counts[Warmth.COOLING] ?: 0), u.marigold)
+                TownChip(stringResource(R.string.net_cold, o.counts[Warmth.COLD] ?: 0), u.coral)
             }
             state.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp)) }
         }
         if (o.nudges.isNotEmpty()) {
-            item("nh") { Eyebrow(stringResource(R.string.net_nudges), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp), color = u.star) }
+            item("nh") { Eyebrow(stringResource(R.string.net_nudges), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp), color = u.marigold) }
             itemsIndexed(o.nudges, key = { _, n -> "n" + n.id }) { i, n -> NudgeCard(n, i, n.id in state.busy, vm, onOpen) }
         } else if (o.contacts.isNotEmpty()) item("run") {
             TextButton(onClick = vm::makeNow, enabled = "run" !in state.busy, modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(R.string.net_make_now)) }
@@ -176,15 +176,15 @@ private fun ContactAvatar(vm: NetworkViewModel, contactId: String, tag: String?,
     val skin = skinFor(contactId)
     val p = photo
     if (p != null) Image(p, null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape).border(2.dp, Brush.linearGradient(listOf(skin.highlight, skin.body, skin.shadow)), CircleShape))
-    else Orb(size, skin, label = initialOf(name))
+    else Face(size, skin, label = initialOf(name))
 }
 
 @Composable
-private fun warmColor(w: Warmth) = when (w) { Warmth.WARM -> Zuri.universe.aurora; Warmth.COOLING -> Zuri.universe.star; Warmth.COLD -> Zuri.universe.ember; Warmth.NEW -> Zuri.universe.inkMuted }
+private fun warmColor(w: Warmth) = when (w) { Warmth.WARM -> Zuri.town.leaf; Warmth.COOLING -> Zuri.town.marigold; Warmth.COLD -> Zuri.town.coral; Warmth.NEW -> Zuri.town.inkMuted }
 
 @Composable
 private fun NudgeCard(n: KeepWarmNudge, index: Int, busy: Boolean, vm: NetworkViewModel, onOpen: (ConversationId) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 5.dp).deepCard(RoundedCornerShape(24.dp)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ContactAvatar(vm, n.contactId, n.avatarTag, n.name, 40.dp)
@@ -193,7 +193,7 @@ private fun NudgeCard(n: KeepWarmNudge, index: Int, busy: Boolean, vm: NetworkVi
                 Text(n.name, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1)
                 n.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, maxLines = 2) }
             }
-            if (n.skippedBefore > 0) UChip(stringResource(R.string.net_skipped, n.skippedBefore), u.ember)
+            if (n.skippedBefore > 0) TownChip(stringResource(R.string.net_skipped, n.skippedBefore), u.coral)
         }
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -206,7 +206,7 @@ private fun NudgeCard(n: KeepWarmNudge, index: Int, busy: Boolean, vm: NetworkVi
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LaunchButton(stringResource(R.string.net_send), { vm.send(n) }, Modifier.weight(1f), height = 46.dp, loading = busy,
                 icon = { Icon(Icons.AutoMirrored.Rounded.Send, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
-            n.conversationId?.let { c -> TextButton(onClick = { onOpen(ConversationId(c)) }) { Text(stringResource(R.string.net_edit), color = u.ion) } }
+            n.conversationId?.let { c -> TextButton(onClick = { onOpen(ConversationId(c)) }) { Text(stringResource(R.string.net_edit), color = u.brook) } }
             TextButton(onClick = { vm.snooze(n) }, enabled = !busy) { Text(stringResource(R.string.net_snooze), color = u.inkMuted) }
             TextButton(onClick = { vm.dismiss(n) }, enabled = !busy) { Text(stringResource(R.string.net_skip), color = u.inkMuted) }
         }
@@ -215,7 +215,7 @@ private fun NudgeCard(n: KeepWarmNudge, index: Int, busy: Boolean, vm: NetworkVi
 
 @Composable
 private fun WarmRow(c: NetworkContact, index: Int, vm: NetworkViewModel, onOpen: (ConversationId) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val color = warmColor(c.status)
     Row(
         Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 4.dp).glass(RoundedCornerShape(22.dp))
@@ -231,12 +231,12 @@ private fun WarmRow(c: NetworkContact, index: Int, vm: NetworkViewModel, onOpen:
                 Text("${c.warmth}", style = MaterialTheme.typography.titleLarge, color = color)
             }
             // The warmth bar.
-            LinearProgressIndicator(progress = { c.warmth / 100f }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(5.dp).clip(RoundedCornerShape(3.dp)), color = color, trackColor = u.glassBorder)
+            LinearProgressIndicator(progress = { c.warmth / 100f }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(5.dp).clip(RoundedCornerShape(3.dp)), color = color, trackColor = u.outline)
             c.reasons.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, maxLines = 2) }
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (c.waitingOnYou) UChip(stringResource(R.string.net_waiting), u.ion)
-                c.tier?.let { UChip(if (it == "key") stringResource(R.string.net_key) else stringResource(R.string.net_important), u.nebulaSoft) }
-                c.role?.let { UChip(it.replaceFirstChar(Char::uppercase), u.inkMuted) }
+                if (c.waitingOnYou) TownChip(stringResource(R.string.net_waiting), u.brook)
+                c.tier?.let { TownChip(if (it == "key") stringResource(R.string.net_key) else stringResource(R.string.net_important), u.primarySoft) }
+                c.role?.let { TownChip(it.replaceFirstChar(Char::uppercase), u.inkMuted) }
             }
         }
     }
@@ -244,7 +244,7 @@ private fun WarmRow(c: NetworkContact, index: Int, vm: NetworkViewModel, onOpen:
 
 @Composable
 private fun SuggestionRow(s: NetworkSuggestion, index: Int, busy: Boolean, vm: NetworkViewModel) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 4.dp).glass(RoundedCornerShape(22.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ContactAvatar(vm, s.contactId, s.avatarTag, s.name, 40.dp)
@@ -257,7 +257,7 @@ private fun SuggestionRow(s: NetworkSuggestion, index: Int, busy: Boolean, vm: N
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = { vm.notThem(s) }, enabled = !busy) { Text(stringResource(R.string.net_not_them), color = u.inkMuted) }
             TextButton(onClick = { vm.add(s, key = false) }, enabled = !busy) { Text(stringResource(R.string.net_add_important)) }
-            TextButton(onClick = { vm.add(s, key = true) }, enabled = !busy) { Text(stringResource(R.string.net_add_key), color = u.aurora) }
+            TextButton(onClick = { vm.add(s, key = true) }, enabled = !busy) { Text(stringResource(R.string.net_add_key), color = u.leaf) }
         }
     }
 }

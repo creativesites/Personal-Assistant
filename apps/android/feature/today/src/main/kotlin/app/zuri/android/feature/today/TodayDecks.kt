@@ -39,17 +39,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.StatPlanet
+import app.zuri.android.core.ui.town.CountTile
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.PulseRing
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.loop
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.PulseRing
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.loop
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.inbox.Mood
 import app.zuri.android.domain.inbox.WaitingChat
 import app.zuri.android.domain.memory.MemoryItem
@@ -59,11 +59,11 @@ import kotlin.math.abs
 /** Three small planets under the orrery: who's waiting, what you owe, what's coming. */
 @Composable
 internal fun StatPlanets(waiting: Int, commitments: Int, events: Int, modifier: Modifier = Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatPlanet(waiting, stringResource(R.string.today_stat_waiting), u.ion, 0, Modifier.weight(1f))
-        StatPlanet(commitments, stringResource(R.string.today_stat_commitments), u.star, 1, Modifier.weight(1f))
-        StatPlanet(events, stringResource(R.string.today_stat_events), u.sun, 2, Modifier.weight(1f))
+        CountTile(waiting, stringResource(R.string.today_stat_waiting), u.brook, 0, Modifier.weight(1f))
+        CountTile(commitments, stringResource(R.string.today_stat_commitments), u.marigold, 1, Modifier.weight(1f))
+        CountTile(events, stringResource(R.string.today_stat_events), u.sun, 2, Modifier.weight(1f))
     }
 }
 
@@ -74,7 +74,7 @@ internal fun StatPlanets(waiting: Int, commitments: Int, events: Int, modifier: 
  */
 @Composable
 internal fun WaitingCarousel(chats: List<WaitingChat>, photos: Map<String, ImageBitmap>, onOpen: (WaitingChat) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val ls = rememberLazyListState()
     LazyRow(
         state = ls,
@@ -105,10 +105,10 @@ internal fun WaitingCarousel(chats: List<WaitingChat>, photos: Map<String, Image
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(contentAlignment = Alignment.Center) {
-                        if (chat.questions > 0) PulseRing(58.dp, if (chat.mood == Mood.TENSE) u.ember else u.ion)
+                        if (chat.questions > 0) PulseRing(58.dp, if (chat.mood == Mood.TENSE) u.coral else u.brook)
                         val photo = photos[chat.id.value]
                         if (photo != null) Image(photo, null, Modifier.size(44.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                        else Orb(44.dp, skinFor(chat.id.value), label = initialOf(chat.title))
+                        else Face(44.dp, skinFor(chat.id.value), label = initialOf(chat.title))
                     }
                     Spacer(Modifier.size(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -123,9 +123,9 @@ internal fun WaitingCarousel(chats: List<WaitingChat>, photos: Map<String, Image
                     modifier = Modifier.weight(1f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (chat.questions > 0) UChip(pluralStringResource(R.plurals.today_waiting_questions, chat.questions, chat.questions), u.ion)
-                    if (chat.mood == Mood.TENSE) UChip(stringResource(R.string.today_waiting_tense), u.ember)
-                    if (chat.mood == Mood.LOW) UChip(stringResource(R.string.today_waiting_low), u.nebula)
+                    if (chat.questions > 0) TownChip(pluralStringResource(R.plurals.today_waiting_questions, chat.questions, chat.questions), u.brook)
+                    if (chat.mood == Mood.TENSE) TownChip(stringResource(R.string.today_waiting_tense), u.coral)
+                    if (chat.mood == Mood.LOW) TownChip(stringResource(R.string.today_waiting_low), u.primary)
                 }
             }
         }
@@ -138,22 +138,22 @@ internal fun WaitingCarousel(chats: List<WaitingChat>, photos: Map<String, Image
  */
 @Composable
 internal fun CommitmentRail(items: List<MemoryItem>, nowMillis: Long, onOpen: (MemoryItem) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         items.forEachIndexed { i, item ->
             val overdue = item.dueAtMillis != null && item.dueAtMillis!! < nowMillis && item.kind != MemoryKind.EVENT
             val color = when {
-                overdue -> u.ember
+                overdue -> u.coral
                 item.kind == MemoryKind.EVENT -> u.sun
-                item.kind == MemoryKind.REQUEST_TO_ME -> u.ion
-                else -> u.star
+                item.kind == MemoryKind.REQUEST_TO_ME -> u.brook
+                else -> u.marigold
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).rise(i)) {
                 Canvas(Modifier.width(26.dp).fillMaxHeight()) {
                     val x = size.width / 2
                     val node = 22.dp.toPx()
-                    if (i > 0) drawLine(u.nebula.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, node), 2.dp.toPx())
-                    if (i < items.lastIndex) drawLine(u.nebula.copy(alpha = 0.45f), Offset(x, node), Offset(x, size.height), 2.dp.toPx())
+                    if (i > 0) drawLine(u.primary.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, node), 2.dp.toPx())
+                    if (i < items.lastIndex) drawLine(u.primary.copy(alpha = 0.45f), Offset(x, node), Offset(x, size.height), 2.dp.toPx())
                     drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.6f), Color.Transparent), Offset(x, node), 11.dp.toPx()), 11.dp.toPx(), Offset(x, node))
                     drawCircle(color, 4.5.dp.toPx(), Offset(x, node))
                 }
@@ -162,7 +162,7 @@ internal fun CommitmentRail(items: List<MemoryItem>, nowMillis: Long, onOpen: (M
                         .glass(RoundedCornerShape(20.dp)).tiltClickable { onOpen(item) }.padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        UChip(
+                        TownChip(
                             stringResource(
                                 when {
                                     overdue -> R.string.today_overdue
@@ -174,7 +174,7 @@ internal fun CommitmentRail(items: List<MemoryItem>, nowMillis: Long, onOpen: (M
                             color,
                         )
                         Spacer(Modifier.weight(1f))
-                        dueLabel(item)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = if (overdue) u.ember else u.inkMuted) }
+                        dueLabel(item)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = if (overdue) u.coral else u.inkMuted) }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(item.text, style = MaterialTheme.typography.bodyLarge, color = u.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)

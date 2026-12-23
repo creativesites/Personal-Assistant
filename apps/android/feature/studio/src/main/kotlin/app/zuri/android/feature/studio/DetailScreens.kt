@@ -51,10 +51,10 @@ import app.zuri.android.core.ui.components.SectionHeader
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.DealStage
 import app.zuri.android.domain.business.Entity
 import app.zuri.android.domain.business.LEAD_STAGES
@@ -87,7 +87,7 @@ fun ContactDetailRoute(
     val gone by vm.gone.collectAsStateWithLifecycle()
     LeaveWhenGone(gone, onBack)
     val ctx = LocalContext.current
-    val u = Zuri.universe
+    val u = Zuri.town
     var editing by remember { mutableStateOf(false) }
     var newDeal by remember { mutableStateOf(false) }
     var following by remember { mutableStateOf(false) }
@@ -98,25 +98,25 @@ fun ContactDetailRoute(
     StudioScreen(name ?: stringResource(R.string.studio_person), null, ui, onBack, { vm.load() }) { v ->
         val c = v.contact
         DetailHero(skinFor(c.id), initialOf(c.name), c.name, listOfNotNull(c.jobTitle, c.company).joinToString(" · ").ifBlank { null }) {
-            c.customerStatus?.let { UChip(it.replaceFirstChar { ch -> ch.uppercase() }, u.ion) }
-            c.stage?.let { UChip(leadStageLabel(it), u.nebula) }
+            c.customerStatus?.let { TownChip(it.replaceFirstChar { ch -> ch.uppercase() }, u.brook) }
+            c.stage?.let { TownChip(leadStageLabel(it), u.primary) }
         }
         ActionPills(buildList {
             c.conversationId?.let { add(Action(Icons.Rounded.Chat, stringResource(R.string.studio_open_chat)) { onOpenChat(it) }) }
-            if (c.conversationId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
+            if (c.conversationId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.brook) { vm.coach.closeFollow(); following = true })
             c.phone?.let { p -> add(Action(Icons.Rounded.Call, stringResource(R.string.studio_call)) { dial(ctx, p) }) }
-            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.star) { onNewDoc("quotation", c.id, c.name, null) })
-            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.star) { onNewDoc("invoice", c.id, c.name, null) })
+            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.marigold) { onNewDoc("quotation", c.id, c.name, null) })
+            add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.marigold) { onNewDoc("invoice", c.id, c.name, null) })
             add(Action(Icons.Rounded.Add, stringResource(R.string.studio_new_deal)) { newDeal = true })
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
-            if (c.customerStatus != "customer") add(Action(Icons.Rounded.Star, stringResource(R.string.studio_make_customer), u.aurora) { vm.edit(Entity.CONTACT, mapOf("customerStatus" to "customer")) })
+            if (c.customerStatus != "customer") add(Action(Icons.Rounded.Star, stringResource(R.string.studio_make_customer), u.leaf) { vm.edit(Entity.CONTACT, mapOf("customerStatus" to "customer")) })
             c.email?.let { e -> add(Action(Icons.Rounded.Email, stringResource(R.string.studio_email)) { email(ctx, e) }) }
         })
         ProblemLine(problem)
         StatRow {
-            StatTile(c.score?.toString() ?: "—", stringResource(R.string.studio_lead_score), u.ember, 0, Modifier.weight(1f))
-            StatTile(c.health?.toString() ?: "—", stringResource(R.string.studio_health), u.aurora, 1, Modifier.weight(1f))
-            StatTile(moneyShort(v.deals.filter { it.stage != DealStage.LOST }.sumOf { it.valueCents ?: 0 }), stringResource(R.string.studio_in_deals), u.star, 2, Modifier.weight(1f))
+            StatTile(c.score?.toString() ?: "—", stringResource(R.string.studio_lead_score), u.coral, 0, Modifier.weight(1f))
+            StatTile(c.health?.toString() ?: "—", stringResource(R.string.studio_health), u.leaf, 1, Modifier.weight(1f))
+            StatTile(moneyShort(v.deals.filter { it.stage != DealStage.LOST }.sumOf { it.valueCents ?: 0 }), stringResource(R.string.studio_in_deals), u.marigold, 2, Modifier.weight(1f))
         }
         NextMoveCard(move, c.conversationId != null, { vm.coach.nextMove() }) { instruction -> vm.coach.closeFollow(); following = true; vm.coach.draft(instruction) }
         likelihood?.let { LikelihoodCard(it) }
@@ -153,7 +153,7 @@ fun ContactDetailRoute(
         }
         if (c.products.isNotEmpty()) {
             SectionHeader(stringResource(R.string.studio_their_products))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { c.products.forEach { UChip(it, u.ion) } }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { c.products.forEach { TownChip(it, u.brook) } }
         }
         InfoCard(listOf(
             stringResource(R.string.f_phone) to c.phone, stringResource(R.string.f_email) to c.email, stringResource(R.string.f_company) to c.company,
@@ -191,7 +191,7 @@ fun SupplierDetailRoute(onBack: () -> Unit, vm: SupplierDetailViewModel = hiltVi
     val gone by vm.gone.collectAsStateWithLifecycle()
     LeaveWhenGone(gone, onBack)
     val ctx = LocalContext.current
-    val u = Zuri.universe
+    val u = Zuri.town
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     StudioScreen((ui as? Ui.Ready)?.value?.company ?: stringResource(R.string.studio_suppliers), null, ui, onBack, { vm.load() }) { s ->
@@ -201,13 +201,13 @@ fun SupplierDetailRoute(onBack: () -> Unit, vm: SupplierDetailViewModel = hiltVi
             (s.whatsapp ?: s.phone)?.let { p -> add(Action(Icons.Rounded.Chat, "WhatsApp") { whatsapp(ctx, p) }) }
             s.email?.let { e -> add(Action(Icons.Rounded.Email, stringResource(R.string.studio_email)) { email(ctx, e) }) }
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
-            add(Action(Icons.Rounded.Delete, stringResource(R.string.studio_delete), u.ember) { deleting = true })
+            add(Action(Icons.Rounded.Delete, stringResource(R.string.studio_delete), u.coral) { deleting = true })
         })
         ProblemLine(problem)
         StatRow {
-            StatTile(s.reliability?.let { "$it%" } ?: "—", stringResource(R.string.studio_reliability), if ((s.reliability ?: 100) < 80) u.ember else u.aurora, 0, Modifier.weight(1f))
-            StatTile(s.deliveryDays?.let { stringResource(R.string.studio_days_n, it) } ?: "—", stringResource(R.string.studio_delivery), u.ion, 1, Modifier.weight(1f))
-            StatTile(moneyShort(s.outstandingCents ?: 0), stringResource(R.string.studio_you_owe), u.star, 2, Modifier.weight(1f))
+            StatTile(s.reliability?.let { "$it%" } ?: "—", stringResource(R.string.studio_reliability), if ((s.reliability ?: 100) < 80) u.coral else u.leaf, 0, Modifier.weight(1f))
+            StatTile(s.deliveryDays?.let { stringResource(R.string.studio_days_n, it) } ?: "—", stringResource(R.string.studio_delivery), u.brook, 1, Modifier.weight(1f))
+            StatTile(moneyShort(s.outstandingCents ?: 0), stringResource(R.string.studio_you_owe), u.marigold, 2, Modifier.weight(1f))
         }
         InfoCard(listOf(
             stringResource(R.string.f_contact_person) to s.contact, stringResource(R.string.f_phone) to s.phone, "WhatsApp" to s.whatsapp,
@@ -244,32 +244,32 @@ fun ProductDetailRoute(onBack: () -> Unit, vm: ProductDetailViewModel = hiltView
     val problem by vm.problem.collectAsStateWithLifecycle()
     val gone by vm.gone.collectAsStateWithLifecycle()
     LeaveWhenGone(gone, onBack)
-    val u = Zuri.universe
+    val u = Zuri.town
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<StockMove?>(null) }
     StudioScreen((ui as? Ui.Ready)?.value?.product?.name ?: stringResource(R.string.studio_catalog), null, ui, onBack, { vm.load() }) { v ->
         val p = v.product
         DetailHero(skinFor(p.id), initialOf(p.name), p.name, listOfNotNull(p.category, p.itemType?.takeIf { it != "product" }).joinToString(" · ").ifBlank { null }) {
-            if (p.status != "active") UChip(p.status.replaceFirstChar { it.uppercase() }, u.inkMuted)
-            if (p.low) UChip(stringResource(R.string.studio_running_low), u.ember)
+            if (p.status != "active") TownChip(p.status.replaceFirstChar { it.uppercase() }, u.inkMuted)
+            if (p.low) TownChip(stringResource(R.string.studio_running_low), u.coral)
         }
         ActionPills(buildList {
             if (p.tracksInventory) {
-                add(Action(Icons.Rounded.Inventory, stringResource(R.string.move_restock), u.aurora) { moving = StockMove.RESTOCK })
+                add(Action(Icons.Rounded.Inventory, stringResource(R.string.move_restock), u.leaf) { moving = StockMove.RESTOCK })
                 add(Action(Icons.Rounded.PointOfSale, stringResource(R.string.move_sale)) { moving = StockMove.SALE })
                 add(Action(Icons.Rounded.RemoveShoppingCart, stringResource(R.string.move_waste)) { moving = StockMove.WASTE })
             }
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
             if (p.status == "active") add(Action(Icons.Rounded.Archive, stringResource(R.string.studio_archive)) { vm.edit(Entity.PRODUCT, mapOf("status" to "archived")) })
-            else add(Action(Icons.Rounded.Star, stringResource(R.string.studio_make_active), u.aurora) { vm.edit(Entity.PRODUCT, mapOf("status" to "active")) })
-            add(Action(Icons.Rounded.Delete, stringResource(R.string.studio_delete), u.ember) { deleting = true })
+            else add(Action(Icons.Rounded.Star, stringResource(R.string.studio_make_active), u.leaf) { vm.edit(Entity.PRODUCT, mapOf("status" to "active")) })
+            add(Action(Icons.Rounded.Delete, stringResource(R.string.studio_delete), u.coral) { deleting = true })
         })
         ProblemLine(problem)
         StatRow {
             StatTile(money(p.priceCents, p.currency), stringResource(R.string.f_price_plain), u.ink, 0, Modifier.weight(1f))
-            StatTile(p.available?.toString() ?: "—", stringResource(R.string.studio_available), if (p.low) u.ember else u.aurora, 1, Modifier.weight(1f))
-            StatTile(p.marginPct?.let { "${it.toInt()}%" } ?: "—", stringResource(R.string.studio_margin_plain), u.star, 2, Modifier.weight(1f))
+            StatTile(p.available?.toString() ?: "—", stringResource(R.string.studio_available), if (p.low) u.coral else u.leaf, 1, Modifier.weight(1f))
+            StatTile(p.marginPct?.let { "${it.toInt()}%" } ?: "—", stringResource(R.string.studio_margin_plain), u.marigold, 2, Modifier.weight(1f))
         }
         if (p.tracksInventory) InfoCard(listOf(
             stringResource(R.string.studio_in_stock) to p.stock?.toString(), stringResource(R.string.f_minimum) to p.minimum?.toString(),
@@ -283,7 +283,7 @@ fun ProductDetailRoute(onBack: () -> Unit, vm: ProductDetailViewModel = hiltView
                         Text(m.type.replace('_', ' ').replaceFirstChar { it.uppercase() } + (m.reason?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = u.ink)
                         Text(listOfNotNull(shortDate(m.at), m.location, m.after?.let { stringResource(R.string.studio_left_n, it) }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                     }
-                    Text((if (m.delta > 0) "+" else "") + m.delta, style = MaterialTheme.typography.titleMedium, color = if (m.delta >= 0) u.aurora else u.ember)
+                    Text((if (m.delta > 0) "+" else "") + m.delta, style = MaterialTheme.typography.titleMedium, color = if (m.delta >= 0) u.leaf else u.coral)
                 }
             }
         }
@@ -319,7 +319,7 @@ fun DealDetailRoute(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
-    val u = Zuri.universe
+    val u = Zuri.town
     var editing by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var following by remember { mutableStateOf(false) }
@@ -328,31 +328,31 @@ fun DealDetailRoute(
     val follow by vm.coach.follow.collectAsStateWithLifecycle()
     StudioScreen((ui as? Ui.Ready)?.value?.title ?: stringResource(R.string.studio_deals), null, ui, onBack, { vm.load() }) { d ->
         DetailHero(skinFor(d.contactId ?: d.id), initialOf(d.contactName ?: d.title), d.title, d.contactName) {
-            UChip(stageLabel(d.stage), stageColor(d.stage))
+            TownChip(stageLabel(d.stage), stageColor(d.stage))
         }
         ActionPills(buildList {
             d.contactId?.let { add(Action(Icons.Rounded.Person, d.contactName ?: stringResource(R.string.studio_person)) { onOpenContact(it) }) }
-            if (d.contactId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.ion) { vm.coach.closeFollow(); following = true })
+            if (d.contactId != null) add(Action(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_follow_up), u.brook) { vm.coach.closeFollow(); following = true })
             if (d.contactId != null) {
-                add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.star) { onNewDoc("quotation", d.contactId!!, d.contactName ?: "", d.id) })
-                if (d.stage == DealStage.WON || d.stage == DealStage.NEGOTIATION) add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.star) { onNewDoc("invoice", d.contactId!!, d.contactName ?: "", d.id) })
+                add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_quote), u.marigold) { onNewDoc("quotation", d.contactId!!, d.contactName ?: "", d.id) })
+                if (d.stage == DealStage.WON || d.stage == DealStage.NEGOTIATION) add(Action(Icons.Rounded.Description, stringResource(R.string.studio_new_invoice), u.marigold) { onNewDoc("invoice", d.contactId!!, d.contactName ?: "", d.id) })
             }
             add(Action(Icons.Rounded.Edit, stringResource(R.string.studio_edit)) { editing = true })
-            if (d.stage != DealStage.WON) add(Action(Icons.Rounded.Star, stringResource(R.string.studio_mark_won), u.aurora) { vm.move(DealStage.WON) })
-            if (d.stage == DealStage.WON) add(Action(Icons.Rounded.RocketLaunch, stringResource(R.string.studio_start_project), u.aurora) {
+            if (d.stage != DealStage.WON) add(Action(Icons.Rounded.Star, stringResource(R.string.studio_mark_won), u.leaf) { vm.move(DealStage.WON) })
+            if (d.stage == DealStage.WON) add(Action(Icons.Rounded.RocketLaunch, stringResource(R.string.studio_start_project), u.leaf) {
                 vm.startProject { p -> note = p ?: "ok" }
             })
         })
         ProblemLine(problem)
         note?.let { n ->
             if (n == "ok") Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(16.dp)).tiltClickable(onClick = onOpenProject).padding(12.dp)) {
-                Text(stringResource(R.string.studio_project_ready), color = u.aurora, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.studio_project_ready), color = u.leaf, style = MaterialTheme.typography.bodyMedium)
             } else ProblemLine(n)
         }
         StatRow {
             StatTile(money(d.valueCents, d.currency), stringResource(R.string.f_value_plain), u.ink, 0, Modifier.weight(1f))
-            StatTile(d.probability?.let { "$it%" } ?: "—", stringResource(R.string.studio_probability), u.ion, 1, Modifier.weight(1f))
-            StatTile(shortDate(d.expectedClose) ?: "—", stringResource(R.string.studio_close_by), u.star, 2, Modifier.weight(1f))
+            StatTile(d.probability?.let { "$it%" } ?: "—", stringResource(R.string.studio_probability), u.brook, 1, Modifier.weight(1f))
+            StatTile(shortDate(d.expectedClose) ?: "—", stringResource(R.string.studio_close_by), u.marigold, 2, Modifier.weight(1f))
         }
         if (d.contactId != null && d.stage != DealStage.WON && d.stage != DealStage.LOST) {
             NextMoveCard(move, true, { vm.coach.nextMove() }) { instruction -> vm.coach.closeFollow(); following = true; vm.coach.draft(instruction) }
@@ -385,7 +385,7 @@ fun DealDetailRoute(
 /** The pipeline as steps; the current one lit, earlier ones done. Tap any to move the deal there. */
 @Composable
 private fun StageLadder(current: DealStage, onMove: (DealStage) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         DealStage.entries.forEachIndexed { i, s ->
             val here = s == current

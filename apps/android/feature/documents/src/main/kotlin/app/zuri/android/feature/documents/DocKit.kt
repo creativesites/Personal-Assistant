@@ -72,8 +72,8 @@ fun shortDay(iso: String?): String? {
 
 @Composable
 internal fun typeColor(t: DocType): Color {
-    val u = Zuri.universe
-    return when (t.group) { DocGroup.QUOTES -> u.ion; DocGroup.INVOICES -> u.star; DocGroup.RECEIPTS -> u.aurora; DocGroup.AGREEMENTS -> u.nebula; DocGroup.OTHER -> u.inkSoft }
+    val u = Zuri.town
+    return when (t.group) { DocGroup.QUOTES -> u.brook; DocGroup.INVOICES -> u.marigold; DocGroup.RECEIPTS -> u.leaf; DocGroup.AGREEMENTS -> u.primary; DocGroup.OTHER -> u.inkSoft }
 }
 
 internal fun typeIcon(t: DocType): ImageVector = when (t.group) {
@@ -83,10 +83,10 @@ internal fun typeIcon(t: DocType): ImageVector = when (t.group) {
 
 @Composable
 internal fun statusColor(s: DocStatus): Color {
-    val u = Zuri.universe
+    val u = Zuri.town
     return when (s) {
-        DocStatus.DRAFT -> u.inkMuted; DocStatus.GENERATED, DocStatus.DOWNLOADED -> u.ion; DocStatus.SENT -> u.nebula; DocStatus.VIEWED -> u.star
-        DocStatus.ACCEPTED, DocStatus.PAID -> u.aurora; DocStatus.REJECTED, DocStatus.EXPIRED -> u.ember; DocStatus.ARCHIVED -> u.inkMuted
+        DocStatus.DRAFT -> u.inkMuted; DocStatus.GENERATED, DocStatus.DOWNLOADED -> u.brook; DocStatus.SENT -> u.primary; DocStatus.VIEWED -> u.marigold
+        DocStatus.ACCEPTED, DocStatus.PAID -> u.leaf; DocStatus.REJECTED, DocStatus.EXPIRED -> u.coral; DocStatus.ARCHIVED -> u.inkMuted
     }
 }
 
@@ -183,7 +183,7 @@ private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f
 @Composable
 internal fun <T> DocsState(ui: DocsUi<T>, onRetry: () -> Unit, content: @Composable (T) -> Unit) {
     when (ui) {
-        DocsUi.Loading -> Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) { app.zuri.android.core.ui.universe.LoadingOrb(androidx.compose.ui.res.stringResource(R.string.docs_loading)) }
+        DocsUi.Loading -> Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) { app.zuri.android.core.ui.town.LoadingOrb(androidx.compose.ui.res.stringResource(R.string.docs_loading)) }
         DocsUi.NotConnected -> app.zuri.android.core.ui.components.EmptyState(Icons.Rounded.Description, androidx.compose.ui.res.stringResource(R.string.docs_connect_t), androidx.compose.ui.res.stringResource(R.string.docs_connect_b))
         is DocsUi.Failed -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             app.zuri.android.core.ui.components.EmptyState(Icons.Rounded.Description, androidx.compose.ui.res.stringResource(R.string.docs_failed_t), ui.message)
@@ -194,10 +194,10 @@ internal fun <T> DocsState(ui: DocsUi<T>, onRetry: () -> Unit, content: @Composa
 }
 
 @Composable
-internal fun Pill(text: String, color: Color) = app.zuri.android.core.ui.universe.UChip(text, color)
+internal fun Pill(text: String, color: Color) = app.zuri.android.core.ui.town.TownChip(text, color)
 
 @Composable
 internal fun SectionTitle(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Zuri.universe.inkMuted, letterSpacing = 1.4.sp,
+    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Zuri.town.inkMuted, letterSpacing = 1.4.sp,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp))
 }

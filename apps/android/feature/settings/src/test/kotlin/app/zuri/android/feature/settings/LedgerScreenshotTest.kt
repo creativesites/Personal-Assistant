@@ -23,7 +23,7 @@ class LedgerScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit) {
-        compose.setContent { ZuriTheme(darkTheme = dark) { app.zuri.android.core.ui.universe.SpaceBackground { content() } } }
+        compose.setContent { ZuriTheme(darkTheme = dark) { app.zuri.android.core.ui.town.TownBackground { content() } } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

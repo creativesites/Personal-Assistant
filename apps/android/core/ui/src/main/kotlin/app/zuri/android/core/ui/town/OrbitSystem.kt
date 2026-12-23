@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,8 +27,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.PlanetSkin
-import app.zuri.android.core.ui.theme.SpaceGrotesk
+import app.zuri.android.core.ui.theme.FolkSkin
+import app.zuri.android.core.ui.theme.Bricolage
 import app.zuri.android.core.ui.theme.Zuri
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -37,7 +37,7 @@ import kotlin.math.sin
 /** One planet on an orbit. [radius] is in dp from the centre; [speed] is whole revolutions per period (seamless loop). */
 data class OrbitBody(
     val key: String,
-    val skin: PlanetSkin,
+    val skin: FolkSkin,
     val size: Dp,
     val radius: Dp,
     val angle0: Float,
@@ -60,7 +60,7 @@ data class OrbitRing(val radius: Dp, val color: Color, val dashed: Boolean = fal
 fun OrbitSystem(
     bodies: List<OrbitBody>,
     rings: List<OrbitRing>,
-    center: PlanetSkin,
+    center: FolkSkin,
     centerSize: Dp,
     modifier: Modifier = Modifier,
     height: Dp = 260.dp,
@@ -76,7 +76,7 @@ fun OrbitSystem(
 ) {
     val p by loop(periodMs, label = "orbit")
     val pulse by loop(1800, label = "orbitPulse")
-    val u = Zuri.universe
+    val u = Zuri.town
     val measurer = rememberTextMeasurer()
     val latestBodies by rememberUpdatedState(bodies)
     val latestP by rememberUpdatedState(p)
@@ -118,15 +118,15 @@ fun OrbitSystem(
             )
         }
         rings.forEach { ring(it, front = false) }
-        projected.filter { it.second.second < 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 0.78f, pulse, measurer, u.ion) }
+        projected.filter { it.second.second < 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 0.78f, pulse, measurer, u.brook) }
         // The centre: the owner's sun with its glow.
         val cr = centerSize.toPx() / 2
         beforeCenter?.invoke(this, c, cr)
-        drawOrb(c, cr, center, glow = true)
+        drawFace(c, cr, center, glow = true)
         afterCenter?.invoke(this, c, cr)
         if (centerLabel.isNotEmpty()) label(centerLabel, c, centerSize.toPx() * 0.3f, measurer)
         rings.forEach { ring(it, front = true) }
-        projected.filter { it.second.second >= 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 1f, pulse, measurer, u.ion) }
+        projected.filter { it.second.second >= 0 }.sortedBy { it.second.second }.forEach { (b, t) -> body(b, c + t.first, t.third, 1f, pulse, measurer, u.brook) }
     }
 }
 
@@ -145,7 +145,7 @@ private fun DrawScope.body(b: OrbitBody, at: Offset, scale: Float, alpha: Float,
         }
         drawCircle(Brush.linearGradient(listOf(b.skin.highlight, b.skin.body, b.skin.shadow), at - Offset(r, r), at + Offset(r, r)), r, at, style = Stroke(2.dp.toPx()), alpha = alpha)
     } else {
-        drawOrb(at, r, b.skin, glow = b.selected, alpha = alpha)
+        drawFace(at, r, b.skin, glow = b.selected, alpha = alpha)
     }
     if (b.selected) drawCircle(ion, r + 3.dp.toPx(), at, style = Stroke(2.dp.toPx()))
     if (b.label.isNotEmpty() && img == null) label(b.label, at, r * 0.72f, measurer, alpha)
@@ -153,7 +153,7 @@ private fun DrawScope.body(b: OrbitBody, at: Offset, scale: Float, alpha: Float,
 
 private fun DrawScope.label(text: String, at: Offset, sizePx: Float, measurer: androidx.compose.ui.text.TextMeasurer, alpha: Float = 1f) {
     val layout = measurer.measure(
-        text, TextStyle(color = Color.White.copy(alpha = alpha), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold,
+        text, TextStyle(color = Color.White.copy(alpha = alpha), fontFamily = Bricolage, fontWeight = FontWeight.Bold,
             fontSize = (sizePx / density).sp, shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 4f)),
     )
     drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))

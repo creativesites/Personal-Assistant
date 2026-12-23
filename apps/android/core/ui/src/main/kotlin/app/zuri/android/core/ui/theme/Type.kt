@@ -15,9 +15,9 @@ private fun variable(res: Int, weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/** Display: Space Grotesk (titles, the wordmark, numbers). Body and labels: Inter. Both bundled, OFL. */
-val SpaceGrotesk = FontFamily(variable(R.font.space_grotesk_variable, 600), variable(R.font.space_grotesk_variable, 700))
-val Inter = FontFamily(
+/** Display: Space Grotesk (titles, the wordmark, numbers). Body and labels: Jakarta. Both bundled, OFL. */
+val Bricolage = FontFamily(variable(R.font.space_grotesk_variable, 600), variable(R.font.space_grotesk_variable, 700))
+val Jakarta = FontFamily(
     variable(R.font.inter_variable, 400), variable(R.font.inter_variable, 500), variable(R.font.inter_variable, 600),
     variable(R.font.inter_variable, 700), variable(R.font.inter_variable, 800),
 )
@@ -25,11 +25,11 @@ val Inter = FontFamily(
 internal fun zuriTypography(): Typography {
     val base = Typography()
     fun head(size: Double, weight: Int, line: Int, track: Double = -0.03) = TextStyle(
-        fontFamily = SpaceGrotesk, fontWeight = FontWeight(weight), fontSize = size.sp,
+        fontFamily = Bricolage, fontWeight = FontWeight(weight), fontSize = size.sp,
         lineHeight = line.sp, letterSpacing = track.em,
     )
     fun body(size: Double, weight: Int, line: Double, track: Double = 0.0) = TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = track.em,
+        fontFamily = Jakarta, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = track.em,
     )
     return base.copy(
         displayLarge = head(66.0, 700, 70, -0.045),

@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,15 +17,15 @@ import app.zuri.android.core.ui.theme.Zuri
 /** Frosted glass without blur (spec §3.4): a translucent gradient and a hairline over the moving sky. */
 @Composable
 fun Modifier.glass(shape: Shape = RoundedCornerShape(24.dp)): Modifier {
-    val u = Zuri.universe
-    return this.clip(shape).background(Brush.linearGradient(listOf(u.glassTop, u.glassBottom)), shape).border(1.dp, u.glassBorder, shape)
+    val u = Zuri.town
+    return this.clip(shape).background(Brush.linearGradient(listOf(u.card, u.cardShade)), shape).border(1.dp, u.outline, shape)
 }
 
 /** Opaque deep card (holo drafts, missions, sheets). */
 @Composable
 fun Modifier.deepCard(shape: Shape = RoundedCornerShape(24.dp)): Modifier {
-    val u = Zuri.universe
-    return this.clip(shape).background(Brush.verticalGradient(listOf(u.cardTop, u.cardBottom)), shape).border(1.dp, u.glassBorder, shape)
+    val u = Zuri.town
+    return this.clip(shape).background(Brush.verticalGradient(listOf(u.cardTop, u.cardBottom)), shape).border(1.dp, u.outline, shape)
 }
 
 @Composable

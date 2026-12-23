@@ -44,8 +44,8 @@ fun ContextChip(label: String, icon: ImageVector, onClick: () -> Unit, modifier:
         onClick = onClick,
         modifier = modifier.heightIn(min = 44.dp).widthIn(max = 240.dp).semantics { contentDescription = "Context: $label. Switch context" },
         shape = CircleShape,
-        color = Zuri.universe.glassTop,
-        border = BorderStroke(1.dp, Zuri.universe.glassBorder),
+        color = Zuri.town.card,
+        border = BorderStroke(1.dp, Zuri.town.outline),
     ) {
         Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(28.dp).clip(CircleShape).background(c.ctx), contentAlignment = Alignment.Center) {
@@ -110,4 +110,4 @@ fun DetailTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
-) = app.zuri.android.core.ui.universe.UniverseHeader(eyebrow = subtitle, title = title, modifier = modifier, onBack = onBack, trailing = actions)
+) = app.zuri.android.core.ui.town.TownHeader(eyebrow = subtitle, title = title, modifier = modifier, onBack = onBack, trailing = actions)

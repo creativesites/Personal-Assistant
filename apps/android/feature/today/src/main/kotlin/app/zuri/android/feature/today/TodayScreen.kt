@@ -76,7 +76,7 @@ fun TodayContent(
     /** Opens Zuri Town; the card is left out when there is no town to open. */
     onOpenTown: (() -> Unit)? = null,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val greeting = stringResource(
         when (state.dayPart) { DayPart.Morning -> R.string.today_morning; DayPart.Afternoon -> R.string.today_afternoon; DayPart.Evening -> R.string.today_evening },
     )
@@ -85,7 +85,7 @@ fun TodayContent(
         (state.promises + state.upcoming).sortedWith(compareBy(nullsLast()) { it.dueAtMillis })
     }
     val moons = ahead.filter { it.dueAtMillis != null && it.dueAtMillis!! in now..(now + 24L * 60 * 60 * 1000) }.map {
-        OrreryMoon(it.dueAtMillis!!, it.personName.ifBlank { it.text }, if (it.kind == app.zuri.android.domain.memory.MemoryKind.EVENT) u.sun else u.star)
+        OrreryMoon(it.dueAtMillis!!, it.personName.ifBlank { it.text }, if (it.kind == app.zuri.android.domain.memory.MemoryKind.EVENT) u.sun else u.marigold)
     }
     val nowText = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).let { "%02d:%02d".format(it.hour, it.minute) }
     val orreryDescription = stringResource(R.string.today_orrery_desc, nowText) + " " +
@@ -94,10 +94,10 @@ fun TodayContent(
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                app.zuri.android.core.ui.universe.Eyebrow(state.dateLabel, Modifier.weight(1f))
-                if (state.capture == CaptureHealth.LISTENING) app.zuri.android.core.ui.universe.LivePill(stringResource(R.string.today_live))
+                app.zuri.android.core.ui.town.Eyebrow(state.dateLabel, Modifier.weight(1f))
+                if (state.capture == CaptureHealth.LISTENING) app.zuri.android.core.ui.town.LivePill(stringResource(R.string.today_live))
             }
-            app.zuri.android.core.ui.universe.ScreenTitle(greeting)
+            app.zuri.android.core.ui.town.ScreenTitle(greeting)
         }
         DayOrrery(state.dayPart, now, moons, orreryDescription)
         StatPlanets(state.waiting.size, state.promises.size, state.upcoming.size)

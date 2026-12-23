@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.cloud.WhatsAppContact
 
 /**
@@ -38,7 +38,7 @@ import app.zuri.android.domain.cloud.WhatsAppContact
  */
 @Composable
 internal fun WhatsAppPicker(results: List<WhatsAppContact>, onSearch: (String) -> Unit, onPick: (WhatsAppContact) -> Unit, max: Int = 8) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var q by remember { mutableStateOf("") }
     LaunchedEffect(q) { onSearch(q) }
     Column {
@@ -52,9 +52,9 @@ internal fun WhatsAppPicker(results: List<WhatsAppContact>, onSearch: (String) -
 
 @Composable
 internal fun WhatsAppRow(c: WhatsAppContact, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(top = 6.dp).glass(RoundedCornerShape(16.dp)).tiltClickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Orb(36.dp, skinFor(c.id), label = initialOf(c.name))
+        Face(36.dp, skinFor(c.id), label = initialOf(c.name))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(c.name, style = MaterialTheme.typography.bodyLarge, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

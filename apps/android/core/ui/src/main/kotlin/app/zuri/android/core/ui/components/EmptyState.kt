@@ -30,7 +30,7 @@ fun EmptyState(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // Zuri's core, calm in an empty sky (spec §2.6: honest empty states).
-        app.zuri.android.core.ui.universe.Orb(64.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = true) {
+        app.zuri.android.core.ui.town.Face(64.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = true) {
             androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.height(16.dp))

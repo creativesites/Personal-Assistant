@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.SpaceBackground
+import app.zuri.android.core.ui.town.TownBackground
 import app.zuri.android.domain.memory.HubMemory
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -39,7 +39,7 @@ class MemoryHubScreenshotTest {
     private fun shot(name: String, dark: Boolean, toCheck: Int?, sync: Boolean) {
         compose.setContent {
             ZuriTheme(darkTheme = dark) {
-                SpaceBackground {
+                TownBackground {
                     Column {
                         MemoryHubHeader(onBack = {}, toCheck = toCheck)
                         if (toCheck != null) {

@@ -47,14 +47,14 @@ import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.people.Goal
 import app.zuri.android.domain.people.GoalStatus
 import app.zuri.android.domain.people.Relationship
@@ -91,27 +91,27 @@ fun GoalsContent(goals: List<Goal>?, onBack: () -> Unit, onNew: () -> Unit = {},
 
 @Composable
 private fun GoalCard(g: Goal, index: Int, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(
         Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 5.dp).glass(RoundedCornerShape(22.dp))
             .tiltClickable(onClick = onClick).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(g.title, style = MaterialTheme.typography.titleLarge, color = u.ink, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            UChip(stringResource(statusLabel(g.status)), statusColor(g.status))
+            TownChip(stringResource(statusLabel(g.status)), statusColor(g.status))
         }
         g.why?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, maxLines = 2, modifier = Modifier.padding(top = 2.dp)) }
         Spacer(Modifier.height(10.dp))
-        LinearProgressIndicator(progress = { g.progress / 100f }, modifier = Modifier.fillMaxWidth().height(6.dp), color = statusColor(g.status), trackColor = u.glassBorder)
+        LinearProgressIndicator(progress = { g.progress / 100f }, modifier = Modifier.fillMaxWidth().height(6.dp), color = statusColor(g.status), trackColor = u.outline)
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${g.progress}%", style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.weight(1f))
-            g.people.take(5).forEach { p -> Orb(24.dp, skinFor(p.conversationId.value), Modifier.padding(start = 2.dp), label = initialOf(p.name)) }
+            g.people.take(5).forEach { p -> Face(24.dp, skinFor(p.conversationId.value), Modifier.padding(start = 2.dp), label = initialOf(p.name)) }
         }
     }
 }
 
 @Composable
-private fun statusColor(s: GoalStatus) = when (s) { GoalStatus.ACTIVE -> Zuri.universe.ion; GoalStatus.ACHIEVED -> Zuri.universe.aurora; GoalStatus.PAUSED -> Zuri.universe.inkMuted }
+private fun statusColor(s: GoalStatus) = when (s) { GoalStatus.ACTIVE -> Zuri.town.brook; GoalStatus.ACHIEVED -> Zuri.town.leaf; GoalStatus.PAUSED -> Zuri.town.inkMuted }
 private fun statusLabel(s: GoalStatus) = when (s) { GoalStatus.ACTIVE -> R.string.goal_active; GoalStatus.ACHIEVED -> R.string.goal_achieved; GoalStatus.PAUSED -> R.string.goal_paused }
 
 @Composable
@@ -134,7 +134,7 @@ private fun NewGoalDialog(onDismiss: () -> Unit, onCreate: (String, String?) -> 
 
 @Composable
 private fun GoalSheet(g: Goal, people: List<Relationship>, vm: GoalsViewModel, onClose: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var progress by remember(g.id) { mutableFloatStateOf(g.progress.toFloat()) }
     val events by vm.events(g.id).collectAsStateWithLifecycle(emptyList())
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -151,7 +151,7 @@ private fun GoalSheet(g: Goal, people: List<Relationship>, vm: GoalsViewModel, o
                 people.take(30).forEach { p ->
                     val on = g.people.any { it.conversationId == p.conversationId }
                     FilterChip(selected = on, onClick = { vm.link(g.id, p.conversationId, !on) }, label = { Text(p.name, maxLines = 1) },
-                        leadingIcon = { Orb(20.dp, skinFor(p.conversationId.value)) })
+                        leadingIcon = { Face(20.dp, skinFor(p.conversationId.value)) })
                 }
             }
         }

@@ -44,9 +44,9 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.loop
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.loop
 import kotlin.math.abs
 
 /**
@@ -64,13 +64,13 @@ internal fun HoloDeck(cards: List<HoloCard>, label: String, onPickIndex: (Int) -
     // Swiping moves the whole fan with the finger; letting go settles on the nearest card.
     var drag by remember(drafts) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val shimmer by loop(4000, label = "holo")
-    val u = Zuri.universe
+    val u = Zuri.town
     val px = with(LocalDensity.current) { 128.dp.toPx() }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = u.star, modifier = Modifier.size(14.dp))
+            Icon(Icons.Rounded.AutoAwesome, null, tint = u.marigold, modifier = Modifier.size(14.dp))
             Spacer(Modifier.size(6.dp))
-            Eyebrow(stringResource(R.string.holo_title), color = u.star)
+            Eyebrow(stringResource(R.string.holo_title), color = u.marigold)
         }
         Text(label, style = MaterialTheme.typography.bodySmall, color = u.inkMuted, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
         Box(
@@ -111,7 +111,7 @@ internal fun HoloDeck(cards: List<HoloCard>, label: String, onPickIndex: (Int) -
                         .drawWithContent {
                             drawContent()
                             val x = -size.width + shimmer * size.width * 3
-                            drawRect(Brush.linearGradient(listOf(Color.Transparent, u.ion.copy(alpha = 0.10f), Color.Transparent), Offset(x, 0f), Offset(x + size.width * 0.6f, size.height)))
+                            drawRect(Brush.linearGradient(listOf(Color.Transparent, u.brook.copy(alpha = 0.10f), Color.Transparent), Offset(x, 0f), Offset(x + size.width * 0.6f, size.height)))
                         }
                         .semantics { selected = isFront; contentDescription = d.messages.joinToString(" / ") }
                         .clickable { if (isFront) onPickIndex(i) else front = i }
@@ -130,7 +130,7 @@ internal fun HoloDeck(cards: List<HoloCard>, label: String, onPickIndex: (Int) -
                     }
                     d.why?.let { Text(stringResource(R.string.holo_why, it), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     if (isFront) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.holo_tap_to_edit), style = MaterialTheme.typography.labelSmall, color = u.ion, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.holo_tap_to_edit), style = MaterialTheme.typography.labelSmall, color = u.brook, modifier = Modifier.weight(1f))
                         IconButton(onClick = { onCopyIndex(i) }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.drafts_copy), tint = u.inkMuted, modifier = Modifier.size(18.dp)) }
                     }
                 }

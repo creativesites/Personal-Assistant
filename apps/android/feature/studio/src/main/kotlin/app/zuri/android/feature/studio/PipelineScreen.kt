@@ -39,12 +39,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.Deal
 import app.zuri.android.domain.business.DealStage
 import kotlin.math.abs
@@ -64,10 +64,10 @@ fun DealsRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: DealsViewM
             listOf(FormField("title", stringResource(R.string.f_title), required = true), FormField("value", stringResource(R.string.f_value), number = true)),
             busy, { adding = false },
             extra = {
-                Text(stringResource(R.string.f_with) + (who?.second?.let { ": $it" } ?: " *"), style = MaterialTheme.typography.labelLarge, color = Zuri.universe.inkMuted, modifier = Modifier.padding(top = 12.dp))
+                Text(stringResource(R.string.f_with) + (who?.second?.let { ": $it" } ?: " *"), style = MaterialTheme.typography.labelLarge, color = Zuri.town.inkMuted, modifier = Modifier.padding(top = 12.dp))
                 androidx.compose.material3.OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.f_search_people)) }, singleLine = true, shape = RoundedCornerShape(16.dp))
                 people.filter { query.isBlank() || it.second.contains(query, true) }.take(6).forEach { p ->
-                    Text(p.second, color = if (who == p) Zuri.universe.ion else Zuri.universe.ink, style = MaterialTheme.typography.bodyLarge,
+                    Text(p.second, color = if (who == p) Zuri.town.brook else Zuri.town.ink, style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.fillMaxWidth().tiltClickable { who = p }.padding(vertical = 10.dp, horizontal = 4.dp))
                 }
             },
@@ -83,14 +83,14 @@ fun DealsRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: DealsViewM
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (Deal, DealStage) -> Unit, onAdd: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var picked by remember { mutableStateOf<Deal?>(null) }
     StudioScreen(stringResource(R.string.studio_deals), stringResource(R.string.studio_deals_s), ui, onBack, onLoad, scroll = false, addLabel = stringResource(R.string.studio_new_deal), onAdd = onAdd) { deals ->
         val open = deals.filter { it.stage != DealStage.WON && it.stage != DealStage.LOST }
         StatRow {
-            StatTile(open.size.toString(), stringResource(R.string.studio_open_deals), u.ion, 0, Modifier.weight(1f))
-            StatTile(moneyShort(open.sumOf { it.valueCents ?: 0 }), stringResource(R.string.studio_pipeline_value), u.star, 1, Modifier.weight(1f))
-            StatTile(moneyShort(open.sumOf { (it.valueCents ?: 0) * (it.probability ?: 50) / 100 }), stringResource(R.string.studio_weighted), u.aurora, 2, Modifier.weight(1f))
+            StatTile(open.size.toString(), stringResource(R.string.studio_open_deals), u.brook, 0, Modifier.weight(1f))
+            StatTile(moneyShort(open.sumOf { it.valueCents ?: 0 }), stringResource(R.string.studio_pipeline_value), u.marigold, 1, Modifier.weight(1f))
+            StatTile(moneyShort(open.sumOf { (it.valueCents ?: 0) * (it.probability ?: 50) / 100 }), stringResource(R.string.studio_weighted), u.leaf, 2, Modifier.weight(1f))
         }
         val ls = rememberLazyListState()
         LazyRow(
@@ -113,7 +113,7 @@ fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onM
                 ) {
                     Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stageLabel(stage), style = MaterialTheme.typography.titleMedium, color = stageColor(stage), modifier = Modifier.weight(1f))
-                        UChip(inStage.size.toString(), stageColor(stage))
+                        TownChip(inStage.size.toString(), stageColor(stage))
                     }
                     Text(money(inStage.sumOf { it.valueCents ?: 0 }), style = MaterialTheme.typography.labelMedium, color = u.inkSoft, modifier = Modifier.padding(horizontal = 6.dp))
                     Spacer(Modifier.height(6.dp))
@@ -148,10 +148,10 @@ fun DealsContent(ui: Ui<List<Deal>>, onBack: () -> Unit, onLoad: () -> Unit, onM
 
 @Composable
 private fun DealCard(d: Deal, onLongClick: () -> Unit = {}, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().rise(0).deepCard(RoundedCornerShape(20.dp)).tiltClickable(onLongClick = onLongClick, onClick = onClick).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Orb(30.dp, skinFor(d.contactId ?: d.id), label = initialOf(d.contactName ?: d.title))
+            Face(30.dp, skinFor(d.contactId ?: d.id), label = initialOf(d.contactName ?: d.title))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(d.title, style = MaterialTheme.typography.titleSmall, color = u.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -161,7 +161,7 @@ private fun DealCard(d: Deal, onLongClick: () -> Unit = {}, onClick: () -> Unit)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(money(d.valueCents, d.currency), style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.weight(1f))
-            d.probability?.let { UChip("$it%", u.ion) }
+            d.probability?.let { TownChip("$it%", u.brook) }
         }
         shortDate(d.expectedClose)?.let { Text(stringResource(R.string.studio_closes, it), style = MaterialTheme.typography.labelSmall, color = u.inkMuted) }
     }
@@ -177,9 +177,9 @@ internal fun stageLabel(s: DealStage) = stringResource(
 
 @Composable
 internal fun stageColor(s: DealStage): Color {
-    val u = Zuri.universe
+    val u = Zuri.town
     return when (s) {
-        DealStage.DISCOVERY -> u.inkSoft; DealStage.QUALIFIED -> u.ion; DealStage.PROPOSAL -> u.nebula
-        DealStage.NEGOTIATION -> u.star; DealStage.WON -> u.aurora; DealStage.LOST -> u.ember
+        DealStage.DISCOVERY -> u.inkSoft; DealStage.QUALIFIED -> u.brook; DealStage.PROPOSAL -> u.primary
+        DealStage.NEGOTIATION -> u.marigold; DealStage.WON -> u.leaf; DealStage.LOST -> u.coral
     }
 }

@@ -25,23 +25,23 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.CoreSkin
-import app.zuri.android.core.ui.theme.PlanetSkin
+import app.zuri.android.core.ui.theme.FolkSkin
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LivePill
-import app.zuri.android.core.ui.universe.OrbitBody
-import app.zuri.android.core.ui.universe.OrbitRing
-import app.zuri.android.core.ui.universe.OrbitSystem
-import app.zuri.android.core.ui.universe.StatPlanet
-import app.zuri.android.core.ui.universe.UniverseHeader
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LivePill
+import app.zuri.android.core.ui.town.OrbitBody
+import app.zuri.android.core.ui.town.OrbitRing
+import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.CountTile
+import app.zuri.android.core.ui.town.TownHeader
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.memory.HubMemory
 
 /** A memory's moon: its kind colour, lit like every other orb. */
 @Composable
-internal fun kindSkin(kind: String): PlanetSkin {
+internal fun kindSkin(kind: String): FolkSkin {
     val c = kindColor(kind)
-    return PlanetSkin(Color.White.copy(alpha = 0.9f), c, Color(c.red * 0.35f, c.green * 0.35f, c.blue * 0.35f))
+    return FolkSkin(Color.White.copy(alpha = 0.9f), c, Color(c.red * 0.35f, c.green * 0.35f, c.blue * 0.35f))
 }
 
 /**
@@ -50,8 +50,8 @@ internal fun kindSkin(kind: String): PlanetSkin {
  */
 @Composable
 fun MemoryHubHeader(onBack: () -> Unit, toCheck: Int?, modifier: Modifier = Modifier) {
-    val u = Zuri.universe
-    UniverseHeader(
+    val u = Zuri.town
+    TownHeader(
         eyebrow = stringResource(R.string.hub_eyebrow),
         title = stringResource(R.string.hub_title),
         onBack = onBack,
@@ -59,8 +59,8 @@ fun MemoryHubHeader(onBack: () -> Unit, toCheck: Int?, modifier: Modifier = Modi
         trailing = {
             when {
                 toCheck == null -> Unit
-                toCheck > 0 -> LivePill(pluralStringResource(R.plurals.hub_pill_check, toCheck, toCheck), color = u.ion)
-                else -> LivePill(stringResource(R.string.hub_pill_clear), color = u.aurora)
+                toCheck > 0 -> LivePill(pluralStringResource(R.plurals.hub_pill_check, toCheck, toCheck), color = u.brook)
+                else -> LivePill(stringResource(R.string.hub_pill_clear), color = u.leaf)
             }
         },
     )
@@ -82,7 +82,7 @@ fun MemoryCore(
     onLocal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val shown = feed.take(10)
     val moons = shown.mapIndexed { i, m ->
         OrbitBody(
@@ -94,15 +94,15 @@ fun MemoryCore(
     Column(modifier.fillMaxWidth()) {
         OrbitSystem(
             bodies = moons,
-            rings = listOf(OrbitRing(96.dp, u.ion.copy(alpha = 0.4f)), OrbitRing(128.dp, u.nebula.copy(alpha = 0.35f), dashed = true)),
+            rings = listOf(OrbitRing(96.dp, u.brook.copy(alpha = 0.4f)), OrbitRing(128.dp, u.primary.copy(alpha = 0.35f), dashed = true)),
             center = CoreSkin, centerSize = 58.dp, height = 200.dp, tiltDeg = 70f, periodMs = 90_000,
             description = stringResource(R.string.hub_core_desc, feed.size),
             onBody = { key -> shown.firstOrNull { it.source + ":" + it.id == key }?.let(onPick) },
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatPlanet(streak, stringResource(R.string.hub_stat_streak), u.ember, 0, Modifier.weight(1f))
-            StatPlanet(toCheck, stringResource(R.string.hub_stat_check), u.ion, 1, Modifier.weight(1f))
-            StatPlanet(feed.count { it.owed }, stringResource(R.string.hub_stat_owed), u.star, 2, Modifier.weight(1f))
+            CountTile(streak, stringResource(R.string.hub_stat_streak), u.coral, 0, Modifier.weight(1f))
+            CountTile(toCheck, stringResource(R.string.hub_stat_check), u.brook, 1, Modifier.weight(1f))
+            CountTile(feed.count { it.owed }, stringResource(R.string.hub_stat_owed), u.marigold, 2, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val synced = cloudSync == true
@@ -110,18 +110,18 @@ fun MemoryCore(
                 Modifier.heightIn(min = 44.dp).glass(RoundedCornerShape(50)).tiltClickable(onClick = onSync).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (synced) Icons.Rounded.Cloud else Icons.Rounded.CloudOff, null, tint = if (synced) u.aurora else u.inkSoft, modifier = Modifier.size(16.dp))
+                Icon(if (synced) Icons.Rounded.Cloud else Icons.Rounded.CloudOff, null, tint = if (synced) u.leaf else u.inkSoft, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (synced) R.string.hub_sync_on else R.string.hub_sync_off), style = MaterialTheme.typography.labelLarge, color = if (synced) u.aurora else u.inkSoft)
+                Text(stringResource(if (synced) R.string.hub_sync_on else R.string.hub_sync_off), style = MaterialTheme.typography.labelLarge, color = if (synced) u.leaf else u.inkSoft)
             }
             Spacer(Modifier.weight(1f))
             Row(
                 Modifier.heightIn(min = 44.dp).tiltClickable(onClick = onLocal).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.PhoneAndroid, null, tint = u.ion, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.PhoneAndroid, null, tint = u.brook, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.hub_local_short), style = MaterialTheme.typography.labelLarge, color = u.ion)
+                Text(stringResource(R.string.hub_local_short), style = MaterialTheme.typography.labelLarge, color = u.brook)
             }
         }
     }

@@ -41,12 +41,12 @@ import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.inbox.ConversationId
 import app.zuri.android.domain.people.Encounter
 
@@ -69,7 +69,7 @@ fun TrajectoryContent(
     list: List<Encounter>?, calendarAccess: Boolean, onBack: () -> Unit,
     onOpenConversation: (ConversationId) -> Unit = {}, onConnectCalendar: () -> Unit = {},
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val today = stringResource(R.string.life_today); val tomorrow = stringResource(R.string.life_tomorrow); val yesterday = stringResource(R.string.life_yesterday)
     Column(Modifier.fillMaxSize()) {
         LifeHeader(stringResource(R.string.traj_eyebrow), stringResource(R.string.traj_title), onBack)
@@ -77,7 +77,7 @@ fun TrajectoryContent(
             if (!calendarAccess) item("connect") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).glass(RoundedCornerShape(22.dp)).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CalendarMonth, null, tint = u.nebulaSoft)
+                        Icon(Icons.Rounded.CalendarMonth, null, tint = u.primarySoft)
                         Spacer(Modifier.size(8.dp))
                         Text(stringResource(R.string.traj_connect_t), style = MaterialTheme.typography.titleMedium, color = u.ink)
                     }
@@ -99,7 +99,7 @@ fun TrajectoryContent(
 
 @Composable
 private fun EncounterRow(e: Encounter, index: Int, onOpen: (ConversationId) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val (title, sub, conv) = when (e) {
         is Encounter.Event -> Triple(e.title, listOfNotNull(e.person, if (e.hasTime) clockTime(e.atMillis) else null).joinToString(" · "), e.conversationId)
         is Encounter.PromiseDue -> Triple(e.title, listOfNotNull(stringResource(R.string.traj_promise), e.person).joinToString(" · "), e.conversationId)
@@ -113,10 +113,10 @@ private fun EncounterRow(e: Encounter, index: Int, onOpen: (ConversationId) -> U
     ) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             when (e) {
-                is Encounter.CheckIn -> Orb(36.dp, skinFor(e.conversationId.value), label = initialOf(e.person))
-                is Encounter.Event -> Icon(Icons.Rounded.Event, null, tint = u.ion)
-                is Encounter.PromiseDue -> Icon(Icons.Rounded.TaskAlt, null, tint = u.star)
-                is Encounter.Device -> Icon(Icons.Rounded.CalendarMonth, null, tint = u.nebulaSoft)
+                is Encounter.CheckIn -> Face(36.dp, skinFor(e.conversationId.value), label = initialOf(e.person))
+                is Encounter.Event -> Icon(Icons.Rounded.Event, null, tint = u.brook)
+                is Encounter.PromiseDue -> Icon(Icons.Rounded.TaskAlt, null, tint = u.marigold)
+                is Encounter.Device -> Icon(Icons.Rounded.CalendarMonth, null, tint = u.primarySoft)
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -124,7 +124,7 @@ private fun EncounterRow(e: Encounter, index: Int, onOpen: (ConversationId) -> U
             Text(title, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = u.inkMuted, maxLines = 1)
         }
-        if (e is Encounter.CheckIn) Icon(Icons.Rounded.WavingHand, null, tint = u.aurora, modifier = Modifier.size(18.dp))
+        if (e is Encounter.CheckIn) Icon(Icons.Rounded.WavingHand, null, tint = u.leaf, modifier = Modifier.size(18.dp))
     }
 }
 

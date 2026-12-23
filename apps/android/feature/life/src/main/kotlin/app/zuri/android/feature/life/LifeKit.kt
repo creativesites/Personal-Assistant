@@ -2,12 +2,12 @@ package app.zuri.android.feature.life
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.zuri.android.core.ui.universe.UniverseHeader
+import app.zuri.android.core.ui.town.TownHeader
 
 /** Universe header for detail screens: back, eyebrow, big title, optional trailing action. */
 @Composable
 internal fun LifeHeader(eyebrow: String, title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) =
-    UniverseHeader(eyebrow, title, onBack = onBack, backLabel = stringResource(R.string.life_back), trailing = { trailing() })
+    TownHeader(eyebrow, title, onBack = onBack, backLabel = stringResource(R.string.life_back), trailing = { trailing() })
 
 internal fun dayLabel(millis: Long, today: String, tomorrow: String, yesterday: String): String {
     val zone = java.time.ZoneId.systemDefault()

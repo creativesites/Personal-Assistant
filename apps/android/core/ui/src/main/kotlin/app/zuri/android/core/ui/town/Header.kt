@@ -1,4 +1,4 @@
-package app.zuri.android.core.ui.universe
+package app.zuri.android.core.ui.town
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -41,7 +41,7 @@ import app.zuri.android.core.ui.theme.Zuri
  * person's name) step down a size and wrap to two lines.
  */
 @Composable
-fun UniverseHeader(
+fun TownHeader(
     eyebrow: String?,
     title: String,
     modifier: Modifier = Modifier,
@@ -49,7 +49,7 @@ fun UniverseHeader(
     backLabel: String = "Back",
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(
         modifier.fillMaxWidth().statusBarsPadding().padding(start = if (onBack != null) 4.dp else 20.dp, end = 12.dp, top = 4.dp),
         verticalAlignment = Alignment.Top,
@@ -72,8 +72,8 @@ fun UniverseHeader(
 
 /** A floating glass tile with a glowing ring around a count: the Today / Memory stat row. */
 @Composable
-fun StatPlanet(value: Int, label: String, color: Color, index: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val u = Zuri.universe
+fun CountTile(value: Int, label: String, color: Color, index: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val u = Zuri.town
     val float by loop(5200 + index * 700, pingPong = true, rest = 0.5f, label = "stat$index")
     Column(
         modifier.rise(index).graphicsLayer { translationY = (float - 0.5f) * 5.dp.toPx() }

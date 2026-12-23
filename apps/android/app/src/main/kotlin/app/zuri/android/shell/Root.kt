@@ -10,12 +10,12 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.Inter
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LivePill
-import app.zuri.android.core.ui.universe.PlanetHero
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.Wordmark
+import app.zuri.android.core.ui.theme.Jakarta
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LivePill
+import app.zuri.android.core.ui.town.TownHero
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.Wordmark
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +55,7 @@ fun ZuriRoot(
     onOpenTown: () -> Unit = {},
 ) {
     // Every screen sits in the sky (spec §10.1); surfaces above it are glass.
-    app.zuri.android.core.ui.universe.SpaceBackground(Modifier.fillMaxSize()) {
+    app.zuri.android.core.ui.town.TownBackground(Modifier.fillMaxSize()) {
         when (state) {
             AppState.Loading -> Unit // the splash screen stays up
             AppState.Onboarding -> OnboardingRoute()
@@ -76,7 +76,7 @@ fun ZuriRoot(
 @Composable
 fun LockScreen(onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { onUnlock() }
-    val u = Zuri.universe
+    val u = Zuri.town
     val locked = stringResource(R.string.lock_title)
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val heroHeight = (maxHeight * 0.46f).coerceIn(220.dp, 380.dp)
@@ -85,12 +85,12 @@ fun LockScreen(onUnlock: () -> Unit) {
         // Fills the screen so the button sits at the bottom, and scrolls when the screen is short.
         val screen = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = screen)) {
-            PlanetHero(size = planet, height = heroHeight)
+            TownHero(size = planet, height = heroHeight)
             Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                LivePill(stringResource(R.string.lock_pill), Modifier.rise(0), color = u.aurora)
+                LivePill(stringResource(R.string.lock_pill), Modifier.rise(0), color = u.leaf)
                 Column(Modifier.rise(1)) {
                     Wordmark(label = locked)
-                    Text(stringResource(R.string.lock_tagline), color = u.inkSoft, fontFamily = Inter, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.lock_tagline), color = u.inkSoft, fontFamily = Jakarta, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 6.dp))
                 }
             }
             Spacer(Modifier.weight(1f).heightIn(min = 28.dp))
@@ -101,7 +101,7 @@ fun LockScreen(onUnlock: () -> Unit) {
                 )
                 Text(
                     stringResource(R.string.lock_body), Modifier.fillMaxWidth().rise(3),
-                    color = u.inkMuted, fontFamily = Inter, fontSize = 12.sp, textAlign = TextAlign.Center,
+                    color = u.inkMuted, fontFamily = Jakarta, fontSize = 12.sp, textAlign = TextAlign.Center,
                 )
             }
         }

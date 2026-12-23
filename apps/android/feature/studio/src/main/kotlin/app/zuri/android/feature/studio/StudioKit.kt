@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -86,7 +86,7 @@ internal fun <T> StudioScreen(
     Column(Modifier.fillMaxSize()) {
         if (!embedded) DetailTopBar(title, onBack, subtitle = subtitle)
         if (onAdd != null && addLabel != null && (ui is Ui.Ready)) {
-            app.zuri.android.core.ui.universe.GhostButton("+ $addLabel", onAdd, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+            app.zuri.android.core.ui.town.GhostButton("+ $addLabel", onAdd, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
         val body = Modifier.fillMaxWidth().weight(1f).let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
         Column(body) { StudioState(ui, onLoad) { content(it) } }
@@ -106,7 +106,7 @@ internal fun <T> StudioState(ui: Ui<T>, onRetry: () -> Unit, content: @Composabl
             ui.cachedAt?.let { at ->
                 val t = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
                     .format(java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault()))
-                Text(stringResource(R.string.studio_offline, t), style = MaterialTheme.typography.labelMedium, color = Zuri.universe.star,
+                Text(stringResource(R.string.studio_offline, t), style = MaterialTheme.typography.labelMedium, color = Zuri.town.marigold,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(14.dp)).padding(10.dp))
             }
             content(ui.value)
@@ -126,7 +126,7 @@ internal fun CreateSheet(
     initial: Map<String, String> = emptyMap(),
     onSubmit: (Map<String, String>, (Boolean) -> Unit) -> Unit,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val values = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { putAll(initial) } }
     var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
@@ -141,9 +141,9 @@ internal fun CreateSheet(
                 )
             }
             extra()
-            if (failed) Text(stringResource(R.string.studio_save_failed), color = u.ember, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+            if (failed) Text(stringResource(R.string.studio_save_failed), color = u.coral, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
-            app.zuri.android.core.ui.universe.LaunchButton(
+            app.zuri.android.core.ui.town.LaunchButton(
                 stringResource(R.string.studio_save), { onSubmit(values.toMap()) { ok -> failed = !ok; if (ok) onDismiss() } }, Modifier.fillMaxWidth(),
                 enabled = fields.filter { it.required }.all { !values[it.key].isNullOrBlank() }, loading = busy,
             )
@@ -158,7 +158,7 @@ internal fun cents(s: String?): Long? = s?.replace(",", "")?.toDoubleOrNull()?.l
 /** A glass stat: the number big, the label under it, tinted by [color]. */
 @Composable
 internal fun StatTile(value: String, label: String, color: Color, index: Int, modifier: Modifier = Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(modifier.rise(index).glass(RoundedCornerShape(22.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) {
         Text(value, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 2)
