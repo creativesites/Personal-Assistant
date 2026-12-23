@@ -24,13 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.zuri.android.core.ui.theme.CoreSkin
+import app.zuri.android.core.ui.theme.PipSkin
 import app.zuri.android.core.ui.theme.FolkSkin
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.town.LivePill
-import app.zuri.android.core.ui.town.OrbitBody
-import app.zuri.android.core.ui.town.OrbitRing
-import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.SpotShape
+import app.zuri.android.core.ui.town.Village
+import app.zuri.android.core.ui.town.villageAngle
 import app.zuri.android.core.ui.town.CountTile
 import app.zuri.android.core.ui.town.TownHeader
 import app.zuri.android.core.ui.town.glass
@@ -85,19 +87,19 @@ fun MemoryCore(
     val u = Zuri.town
     val shown = feed.take(10)
     val moons = shown.mapIndexed { i, m ->
-        OrbitBody(
-            key = m.source + ":" + m.id, skin = kindSkin(m.kind), size = if (m.owed) 20.dp else 14.dp,
-            radius = (if (i % 2 == 0) 96 else 128).dp, angle0 = i * (2f * Math.PI.toFloat() / shown.size.coerceAtLeast(1)),
-            pulse = m.owed,
+        TownSpot(
+            key = m.source + ":" + m.id, skin = kindSkin(m.kind), size = if (m.owed) 24.dp else 18.dp,
+            radius = (if (i % 2 == 0) 96 else 128).dp, angle0 = villageAngle(i),
+            pulse = m.owed, shape = SpotShape.Token,
         )
     }
     Column(modifier.fillMaxWidth()) {
-        OrbitSystem(
-            bodies = moons,
-            rings = listOf(OrbitRing(96.dp, u.brook.copy(alpha = 0.4f)), OrbitRing(128.dp, u.primary.copy(alpha = 0.35f), dashed = true)),
-            center = CoreSkin, centerSize = 58.dp, height = 200.dp, tiltDeg = 70f, periodMs = 90_000,
+        Village(
+            spots = moons,
+            paths = listOf(TownPath(96.dp, u.brook.copy(alpha = 0.4f)), TownPath(128.dp, u.primary.copy(alpha = 0.35f), dashed = true)),
+            center = PipSkin, centerSize = 58.dp, centerShape = SpotShape.Pip, height = 220.dp,
             description = stringResource(R.string.hub_core_desc, feed.size),
-            onBody = { key -> shown.firstOrNull { it.source + ":" + it.id == key }?.let(onPick) },
+            onSpot = { key -> shown.firstOrNull { it.source + ":" + it.id == key }?.let(onPick) },
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountTile(streak, stringResource(R.string.hub_stat_streak), u.coral, 0, Modifier.weight(1f))

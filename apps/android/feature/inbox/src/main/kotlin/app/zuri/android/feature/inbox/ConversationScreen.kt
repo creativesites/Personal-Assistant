@@ -527,7 +527,7 @@ private fun ReplyComposer(
                         .semantics { contentDescription = sendLabel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    app.zuri.android.core.ui.town.Face(44.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = canSend) {
+                    app.zuri.android.core.ui.town.Face(44.dp, app.zuri.android.core.ui.theme.PipSkin, glow = canSend) {
                         Icon(Icons.AutoMirrored.Rounded.Send, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = if (canSend) 1f else 0.5f), modifier = Modifier.size(20.dp))
                     }
                 }

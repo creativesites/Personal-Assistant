@@ -16,10 +16,10 @@ private fun variable(res: Int, weight: Int) = Font(
 )
 
 /** Display: Space Grotesk (titles, the wordmark, numbers). Body and labels: Jakarta. Both bundled, OFL. */
-val Bricolage = FontFamily(variable(R.font.space_grotesk_variable, 600), variable(R.font.space_grotesk_variable, 700))
+val Bricolage = FontFamily(variable(R.font.bricolage_variable, 600), variable(R.font.bricolage_variable, 700), variable(R.font.bricolage_variable, 800))
 val Jakarta = FontFamily(
-    variable(R.font.inter_variable, 400), variable(R.font.inter_variable, 500), variable(R.font.inter_variable, 600),
-    variable(R.font.inter_variable, 700), variable(R.font.inter_variable, 800),
+    variable(R.font.jakarta_variable, 400), variable(R.font.jakarta_variable, 500), variable(R.font.jakarta_variable, 600),
+    variable(R.font.jakarta_variable, 700), variable(R.font.jakarta_variable, 800),
 )
 
 internal fun zuriTypography(): Typography {
@@ -32,13 +32,13 @@ internal fun zuriTypography(): Typography {
         fontFamily = Jakarta, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = track.em,
     )
     return base.copy(
-        displayLarge = head(66.0, 700, 70, -0.045),
-        displayMedium = head(44.0, 700, 48, -0.04),
-        displaySmall = head(38.0, 700, 44, -0.04),
-        headlineLarge = head(32.0, 700, 38, -0.035),
-        headlineMedium = head(26.0, 700, 32),
-        headlineSmall = head(22.0, 700, 28, -0.03),
-        titleLarge = head(19.0, 700, 24, -0.03),
+        displayLarge = head(60.0, 800, 62, -0.03),
+        displayMedium = head(42.0, 800, 46, -0.025),
+        displaySmall = head(36.0, 800, 40, -0.02),
+        headlineLarge = head(29.0, 800, 34, -0.02),
+        headlineMedium = head(25.0, 700, 30, -0.015),
+        headlineSmall = head(22.0, 700, 27, -0.01),
+        titleLarge = head(19.0, 700, 24, -0.01),
         titleMedium = body(15.0, 700, 20.0),
         titleSmall = body(14.0, 700, 18.0),
         bodyLarge = body(15.5, 400, 22.5),

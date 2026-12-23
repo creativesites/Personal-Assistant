@@ -14,7 +14,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 
-/** Universe radius scale: controls 18, cards 24, sheets 30 (chips are pills). */
+/** Town radius scale: rounded and friendly; controls 18, cards 24, sheets 30 (chips are pills). */
 internal val ZuriShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(14.dp),

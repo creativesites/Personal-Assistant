@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="orbits_eyebrow">Your people</string>
-    <string name="orbits_title">Orbits</string>
+    <string name="orbits_title">Neighbours</string>
     <string name="orbits_thriving">%1$d thriving</string>
-    <string name="orbits_empty_t">Your orbits fill as you chat</string>
-    <string name="orbits_empty_b">Everyone you talk to one-to-one appears here, closer the healthier your connection. Zuri works it out on this phone from your chats.</string>
-    <string name="orbits_all">All orbits</string>
+    <string name="orbits_empty_t">Your street fills as you chat</string>
+    <string name="orbits_empty_b">Everyone you talk to one-to-one moves in here, closer to your house the healthier your connection. Zuri works it out on this phone from your chats.</string>
+    <string name="orbits_all">Everyone</string>
     <string name="orbits_attention">Needs attention</string>
     <string name="orbits_dormant">Dormant</string>
-    <string name="orbits_map_description">Your people in orbit, closer is healthier: %1$s</string>
+    <string name="orbits_map_description">Your people as houses around yours, closer is healthier: %1$s</string>
     <string name="orbits_warming">Warming ↑</string>
     <string name="orbits_cooling">Cooling ↓</string>
     <string name="orbits_health">Warmth %1$d</string>

@@ -42,13 +42,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.components.SectionHeader
-import app.zuri.android.core.ui.theme.CoreSkin
+import app.zuri.android.core.ui.theme.PipSkin
 import app.zuri.android.core.ui.theme.FolkSkins
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.town.Eyebrow
-import app.zuri.android.core.ui.town.OrbitBody
-import app.zuri.android.core.ui.town.OrbitRing
-import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.SpotShape
+import app.zuri.android.core.ui.town.Village
 import app.zuri.android.core.ui.town.ScreenTitle
 import app.zuri.android.core.ui.town.TownChip
 import app.zuri.android.core.ui.town.deepCard
@@ -98,7 +99,7 @@ fun StudioHubContent(
                 Eyebrow(stringResource(R.string.studio_subtitle))
                 ScreenTitle(stringResource(R.string.studio_title))
             }
-            BusinessOrbit(onOpen)
+            MarketSquare(onOpen)
             StudioState(ui, onRetry) { hub ->
                 hub.brief?.let { BriefCard(it) }
                 hub.pulse?.let { p ->
@@ -166,9 +167,9 @@ fun StudioHubContent(
     }
 }
 
-/** The five sections as planets around the business's core; tap a planet to open it. */
+/** The business as a market square: each section is a stall around your shop; tap one to open it. */
 @Composable
-private fun BusinessOrbit(onOpen: (StudioSection) -> Unit) {
+private fun MarketSquare(onOpen: (StudioSection) -> Unit) {
     val u = Zuri.town
     val names = listOf(
         StudioSection.CUSTOMERS to stringResource(R.string.studio_customers), StudioSection.LEADS to stringResource(R.string.studio_leads),
@@ -176,15 +177,16 @@ private fun BusinessOrbit(onOpen: (StudioSection) -> Unit) {
         StudioSection.PROJECTS to stringResource(R.string.studio_projects), StudioSection.CATALOG to stringResource(R.string.studio_catalog),
         StudioSection.SUPPLIERS to stringResource(R.string.studio_suppliers),
     )
-    val bodies = names.mapIndexed { i, (s, label) ->
-        OrbitBody(s.name, FolkSkins[(i * 2 + 1) % FolkSkins.size], (34 - i * 2).dp, (if (i % 2 == 0) 112 else 150).dp, i * 60f + (if (i % 2 == 0) 0f else 30f), speed = 1, label = label)
+    // Six stalls around the shop, evenly spaced so each has room for its sign.
+    val stalls = names.mapIndexed { i, (s, label) ->
+        TownSpot(s.name, FolkSkins[(i * 2 + 1) % FolkSkins.size], 38.dp, 134.dp, (i * Math.PI / 3).toFloat(), shape = SpotShape.Stall, name = label)
     }
-    OrbitSystem(
-        bodies = bodies,
-        rings = listOf(OrbitRing(112.dp, u.brook.copy(alpha = 0.45f)), OrbitRing(150.dp, u.primary.copy(alpha = 0.4f), dashed = true)),
-        center = CoreSkin, centerSize = 56.dp, centerLabel = "Z", height = 290.dp, tiltDeg = 66f, periodMs = 70_000,
+    Village(
+        spots = stalls,
+        paths = listOf(TownPath(134.dp, u.marigold.copy(alpha = 0.45f), dashed = true), TownPath(66.dp, u.brook.copy(alpha = 0.3f))),
+        center = PipSkin, centerSize = 58.dp, height = 270.dp,
         description = stringResource(R.string.studio_orbit_desc),
-        onBody = { key -> StudioSection.entries.firstOrNull { it.name == key }?.let(onOpen) },
+        onSpot = { key -> StudioSection.entries.firstOrNull { it.name == key }?.let(onOpen) },
     )
 }
 

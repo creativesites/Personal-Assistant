@@ -27,9 +27,9 @@
     <string name="today_waiting_low">seems down</string>
     <string name="today_waiting_since">since %1$s</string>
     <string name="today_waiting_media">Photo, voice note or file</string>
-    <string name="missions_title">Missions</string>
-    <string name="missions_count">%1$d nudges in orbit</string>
-    <string name="missions_clear_t">Orbit clear</string>
+    <string name="missions_title">Errands</string>
+    <string name="missions_count">%1$d waiting for you</string>
+    <string name="missions_clear_t">All caught up</string>
     <string name="missions_clear_b">Nothing needs you right now. Zuri checks again through the day.</string>
     <string name="missions_clear_done">%1$d of %2$d done today. Nothing else needs you right now.</string>
     <string name="mission_reconnect">Check in</string>

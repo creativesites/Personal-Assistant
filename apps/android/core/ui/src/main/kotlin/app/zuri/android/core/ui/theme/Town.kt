@@ -5,9 +5,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Zuri Universe tokens (docs/MOBILE_UNIVERSE_DESIGN.md §3). The owner is the sun, contacts are
- * planets, relationship health is orbital distance. The spec's night sky is the default; the
- * daylight sky is the same roles in light tints, for owners who pick Light (owner decision 2026-11-28).
+ * Zuri Town tokens: the app shares the palette of the 3D town (feature/town, ui/style.gd). People
+ * are neighbours with houses, a healthy relationship has flowers and a lit window, and cards are
+ * chunky paper with a solid edge underneath. Day is the default look; Dusk is the dark theme.
  */
 @Immutable
 data class TownColors(
@@ -16,83 +16,90 @@ data class TownColors(
     val sky: List<Color>,
     val ground: Color,
     val paper: Color,
-    /** Text: primary, body, labels (labels keep ≥ 4.5:1 on [space]). */
+    /** Text: headings, body, labels. */
     val ink: Color,
     val inkSoft: Color,
     val inkMuted: Color,
+    /** Emerald: the brand. [primarySoft] is its text form on tinted surfaces. */
     val primary: Color,
     val primarySoft: Color,
+    /** Water blue: information. */
     val brook: Color,
     val sun: Color,
+    /** Green: healthy, done. */
     val leaf: Color,
+    /** Coral: waiting, needs care. */
     val coral: Color,
+    /** Marigold, deep enough to read as text. */
     val marigold: Color,
-    /** Glass surfaces: translucent gradient over the sky plus a hairline. */
+    /** Card fill, its quieter shade, the hairline around it and the solid edge underneath. */
     val card: Color,
     val cardShade: Color,
     val outline: Color,
-    /** Opaque deep cards: sheets, holo drafts, missions. */
+    val edge: Color,
+    /** Sheets and drafts. */
     val cardTop: Color,
     val cardBottom: Color,
-    /** Nebula clouds and star colours in the sky. */
-    val nebulaClouds: List<Color>,
-    val starColors: List<Color>,
-    /** Dock / chrome fill. */
+    /** Far and near hills behind every screen. */
+    val hills: List<Color>,
+    /** Dock fill. */
     val chrome: Color,
 )
 
-/** Primary CTA, the owner's bubbles: violet → purple → cyan. Same in both skies. */
-val LaunchGradient = listOf(Color(0xFF6A45FF), Color(0xFF9B5CFF), Color(0xFF3EC6E0))
-val OutgoingGradient = listOf(Color(0xFF6A45FF), Color(0xFF9B5CFF))
+/** Accents for the owner's bubbles and selected pills: emerald, with white text. */
+val LaunchGradient = listOf(Color(0xFF0B6B55), Color(0xFF12806A), Color(0xFF14917A))
+val OutgoingGradient = listOf(Color(0xFF0B6B55), Color(0xFF127A62))
+
+/** The main call to action is a marigold block with a deeper edge, as in the town. */
+val Marigold = Color(0xFFFFB224)
+val MarigoldDeep = Color(0xFFC27F00)
+val MarigoldInk = Color(0xFF2E1C00)
 
 internal val DuskTown = TownColors(
     night = true,
-    sky = listOf(Color(0xFF140F33), Color(0xFF070818), Color(0xFF03040B)),
-    ground = Color(0xFF03040B), paper = Color(0xFF070818),
-    ink = Color(0xFFEEF0FF), inkSoft = Color(0xFFB9BFE0), inkMuted = Color(0xFFA3AACC),
-    primary = Color(0xFF7C5CFF), primarySoft = Color(0xFFCFC4FF), brook = Color(0xFF7DF9FF),
-    sun = Color(0xFFFF9E4A), leaf = Color(0xFF5BF5B0), coral = Color(0xFFFF966E), marigold = Color(0xFFFFB86B),
-    card = Color(0x1CFFFFFF), cardShade = Color(0x08FFFFFF), outline = Color(0x21FFFFFF),
-    cardTop = Color(0xF21C1842), cardBottom = Color(0xF50A0B1E),
-    nebulaClouds = listOf(Color(0x617C5CFF), Color(0x333EE6E0), Color(0x2BFF78AA)),
-    starColors = listOf(Color(0xD9FFFFFF), Color(0xE6AAC8FF), Color(0xF2FFD2AA)),
-    chrome = Color(0xB80C0C20),
+    sky = listOf(Color(0xFF14233F), Color(0xFF17323D), Color(0xFF11281F)),
+    ground = Color(0xFF0E201A), paper = Color(0xFF14302A),
+    ink = Color(0xFFFFF6E4), inkSoft = Color(0xFFD9E9DF), inkMuted = Color(0xFFA9C4B8),
+    primary = Color(0xFF4CC9A0), primarySoft = Color(0xFFA6EBD2), brook = Color(0xFF86D4F2),
+    sun = Color(0xFFFFC24D), leaf = Color(0xFF7BDC8F), coral = Color(0xFFFF9C85), marigold = Color(0xFFFFCC66),
+    card = Color(0xFF1D3B34), cardShade = Color(0xFF19342E), outline = Color(0x24FFF6E4), edge = Color(0xFF09150F),
+    cardTop = Color(0xFF22443C), cardBottom = Color(0xFF1B3831),
+    hills = listOf(Color(0xFF173A2D), Color(0xFF1C462F)),
+    chrome = Color(0xFF1B3831),
 )
 
-/** The daylight sky: the same roles over a pale dawn gradient, with deeper accents for contrast. */
 internal val DayTown = TownColors(
     night = false,
-    sky = listOf(Color(0xFFE7E3FF), Color(0xFFF1F2FF), Color(0xFFFBFBFF)),
-    ground = Color(0xFFFBFBFF), paper = Color(0xFFF1F2FF),
-    ink = Color(0xFF12142B), inkSoft = Color(0xFF353A5E), inkMuted = Color(0xFF575E82),
-    primary = Color(0xFF5B3DF5), primarySoft = Color(0xFF4A32C9), brook = Color(0xFF0E7490),
-    sun = Color(0xFFE8711A), leaf = Color(0xFF047857), coral = Color(0xFFC2410C), marigold = Color(0xFFB45309),
-    card = Color(0xC7FFFFFF), cardShade = Color(0x8CFFFFFF), outline = Color(0x1F2A2466),
-    cardTop = Color(0xFAFFFFFF), cardBottom = Color(0xF5F3F1FF),
-    nebulaClouds = listOf(Color(0x4D9B7BFF), Color(0x3366E3F0), Color(0x2EFF9EC4)),
-    starColors = listOf(Color(0x597C5CFF), Color(0x4D3EA6E0), Color(0x59FF9E4A)),
-    chrome = Color(0xE6FFFFFF),
+    sky = listOf(Color(0xFFC3EBEE), Color(0xFFE8F7EF), Color(0xFFFFF8EA)),
+    ground = Color(0xFFFFF8EA), paper = Color(0xFFFFF3DD),
+    ink = Color(0xFF0F2A24), inkSoft = Color(0xFF2C463F), inkMuted = Color(0xFF4F665E),
+    primary = Color(0xFF0B6B55), primarySoft = Color(0xFF07503F), brook = Color(0xFF0F6C90),
+    sun = Color(0xFFFFB224), leaf = Color(0xFF1A7A46), coral = Color(0xFFB93A25), marigold = Color(0xFF8D5800),
+    card = Color(0xFFFFFCF4), cardShade = Color(0xFFFFF4E0), outline = Color(0x1C0F2A24), edge = Color(0xFFE3D3B2),
+    cardTop = Color(0xFFFFFDF8), cardBottom = Color(0xFFFFF8EA),
+    hills = listOf(Color(0xFFC4E5AC), Color(0xFFA6D690)),
+    chrome = Color(0xFFFFFCF4),
 )
 
 val LocalTown = staticCompositionLocalOf { DuskTown }
 
-/** A planet's surface: highlight, body, shadow. */
+/** A neighbour's colours: highlight, body (holds white initials) and the edge underneath. */
 @Immutable
 data class FolkSkin(val highlight: Color, val body: Color, val shadow: Color)
 
 val FolkSkins = listOf(
-    FolkSkin(Color(0xFFFFD6F0), Color(0xFFFF6FB5), Color(0xFF7A1650)), // rose
-    FolkSkin(Color(0xFFFFF0D0), Color(0xFFFFB86B), Color(0xFF7A3A0A)), // amber
-    FolkSkin(Color(0xFFD8FFFB), Color(0xFF3EE6E0), Color(0xFF0B5A62)), // teal
-    FolkSkin(Color(0xFFE5F9D8), Color(0xFF7BE06A), Color(0xFF1D5A12)), // moss
-    FolkSkin(Color(0xFFE0E6FF), Color(0xFF6F8BFF), Color(0xFF16236E)), // cobalt
-    FolkSkin(Color(0xFFEDE0FF), Color(0xFFA57BFF), Color(0xFF341670)), // amethyst
-    FolkSkin(Color(0xFFFFF6C8), Color(0xFFF5D547), Color(0xFF6E5A06)), // citrine
-    FolkSkin(Color(0xFFFFE0D6), Color(0xFFFF8A6B), Color(0xFF6E200F)), // coral
+    FolkSkin(Color(0xFFFFC9D9), Color(0xFFD64E7A), Color(0xFF9B2D54)), // rose
+    FolkSkin(Color(0xFFFFE0AA), Color(0xFFCB7712), Color(0xFF8C5008)), // amber
+    FolkSkin(Color(0xFFC1F1E9), Color(0xFF12897B), Color(0xFF08594F)), // teal
+    FolkSkin(Color(0xFFD7F2C2), Color(0xFF468C32), Color(0xFF2B5E1C)), // moss
+    FolkSkin(Color(0xFFCCDEFF), Color(0xFF3A6BC8), Color(0xFF22447F)), // cobalt
+    FolkSkin(Color(0xFFE9D4F7), Color(0xFF8752AF), Color(0xFF57307A)), // plum
+    FolkSkin(Color(0xFFFFEDB0), Color(0xFFA98008), Color(0xFF735503)), // ochre
+    FolkSkin(Color(0xFFFFD2C6), Color(0xFFD95B3E), Color(0xFF94341F)), // coral
 )
-val SunSkin = FolkSkin(Color(0xFFFFE1A8), Color(0xFFFF9E4A), Color(0xFFB5361E))
-val CoreSkin = FolkSkin(Color(0xFFE9E3FF), Color(0xFF9B7BFF), Color(0xFF1B1150))
-val ClearSkin = FolkSkin(Color(0xFFBFFFE6), Color(0xFF5BF5B0), Color(0xFF0E5E43))
+val SunSkin = FolkSkin(Color(0xFFFFEBB8), Color(0xFFE79A0C), Color(0xFFA86A00))
+val PipSkin = FolkSkin(Color(0xFFCBF4E4), Color(0xFF12806A), Color(0xFF063F32))
+val ClearSkin = FolkSkin(Color(0xFFC8F5DA), Color(0xFF2A9A5C), Color(0xFF15613A))
 
 /** Same hash as the mobile app's skinFor, so a person is the same colour everywhere, forever. */
 fun skinFor(seed: String): FolkSkin {
@@ -118,5 +125,5 @@ fun TownColors.bandColor(b: HealthBand): Color = when (b) {
     HealthBand.Thriving -> leaf
     HealthBand.Steady -> brook
     HealthBand.Drifting -> coral
-    HealthBand.Dormant -> if (night) Color(0xFF8F97BD) else Color(0xFF6B7194)
+    HealthBand.Dormant -> inkMuted
 }

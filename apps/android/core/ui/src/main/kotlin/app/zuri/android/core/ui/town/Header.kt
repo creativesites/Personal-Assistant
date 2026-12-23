@@ -1,6 +1,6 @@
 package app.zuri.android.core.ui.town
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -22,9 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.Zuri
 
 /**
- * The Universe header (spec §4): an optional back arrow, an uppercase eyebrow and the big Space
- * Grotesk title, with a status pill or actions on the right. Every hub and detail screen uses it
+ * The town header: an optional back arrow, an uppercase eyebrow and the big display title, with a
+ * status pill or actions on the right. Every hub and detail screen uses it
  * (DetailTopBar delegates here), so screens read as one system. Long titles (a document's or a
  * person's name) step down a size and wrap to two lines.
  */
@@ -70,7 +69,7 @@ fun TownHeader(
     }
 }
 
-/** A floating glass tile with a glowing ring around a count: the Today / Memory stat row. */
+/** A bobbing card with a count on a colour badge: the Today / Memory stat row. */
 @Composable
 fun CountTile(value: Int, label: String, color: Color, index: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val u = Zuri.town
@@ -83,11 +82,7 @@ fun CountTile(value: Int, label: String, color: Color, index: Int, modifier: Mod
             .padding(vertical = 12.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(44.dp)) {
-                drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.45f), Color.Transparent), center, size.minDimension / 2))
-                drawCircle(color.copy(alpha = 0.55f), size.minDimension * 0.36f, style = Stroke(1.5.dp.toPx()))
-            }
+        Box(Modifier.size(44.dp).background(color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
             Text(value.toString(), style = MaterialTheme.typography.titleLarge, color = u.ink)
         }
         Spacer(Modifier.height(4.dp))

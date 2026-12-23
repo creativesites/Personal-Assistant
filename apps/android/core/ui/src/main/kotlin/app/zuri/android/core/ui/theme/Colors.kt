@@ -27,62 +27,59 @@ data class ZuriColors(
 )
 
 /**
- * Zuri's app-wide colours, now drawn from the Universe sky (Universe.kt): [dark] means the night
- * sky. Surfaces are translucent glass so the starfield shows through; the context tint still marks
- * the active workspace.
+ * Zuri's app-wide colours, drawn from the town (Town.kt): [dark] means dusk. Cards are solid paper;
+ * the context tint still marks the active workspace.
  */
 internal fun zuriColors(dark: Boolean, tint: ZuriTint): ZuriColors {
     val u = if (dark) DuskTown else DayTown
     return if (dark) ZuriColors(
         dark = true, tint = tint, ctx = tint.base, ctxWeak = tint.weakDark, ctxInk = tint.inkDark,
-        brand = u.primary, surface2 = Color(0x14FFFFFF), surface3 = Color(0x24FFFFFF),
-        muted = u.inkMuted, faint = Color(0xFF7D84A8), line = u.outline,
-        ok = u.leaf, okWeak = Color(0x265BF5B0),
-        warn = u.marigold, warnWeak = Color(0x26FFB86B),
-        bad = Color(0xFFFF7A85), badWeak = Color(0x29FF7A85),
+        brand = u.primary, surface2 = Color(0x14FFF6E4), surface3 = Color(0x26FFF6E4),
+        muted = u.inkMuted, faint = Color(0xFF7F998E), line = u.outline,
+        ok = u.leaf, okWeak = Color(0x2E7BDC8F),
+        warn = u.marigold, warnWeak = Color(0x2EFFCC66),
+        bad = Color(0xFFFF8F8F), badWeak = Color(0x2EFF8F8F),
     ) else ZuriColors(
         dark = false, tint = tint, ctx = tint.base, ctxWeak = tint.weakLight, ctxInk = tint.inkLight,
-        brand = u.primary, surface2 = Color(0xB3FFFFFF), surface3 = Color(0x1A2A2466),
-        muted = u.inkMuted, faint = Color(0xFF7A80A0), line = u.outline,
-        ok = u.leaf, okWeak = Color(0x1F047857),
-        warn = u.marigold, warnWeak = Color(0x1FB45309),
-        bad = Color(0xFFC2343B), badWeak = Color(0x1FC2343B),
+        brand = u.primary, surface2 = Color(0xFFF7EEDB), surface3 = Color(0x1F0F2A24),
+        muted = u.inkMuted, faint = Color(0xFF76877F), line = u.outline,
+        ok = u.leaf, okWeak = Color(0x241A7A46),
+        warn = u.marigold, warnWeak = Color(0x33FFB224),
+        bad = Color(0xFFB3261E), badWeak = Color(0x1FB3261E),
     )
 }
 
-/** Material slots: violet nebula is the primary; surfaces stay clear so the sky shows; sheets are deep cards. */
+/** Material slots, so stock components (sheets, fields, switches, menus) belong to the town too. */
 internal fun materialScheme(c: ZuriColors): ColorScheme {
     val u = if (c.dark) DuskTown else DayTown
-    val card = if (c.dark) Color(0xFF15123A) else Color(0xFFFFFFFF)
-    val cardHigh = if (c.dark) Color(0xFF1E1A4A) else Color(0xFFF3F1FF)
     return if (c.dark) darkColorScheme(
-        primary = u.primary, onPrimary = Color.White,
-        primaryContainer = Color(0x407C5CFF), onPrimaryContainer = u.primarySoft,
+        primary = u.primary, onPrimary = Color(0xFF05271D),
+        primaryContainer = Color(0xFF205A48), onPrimaryContainer = u.primarySoft,
         secondary = u.brook, onSecondary = u.ground,
-        secondaryContainer = Color(0x2E7DF9FF), onSecondaryContainer = u.brook,
-        tertiary = u.sun,
+        secondaryContainer = Color(0xFF2B5347), onSecondaryContainer = u.ink,
+        tertiary = u.sun, onTertiary = MarigoldInk,
         background = u.paper, onBackground = u.ink,
         surface = Color.Transparent, onSurface = u.ink,
         surfaceVariant = c.surface2, onSurfaceVariant = u.inkMuted,
-        surfaceContainerLowest = u.ground, surfaceContainerLow = card,
-        surfaceContainer = card, surfaceContainerHigh = cardHigh,
-        surfaceContainerHighest = cardHigh,
+        surfaceContainerLowest = u.ground, surfaceContainerLow = u.cardBottom,
+        surfaceContainer = u.card, surfaceContainerHigh = u.cardTop,
+        surfaceContainerHighest = u.cardTop,
         outline = c.faint, outlineVariant = u.outline,
         error = c.bad, onError = Color.Black, errorContainer = c.badWeak, onErrorContainer = c.bad,
         inverseSurface = u.ink, inverseOnSurface = u.ground,
-        scrim = Color(0xCC03040B),
+        scrim = Color(0xCC06120E),
     ) else lightColorScheme(
         primary = u.primary, onPrimary = Color.White,
-        primaryContainer = Color(0x265B3DF5), onPrimaryContainer = u.primarySoft,
+        primaryContainer = Color(0xFFD5EFE3), onPrimaryContainer = u.primarySoft,
         secondary = u.brook, onSecondary = Color.White,
-        secondaryContainer = Color(0x1F0E7490), onSecondaryContainer = u.brook,
-        tertiary = u.sun,
+        secondaryContainer = Color(0xFFDFF1E6), onSecondaryContainer = u.ink,
+        tertiary = u.sun, onTertiary = MarigoldInk,
         background = u.paper, onBackground = u.ink,
         surface = Color.Transparent, onSurface = u.ink,
         surfaceVariant = c.surface2, onSurfaceVariant = u.inkMuted,
-        surfaceContainerLowest = Color.White, surfaceContainerLow = card,
-        surfaceContainer = card, surfaceContainerHigh = cardHigh,
-        surfaceContainerHighest = cardHigh,
+        surfaceContainerLowest = Color.White, surfaceContainerLow = u.cardBottom,
+        surfaceContainer = u.card, surfaceContainerHigh = u.cardTop,
+        surfaceContainerHighest = Color(0xFFF4EAD3),
         outline = c.faint, outlineVariant = u.outline,
         error = c.bad, onError = Color.White, errorContainer = c.badWeak, onErrorContainer = c.bad,
         inverseSurface = u.ink, inverseOnSurface = Color.White,

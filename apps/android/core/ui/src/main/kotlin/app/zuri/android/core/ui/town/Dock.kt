@@ -41,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.CoreSkin
+import app.zuri.android.core.ui.theme.SunSkin
 import app.zuri.android.core.ui.theme.Jakarta
 import app.zuri.android.core.ui.theme.Zuri
 
@@ -54,8 +54,8 @@ val DockHeight: Dp = 74.dp
 fun dockClearance(): Dp = DockHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp) + 24.dp
 
 /**
- * The orbit dock (spec "Dock"): a floating glass pill above the gesture bar. Wing tabs show an icon,
- * a label and an ion dot when active; the [DockItem.core] tab is the raised, pulsing violet core.
+ * The town dock: a chunky paper bar above the gesture area. The selected tab sits on a mint pill;
+ * the [DockItem.core] tab is the raised marigold button in the middle.
  */
 @Composable
 fun Dock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -64,7 +64,7 @@ fun Dock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modifier
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp) + 6.dp
     Box(modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = bottom), contentAlignment = Alignment.BottomCenter) {
         Row(
-            Modifier.fillMaxWidth().height(DockHeight).clip(RoundedCornerShape(30.dp)).background(u.chrome).glass(RoundedCornerShape(30.dp)).padding(horizontal = 6.dp),
+            Modifier.fillMaxWidth().height(DockHeight).glass(RoundedCornerShape(30.dp)).background(u.chrome).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround,
         ) {
             items.forEachIndexed { i, item ->
@@ -73,21 +73,21 @@ fun Dock(items: List<DockItem>, selected: Int, onSelect: (Int) -> Unit, modifier
                 if (item.core) {
                     Spacer(Modifier.size(76.dp))
                 } else {
-                    val c = if (on) u.ink else u.inkMuted
+                    val c = if (on) u.primarySoft else u.inkMuted
                     Column(
-                        Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp))
+                        Modifier.widthIn(min = 60.dp).heightIn(min = 58.dp).clip(RoundedCornerShape(20.dp))
+                            .background(if (on) u.primary.copy(alpha = 0.14f) else Color.Transparent)
                             .semantics { this.selected = on; contentDescription = item.label }
                             .clickable(role = Role.Tab, onClick = go),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
                         Box {
                             Icon(item.icon, null, tint = c, modifier = Modifier.size(24.dp))
-                            if (item.badge > 0) Badge(Modifier.align(Alignment.TopEnd).offset(8.dp, (-4).dp), containerColor = u.brook, contentColor = u.ground) {
+                            if (item.badge > 0) Badge(Modifier.align(Alignment.TopEnd).offset(8.dp, (-4).dp), containerColor = Color(0xFFB93A25), contentColor = Color.White) {
                                 Text(if (item.badge > 99) "99+" else item.badge.toString(), fontSize = 9.sp)
                             }
                         }
                         Text(item.label, color = c, fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.2.sp, maxLines = 1)
-                        Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(if (on) u.brook else Color.Transparent))
                     }
                 }
             }
@@ -112,10 +112,10 @@ private fun CoreButton(item: DockItem, on: Boolean, modifier: Modifier, onClick:
     ) {
         Canvas(Modifier.size(76.dp)) {
             val halo = if (p < 0.8f) 0.7f * (1 - p / 0.8f) else 0f
-            drawCircle(Color(0xCC9B7BFF).copy(alpha = halo), size.minDimension / 2 * 0.87f * (1 + 0.7f * p), style = Stroke(3.dp.toPx()))
-            drawCircle(if (u.night) Color(0xEB05060F) else Color(0xF2FFFFFF), size.minDimension / 2 * 0.95f)
+            drawCircle(Color(0xFFFFB224).copy(alpha = halo), size.minDimension / 2 * 0.82f * (1 + 0.22f * p), style = Stroke(3.dp.toPx()))
+            drawCircle(u.chrome, size.minDimension / 2 * 0.94f)
         }
-        Face(60.dp, CoreSkin, glow = true) { Icon(item.icon, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
-        if (on) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp).size(4.dp).clip(CircleShape).background(u.brook))
+        Face(62.dp, SunSkin) { Icon(item.icon, null, tint = Color.White, modifier = Modifier.padding(bottom = 4.dp).size(26.dp)) }
+        if (on) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp).size(5.dp).clip(CircleShape).background(u.primary))
     }
 }

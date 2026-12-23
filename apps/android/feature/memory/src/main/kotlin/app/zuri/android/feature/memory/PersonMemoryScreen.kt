@@ -29,9 +29,11 @@ import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
 import app.zuri.android.core.ui.town.LoadingOrb
-import app.zuri.android.core.ui.town.OrbitBody
-import app.zuri.android.core.ui.town.OrbitRing
-import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.SpotShape
+import app.zuri.android.core.ui.town.Village
+import app.zuri.android.core.ui.town.villageAngle
 import app.zuri.android.core.ui.town.glass
 import app.zuri.android.domain.memory.HubMemory
 
@@ -57,15 +59,15 @@ fun PersonMemoryRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, vm: Pers
                     val mems = s.value.memories
                     val moons = mems.take(12).mapIndexed { i, m ->
                         val c = kindColor(m.kind)
-                        OrbitBody(m.source + ":" + m.id, FolkSkin(c.copy(alpha = 1f), c, c.copy(red = c.red * 0.4f, green = c.green * 0.4f, blue = c.blue * 0.4f)),
-                            if (m.owed) 22.dp else 16.dp, (if (i % 2 == 0) 104 else 140).dp, i * (360f / mems.take(12).size.coerceAtLeast(1)), pulse = m.owed)
+                        TownSpot(m.source + ":" + m.id, FolkSkin(c.copy(alpha = 1f), c, c.copy(red = c.red * 0.4f, green = c.green * 0.4f, blue = c.blue * 0.4f)),
+                            if (m.owed) 22.dp else 16.dp, (if (i % 2 == 0) 104 else 140).dp, villageAngle(i), pulse = m.owed, shape = SpotShape.Token)
                     }
-                    OrbitSystem(
-                        bodies = moons,
-                        rings = listOf(OrbitRing(104.dp, u.brook.copy(alpha = 0.4f)), OrbitRing(140.dp, u.primary.copy(alpha = 0.35f), dashed = true)),
-                        center = skinFor(vm.contactId), centerSize = 64.dp, centerLabel = initialOf(name), height = 300.dp, periodMs = 90_000,
+                    Village(
+                        spots = moons,
+                        paths = listOf(TownPath(104.dp, u.brook.copy(alpha = 0.4f)), TownPath(140.dp, u.primary.copy(alpha = 0.35f), dashed = true)),
+                        center = skinFor(vm.contactId), centerSize = 56.dp, centerShape = SpotShape.House, centerLabel = name.substringBefore(' '), height = 300.dp,
                         description = stringResource(R.string.hub_person_orbit, mems.size),
-                        onBody = { key -> picked = mems.firstOrNull { it.source + ":" + it.id == key } },
+                        onSpot = { key -> picked = mems.firstOrNull { it.source + ":" + it.id == key } },
                     )
                     val owed = mems.count { it.owed }
                     if (owed > 0) Text(stringResource(R.string.hub_owed, owed), style = MaterialTheme.typography.titleMedium, color = u.marigold, modifier = Modifier.padding(horizontal = 20.dp))

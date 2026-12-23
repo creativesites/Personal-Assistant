@@ -47,7 +47,7 @@
         <item quantity="other">%1$d to check</item>
     </plurals>
     <string name="hub_pill_clear">All checked</string>
-    <string name="hub_core_desc">%1$d memories orbiting Zuri. Tap one to act on it.</string>
+    <string name="hub_core_desc">%1$d memories gathered around Pip. Tap one to act on it.</string>
     <string name="hub_stat_streak">Day streak</string>
     <string name="hub_stat_check">To check</string>
     <string name="hub_stat_owed">Still owed</string>
@@ -81,7 +81,7 @@
     <string name="hub_purge_keep">Keep them</string>
     <string name="hub_person">Person</string>
     <string name="hub_person_s">Everything Zuri knows about them</string>
-    <string name="hub_person_orbit">%1$d memories orbiting this person; promises still owed pulse. Tap one to act on it.</string>
+    <string name="hub_person_orbit">%1$d memories gathered at this person\'s house; promises still owed ripple. Tap one to act on it.</string>
     <string name="hub_owed">%1$d still owed between you</string>
     <string name="hub_upcoming">Coming up</string>
     <string name="hub_everything">Everything</string>

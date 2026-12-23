@@ -51,7 +51,7 @@
     <string name="tl_goal_progress">Goal progress</string>
     <string name="tl_goal_achieved">Goal achieved</string>
     <string name="tl_goal_other">Goal</string>
-    <string name="tl_mission">Mission done</string>
+    <string name="tl_mission">Errand done</string>
     <string name="tl_promise">Promise kept</string>
     <string name="tl_warmer">Getting closer</string>
     <string name="tl_cooler">Drifting</string>

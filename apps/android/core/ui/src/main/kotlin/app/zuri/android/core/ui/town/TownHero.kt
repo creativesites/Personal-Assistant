@@ -1,112 +1,76 @@
 package app.zuri.android.core.ui.town
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import app.zuri.android.core.ui.theme.FolkSkin
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.zuri.android.core.ui.theme.Bricolage
-
-/** The Ignition world: violet, banded, ringed (spec §4.1). */
-val IgnitionSkin = FolkSkin(Color(0xFFC9BBFF), Color(0xFF8C6BFF), Color(0xFF160C45))
+import app.zuri.android.core.ui.theme.Zuri
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * The Ignition hero (spec §4.1): a banded, ringed planet with two moons, floating above the sky
- * inside a breathing atmosphere. Used where Zuri opens: sign-in and the app lock. Decorative only.
+ * The picture of the town where Zuri opens (sign-in and the app lock): a small round hill of
+ * cottages with Pip looping above it. [size] is the hill's width scale. Decorative only.
  */
 @Composable
 fun TownHero(modifier: Modifier = Modifier, size: Dp = 176.dp, height: Dp = 300.dp) {
-    val float by loop(6000, pingPong = true, rest = 0.5f, label = "heroFloat")
-    val atmo = loop(5000, pingPong = true, rest = 0.5f, label = "heroAtmo")
-    val bands = loop(14_000, label = "heroBands")
-    OrbitSystem(
-        bodies = listOf(
-            OrbitBody("moon", FolkSkin(Color.White, Color(0xFF7DF9FF), Color(0xFF137C8A)), 18.dp, size * 0.85f, 0.35f, speed = 2),
-            OrbitBody("moon2", FolkSkin(Color(0xFFFFF4E0), Color(0xFFFFB86B), Color(0xFF8A4A12)), 12.dp, size * 0.98f, 3.49f, speed = 1),
-        ),
-        rings = listOf(
-            OrbitRing(size * 0.98f, Color.White.copy(alpha = 0.28f), dashed = true),
-            OrbitRing(size * 0.85f, Color(0xFF7DF9FF).copy(alpha = 0.6f), width = 2.dp),
-            OrbitRing(size * 0.72f, Color(0xFFFFAADC).copy(alpha = 0.16f), width = 9.dp),
-        ),
-        center = IgnitionSkin,
-        centerSize = size,
-        height = height,
-        tiltDeg = 76f,
-        periodMs = 17_000,
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics {}.graphicsLayer { translationY = -(float * 9.dp.toPx()) },
-        beforeCenter = { c, r ->
-            // The atmosphere: a violet-to-cyan halo that slowly breathes.
-            val v = atmo.value
-            val ar = r * 1.7f * (1f + 0.1f * v)
-            drawCircle(
-                Brush.radialGradient(
-                    0.45f to Color(0xFF8C6BFF).copy(alpha = 0.55f * (0.6f + 0.4f * v)),
-                    0.7f to Color(0xFF3EE6E0).copy(alpha = 0.15f * (0.6f + 0.4f * v)),
-                    1f to Color.Transparent,
-                    center = c, radius = ar,
-                ),
-                ar, c,
-            )
-        },
-        afterCenter = { c, r ->
-            // Cloud bands drifting across the face, then the night side darkening them.
-            val sphere = Path().apply { addOval(Rect(c, r)) }
-            clipPath(sphere) {
-                rotate(-10f, c) {
-                    val period = 32.dp.toPx() * (r * 2 / 176.dp.toPx()).coerceAtLeast(0.5f)
-                    val shift = bands.value * period
-                    var y = c.y - r * 1.4f + shift - period
-                    while (y < c.y + r * 1.4f) {
-                        drawRect(Color(0x477DF9FF), Offset(c.x - r * 1.5f, y + period * 0.44f), Size(r * 3f, period * 0.12f))
-                        drawRect(Color(0x33FF96D2), Offset(c.x - r * 1.5f, y + period * 0.62f), Size(r * 3f, period * 0.22f))
-                        y += period
-                    }
-                }
-                drawCircle(
-                    Brush.radialGradient(
-                        0f to Color(0xD903040B), 0.6f to Color(0x2603040B), 1f to Color.Transparent,
-                        center = Offset(c.x + 0.56f * r, c.y + 0.64f * r), radius = r * 1.4f,
-                    ),
-                    r, c,
-                )
-            }
-        },
-    )
+    val u = Zuri.town
+    val fly by loop(7000, rest = 0.12f, label = "heroFly")
+    val flap by loop(260, pingPong = true, rest = 0.6f, label = "heroFlap")
+    Canvas(modifier.fillMaxWidth().height(height).clearAndSetSemantics {}) {
+        val s = minOf(size.toPx() / 176f, this.size.height / 290f, this.size.width / 340f)
+        val c = Offset(this.size.width / 2, this.size.height * 0.64f)
+        val rx = 150 * s; val ry = 58 * s
+        // The island: an earth rim under a grassy top.
+        drawOval(if (u.night) Color(0xFF3A2A1C) else Color(0xFFC99A66), Offset(c.x - rx * 0.96f, c.y - ry + 30 * s), Size(rx * 1.92f, ry * 2))
+        drawOval(if (u.night) Color(0xFF0C2419) else Color(0xFF86B86F), Offset(c.x - rx, c.y - ry + 12 * s), Size(rx * 2, ry * 2))
+        drawOval(if (u.night) Color(0xFF1C4A33) else Color(0xFFBCE3A2), Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2))
+        drawArc(Color(0xFFF2DFB0).copy(alpha = if (u.night) 0.4f else 1f), 40f, 100f, false, Offset(c.x - rx * 0.6f, c.y - ry * 0.55f), Size(rx * 1.2f, ry * 1.3f), style = Stroke(9 * s, cap = StrokeCap.Round))
+        val leaf = if (u.night) Color(0xFF2A6B48) else Color(0xFF5FA653)
+        drawTree(Offset(c.x - 112 * s, c.y + 2 * s), 66 * s, leaf)
+        drawTree(Offset(c.x + 116 * s, c.y - 6 * s), 52 * s, leaf)
+        drawHouse(Offset(c.x - 58 * s, c.y - 4 * s), 66 * s, Color(0xFF3A6BC8), Color(0xFFDBE4F7), lit = u.night)
+        drawHouse(Offset(c.x + 64 * s, c.y + 4 * s), 72 * s, Color(0xFFD64E7A), Color(0xFFF6DBE4), lit = u.night)
+        drawHouse(Offset(c.x + 2 * s, c.y + 16 * s), 104 * s, Color(0xFFD95B3E), Color(0xFFF9E6AE), lit = true)
+        // Pip on a slow loop above the roofs.
+        val a = fly * 2 * PI
+        val p = Offset(c.x + (112 * s * cos(a)).toFloat(), c.y - 122 * s + (26 * s * sin(a * 2)).toFloat())
+        drawPip(p, 17 * s, flap * 2 - 1, facingLeft = sin(a) > 0)
+    }
 }
 
-/** The glowing Zuri wordmark under the Ignition planet (spec §4.1). [label] is read instead of "Zuri". */
+/** The Zuri wordmark under the town picture. [label] is read instead of "Zuri". */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier, label: String? = null) {
-    val u = app.zuri.android.core.ui.theme.Zuri.town
-    androidx.compose.material3.Text(
+    val u = Zuri.town
+    Text(
         "Zuri",
         modifier.semantics {
             heading()
             if (label != null) contentDescription = label
         },
         style = TextStyle(
-            fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 66.sp, lineHeight = 70.sp, letterSpacing = (-3).sp,
-            color = u.ink, shadow = Shadow(u.primary.copy(alpha = if (u.night) 0.75f else 0.35f), blurRadius = 48f),
+            fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 64.sp, lineHeight = 68.sp, letterSpacing = (-1.5).sp,
+            color = u.ink,
         ),
     )
 }

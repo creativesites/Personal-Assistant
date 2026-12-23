@@ -10,20 +10,23 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.dp
+import app.zuri.android.core.ui.theme.TownColors
 import app.zuri.android.core.ui.theme.Zuri
-import kotlin.math.sin
 
 /** A 0→1 value looping over [baseMs] × the motion setting; frozen at [rest] when animations are off. */
 @Composable
@@ -38,58 +41,76 @@ fun loop(baseMs: Int, pingPong: Boolean = false, rest: Float = 0f, label: String
     )
 }
 
-private data class Star(val x: Float, val y: Float, val r: Float)
-
-private fun stars(n: Int, seed: Long, size: Float): List<Star> {
-    var x = seed
-    fun rnd(): Float { x = (x * 16807) % 2147483647; return x / 2147483647f }
-    return List(n) { Star(rnd(), rnd() * 2f, size * (0.6f + rnd() * 0.8f)) }
-}
-
 /**
- * The sky behind every screen (spec §3.4 layer 1): the gradient, a slowly turning nebula and three
- * twinkling star layers drifting upward. Decorative only: no touch, no semantics.
+ * The town behind every screen: the sky (sun and drifting clouds by day, moon and fireflies at
+ * dusk) and two rolling hills at the foot of the screen. Decorative only: no touch, no semantics.
  */
 @Composable
 fun TownBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
     val u = Zuri.town
-    val layers = remember { listOf(stars(70, 7, 1.4f), stars(36, 29, 2.2f), stars(14, 101, 2.6f)) }
-    val tw = listOf(loop(3500, true, 1f, "tw1"), loop(6000, true, 1f, "tw2"), loop(9000, true, 1f, "tw3"))
-    val drift = listOf(loop(160_000, label = "d1"), loop(90_000, label = "d2"), loop(160_000, label = "d3"))
-    val neb by loop(40_000, true, label = "nebula")
+    val drift by loop(120_000, rest = 0.3f, label = "clouds")
+    val glow by loop(5000, pingPong = true, rest = 0.5f, label = "glow")
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
-            drawRect(Brush.verticalGradient(u.sky))
-            drawNebula(u.nebulaClouds, neb)
-            val density = density
-            layers.forEachIndexed { i, layer ->
-                val alpha = 0.35f + 0.65f * tw[i].value
-                val dy = drift[i].value * size.height
-                val color = u.starColors[i]
-                for (s in layer) {
-                    var y = s.y * size.height - dy
-                    if (y < -4f) y += size.height * 2
-                    if (y > size.height + 4f) continue
-                    drawCircle(color.copy(alpha = color.alpha * alpha), s.r * density / 2f, Offset(s.x * size.width, y))
-                }
+            drawRect(Brush.verticalGradient(0f to u.sky[0], 0.3f to u.sky[1], 0.62f to u.sky[2], 1f to u.sky[2]))
+            drawLights(u, glow)
+            val cloud = if (u.night) Color(0x12FFF6E4) else Color(0xD9FFFFFF)
+            val span = size.width * 1.6f
+            listOf(Triple(0.10f, 0.060f, 0.34f), Triple(0.55f, 0.145f, 0.24f), Triple(0.86f, 0.250f, 0.18f)).forEachIndexed { i, (x, y, w) ->
+                val px = ((x + drift * (1f - i * 0.22f)) % 1f) * span - size.width * 0.3f
+                drawCloud(Offset(px, size.height * y), size.width * w, cloud.copy(alpha = cloud.alpha * (1f - i * 0.2f)))
             }
+            drawHills(u)
         }
-        // Text without an explicit colour reads as ink on this sky (the old opaque Surface did this).
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides u.ink) { content() }
+        // Text without an explicit colour reads as ink on this sky.
+        CompositionLocalProvider(LocalContentColor provides u.ink) { content() }
     }
 }
 
-private fun DrawScope.drawNebula(clouds: List<Color>, v: Float) {
+/** The sun by day; the moon, stars and fireflies at dusk. */
+private fun DrawScope.drawLights(u: TownColors, glow: Float) {
+    val at = Offset(size.width * 0.86f, size.height * 0.075f)
+    if (!u.night) {
+        val r = 26.dp.toPx()
+        drawCircle(Brush.radialGradient(listOf(Color(0x66FFD76A), Color.Transparent), at, r * (2.6f + 0.3f * glow)), r * (2.6f + 0.3f * glow), at)
+        drawCircle(Color(0xFFFFD25C), r, at)
+    } else {
+        val r = 20.dp.toPx()
+        drawCircle(Brush.radialGradient(listOf(Color(0x40FFF3CF), Color.Transparent), at, r * 3f), r * 3f, at)
+        drawCircle(Color(0xFFFFF0C4), r, at)
+        drawCircle(u.sky[0], r * 0.86f, at + Offset(-r * 0.48f, -r * 0.28f))
+        var x = 7L
+        repeat(46) { i ->
+            x = (x * 16807) % 2147483647; val sx = x / 2147483647f
+            x = (x * 16807) % 2147483647; val sy = x / 2147483647f
+            val twinkle = if (i % 3 == 0) 0.35f + 0.65f * glow else 0.55f
+            drawCircle(Color(0xFFFFF6DA).copy(alpha = twinkle), (0.7f + (i % 3) * 0.45f).dp.toPx(), Offset(sx * size.width, sy * size.height * 0.46f))
+        }
+        repeat(9) { i ->
+            val fx = ((i * 0.37f + 0.08f) % 1f) * size.width
+            val fy = size.height * (0.80f + 0.15f * ((i * 0.53f) % 1f)) - glow * 8.dp.toPx() * (if (i % 2 == 0) 1 else -1)
+            drawCircle(Brush.radialGradient(listOf(Color(0x99FFE27A), Color.Transparent), Offset(fx, fy), 9.dp.toPx()), 9.dp.toPx(), Offset(fx, fy))
+            drawCircle(Color(0xFFFFEFA8), 1.6.dp.toPx(), Offset(fx, fy))
+        }
+    }
+}
+
+private fun DrawScope.drawHills(u: TownColors) {
     val w = size.width; val h = size.height
-    translate(-w * 0.08f * v, h * 0.04f * v) {
-        rotate(10f * v, Offset(w / 2, h / 2)) {
-            val spots = listOf(Offset(0.32f * w, 0.24f * h) to w * 0.62f, Offset(0.82f * w, 0.38f * h) to w * 0.5f, Offset(0.5f * w, 0.88f * h) to w * 0.7f)
-            spots.forEachIndexed { i, (c, r) ->
-                drawCircle(Brush.radialGradient(listOf(clouds[i], clouds[i].copy(alpha = 0f)), c, r), r, c)
-            }
-        }
-    }
+    val far = h - 112.dp.toPx(); val near = h - 68.dp.toPx()
+    drawPath(Path().apply {
+        moveTo(0f, far + 40.dp.toPx())
+        cubicTo(w * 0.18f, far - 14.dp.toPx(), w * 0.4f, far + 4.dp.toPx(), w * 0.55f, far + 34.dp.toPx())
+        cubicTo(w * 0.72f, far + 62.dp.toPx(), w * 0.84f, far - 8.dp.toPx(), w, far + 8.dp.toPx())
+        lineTo(w, h); lineTo(0f, h); close()
+    }, u.hills[0])
+    drawTree(Offset(w * 0.93f, far + 30.dp.toPx()), 38.dp.toPx(), if (u.night) Color(0xFF235A41) else Color(0xFF7DBD6B))
+    drawTree(Offset(w * 0.17f, far + 16.dp.toPx()), 30.dp.toPx(), if (u.night) Color(0xFF235A41) else Color(0xFF8CC873))
+    drawPath(Path().apply {
+        moveTo(0f, near)
+        cubicTo(w * 0.26f, near - 26.dp.toPx(), w * 0.48f, near + 34.dp.toPx(), w * 0.7f, near + 14.dp.toPx())
+        cubicTo(w * 0.86f, near - 2.dp.toPx(), w * 0.95f, near + 8.dp.toPx(), w, near + 18.dp.toPx())
+        lineTo(w, h); lineTo(0f, h); close()
+    }, u.hills[1])
+    drawOval(Color(0x14000000), Offset(w * 0.1f, h - 20.dp.toPx()), Size(w * 0.8f, 40.dp.toPx()))
 }
-
-/** Phase helper for drawing: sin of a loop value scaled to one revolution. */
-internal fun wave(p: Float, speed: Int = 1): Float = sin(p * speed * 2 * Math.PI).toFloat()

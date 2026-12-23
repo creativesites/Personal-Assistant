@@ -10,7 +10,7 @@
     <string name="studio_open">Open</string>
     <string name="studio_dismiss">Dismiss</string>
     <string name="studio_someone">Someone</string>
-    <string name="studio_orbit_desc">Your business sections as planets: customers, deals, projects, catalog and suppliers. Tap one to open it.</string>
+    <string name="studio_orbit_desc">Your business as a market square: customers, leads, deals, projects, catalog and suppliers. Tap a stall to open it.</string>
     <string name="studio_collected">Collected</string>
     <string name="studio_owed">Owed to you</string>
     <string name="studio_stock_value">Stock value</string>

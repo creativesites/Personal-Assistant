@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,11 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -51,9 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.zuri.android.core.ui.theme.CoreSkin
 import app.zuri.android.core.ui.theme.Jakarta
-import app.zuri.android.core.ui.theme.LaunchGradient
 import app.zuri.android.core.ui.theme.Zuri
 
 /** Uppercase eyebrow label: Jakarta Bold 11, +1.5 tracking. */
@@ -62,7 +55,7 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Zuri.tow
     Text(text.uppercase(), modifier, color = color, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
 }
 
-/** Screen title: Space Grotesk 38 / −1.5. */
+/** Screen title in the display face. */
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.semantics { heading() }, color = Zuri.town.ink, style = MaterialTheme.typography.displaySmall)
@@ -99,40 +92,35 @@ fun TownChip(text: String, color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-/** Primary CTA: the violet → cyan launch gradient with a slow sheen sweeping across. */
+/** The main action: a chunky emerald button that squashes down onto its edge when pressed. */
 @Composable
 fun LaunchButton(
     title: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false,
     height: Dp = 56.dp, icon: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val sheen by loop(3200, label = "sheen")
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
+    val down by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.5f }
-            .fillMaxWidth().heightIn(min = height).clip(shape).background(Brush.horizontalGradient(LaunchGradient), shape)
-            .drawWithContent {
-                drawContent()
-                val x = -160.dp.toPx() + sheen * (size.width + 320.dp.toPx())
-                rotate(18f, Offset(x, size.height / 2)) {
-                    drawRect(Color.White.copy(alpha = 0.22f), Offset(x - 30.dp.toPx(), -size.height), androidx.compose.ui.geometry.Size(60.dp.toPx(), size.height * 3))
-                }
-            }
-            .clickable(src, null, enabled = enabled && !loading, role = Role.Button) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onClick() },
+        modifier.fillMaxWidth().graphicsLayer { translationY = down * 4.dp.toPx(); alpha = if (enabled) 1f else 0.5f }
+            .solidEdge(shape, ButtonEdge, (5f - 4f * down.coerceIn(0f, 1f)).dp)
+            .heightIn(min = height).clip(shape).background(Brush.verticalGradient(listOf(ButtonTop, ButtonFace)), shape)
+            .clickable(src, null, enabled = enabled && !loading, role = Role.Button) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onClick() }
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp)
         else {
             icon?.invoke(this)
             if (icon != null) Box(Modifier.size(10.dp))
-            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, letterSpacing = 0.3.sp))
+            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, letterSpacing = 0.sp))
         }
     }
 }
 
+/** The quieter action: the same chunky shape in paper. */
 @Composable
 fun GhostButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
@@ -141,8 +129,12 @@ fun GhostButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifie
             .clickable(role = Role.Button) { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); onClick() }
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Zuri.town.inkSoft, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+    ) { Text(title, color = Zuri.town.ink, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
 }
+
+private val ButtonTop = Color(0xFF12806A)
+private val ButtonFace = Color(0xFF0B6B55)
+private val ButtonEdge = Color(0xFF063F32)
 
 /** A card that tilts back into the screen while pressed (spec: TiltPressable). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -174,17 +166,16 @@ fun Modifier.rise(index: Int = 0, delayMs: Int = 0): Modifier = composed {
     }
 }
 
-/** Loading: Zuri's core breathing in the dark. */
+/** Loading: Pip flapping while you wait. */
 @Composable
 fun LoadingOrb(caption: String? = null, modifier: Modifier = Modifier) {
-    val v by loop(1400, pingPong = true, rest = 0.5f, label = "breathe")
-    Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Face(72.dp, CoreSkin, Modifier.graphicsLayer { val s = 0.9f + 0.18f * v; scaleX = s; scaleY = s }, glow = true)
-        caption?.let { Text(it, color = Zuri.town.inkMuted, fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+    Column(modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Pip(72.dp)
+        caption?.let { Text(it, color = Zuri.town.inkSoft, fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
     }
 }
 
-/** An ion ring that expands and fades (unread / waiting on you). */
+/** A ring that ripples outwards (unread / waiting on you). */
 @Composable
 fun PulseRing(size: Dp, color: Color = Zuri.town.brook, modifier: Modifier = Modifier) {
     val p by loop(1800, label = "pulse")
@@ -193,5 +184,3 @@ fun PulseRing(size: Dp, color: Color = Zuri.town.brook, modifier: Modifier = Mod
         drawCircle(color.copy(alpha = 0.9f * (1 - p)), r, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
-
-@Suppress("unused") private val circle = CircleShape

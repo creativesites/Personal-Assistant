@@ -14,9 +14,10 @@ import app.zuri.android.core.ui.town.Eyebrow
 import app.zuri.android.core.ui.town.LivePill
 import app.zuri.android.core.ui.town.LoadingOrb
 import app.zuri.android.core.ui.town.Face
-import app.zuri.android.core.ui.town.OrbitBody
-import app.zuri.android.core.ui.town.OrbitRing
-import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.Village
+import app.zuri.android.core.ui.town.villageAngle
 import app.zuri.android.core.ui.town.PulseRing
 import app.zuri.android.core.ui.town.ScreenTitle
 import app.zuri.android.core.ui.town.TownChip
@@ -225,7 +226,7 @@ internal fun Avatar(
     }
 }
 
-/** Header (spec §4.2): time-of-day eyebrow, "Signals", and a live pill for what's waiting. */
+/** Header (spec §4.2): time-of-day eyebrow, "Chats", and a live pill for what's waiting. */
 @Composable
 private fun SignalsHeader(state: InboxState) {
     val unread = state.conversations.sumOf { it.unreadCount }
@@ -248,24 +249,24 @@ private fun SignalsHeader(state: InboxState) {
 private fun Constellation(chats: List<ConversationSummary>, avatars: Map<String, androidx.compose.ui.graphics.ImageBitmap>, onOpen: (ConversationId) -> Unit) {
     if (chats.isEmpty()) return
     val top = chats.sortedWith(compareByDescending<ConversationSummary> { it.unreadCount > 0 }.thenByDescending { it.lastMessageAtMillis }).take(6)
-    val radii = listOf(75.dp, 116.dp, 158.dp)
-    val sizes = listOf(34.dp, 30.dp, 28.dp, 26.dp, 24.dp, 22.dp)
-    val bodies = top.mapIndexed { i, c ->
+    val radii = listOf(80.dp, 116.dp, 152.dp)
+    val sizes = listOf(40.dp, 38.dp, 36.dp, 34.dp, 32.dp, 32.dp)
+    val spots = top.mapIndexed { i, c ->
         val ring = i / 2
-        OrbitBody(
+        TownSpot(
             key = c.id.value, skin = skinFor(c.id.value), size = sizes[i], radius = radii[ring],
-            angle0 = (i % 2) * Math.PI.toFloat() + ring * 0.9f, speed = 3 - ring,
+            angle0 = villageAngle(i),
             label = if (c.isGroup) "" else initials(c.title).take(1), pulse = c.unreadCount > 0,
             image = avatars[c.id.value],
         )
     }
     val u = Zuri.town
-    OrbitSystem(
-        bodies = bodies,
-        rings = radii.map { OrbitRing(it, u.inkMuted.copy(alpha = 0.28f)) },
+    Village(
+        spots = spots,
+        paths = radii.map { TownPath(it, u.marigold.copy(alpha = 0.35f), dashed = true) },
         center = SunSkin, centerSize = 46.dp, centerLabel = stringResource(R.string.you_short),
         description = stringResource(R.string.signals_constellation, top.joinToString { it.title }),
-        onBody = { key -> onOpen(ConversationId(key)) },
+        onSpot = { key -> onOpen(ConversationId(key)) },
     )
 }
 

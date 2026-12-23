@@ -75,9 +75,10 @@ import app.zuri.android.core.ui.town.Eyebrow
 import app.zuri.android.core.ui.town.LaunchButton
 import app.zuri.android.core.ui.town.LivePill
 import app.zuri.android.core.ui.town.Face
-import app.zuri.android.core.ui.town.OrbitBody
-import app.zuri.android.core.ui.town.OrbitRing
-import app.zuri.android.core.ui.town.OrbitSystem
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.Village
+import app.zuri.android.core.ui.town.villageAngle
 import app.zuri.android.core.ui.town.ScreenTitle
 import app.zuri.android.core.ui.town.TownChip
 import app.zuri.android.core.ui.town.glass
@@ -165,9 +166,9 @@ private fun FilterPill(text: String, on: Boolean, onClick: () -> Unit) {
 
 
 /**
- * The gravity map (spec §4.4): the owner's sun at the centre; rings at the thriving zone, steady
- * zone and the dashed drift line. Up to 10 people: radius = 30 + (100 − health)/100 × (maxR − 30),
- * size by tier, spread by the golden angle so planets never clump.
+ * The neighbourhood (spec §4.4): your house in the middle; paths mark the thriving zone, the steady
+ * zone and the dashed drift line. Up to 10 people: radius = 62 + (100 − health)/100 × (maxR − 62),
+ * size by tier, spread by the golden angle so houses never clump. A quiet garden turns grey.
  */
 @Composable
 private fun GravityMap(people: List<Relationship>, avatars: Map<String, ImageBitmap>, selected: ConversationId?, onSelect: (String) -> Unit) {
@@ -175,25 +176,25 @@ private fun GravityMap(people: List<Relationship>, avatars: Map<String, ImageBit
     val u = Zuri.town
     val maxR = 150f
     val shown = people.sortedWith(compareBy<Relationship> { it.tier }.thenByDescending { it.score }).take(10)
-    val bodies = shown.mapIndexed { i, r ->
-        OrbitBody(
+    val spots = shown.mapIndexed { i, r ->
+        TownSpot(
             key = r.conversationId.value, skin = skinFor(r.conversationId.value),
-            size = when (r.tier) { 1 -> 44.dp; 2 -> 36.dp; else -> 30.dp },
-            radius = (30 + (100 - r.score) / 100f * (maxR - 30)).dp,
-            angle0 = Math.toRadians(i * 137.5).toFloat(), speed = 1,
+            size = when (r.tier) { 1 -> 46.dp; 2 -> 40.dp; else -> 34.dp },
+            radius = (62 + (100 - r.score) / 100f * (maxR - 62)).dp,
+            angle0 = villageAngle(i), droop = r.score < 40,
             label = initialOf(r.name), selected = r.conversationId == selected, image = avatars[r.conversationId.value],
         )
     }
-    OrbitSystem(
-        bodies = bodies,
-        rings = listOf(
-            OrbitRing((maxR * 0.42f).dp, u.leaf.copy(alpha = 0.55f)),
-            OrbitRing((maxR * 0.70f).dp, u.brook.copy(alpha = 0.45f)),
-            OrbitRing(maxR.dp, u.coral.copy(alpha = 0.6f), dashed = true),
+    Village(
+        spots = spots,
+        paths = listOf(
+            TownPath((maxR * 0.48f).dp, u.leaf.copy(alpha = 0.55f)),
+            TownPath((maxR * 0.74f).dp, u.brook.copy(alpha = 0.45f)),
+            TownPath(maxR.dp, u.coral.copy(alpha = 0.6f), dashed = true),
         ),
-        center = SunSkin, centerSize = 44.dp, centerLabel = "YOU", height = 300.dp, tiltDeg = 64f, periodMs = 80_000,
+        center = SunSkin, centerSize = 48.dp, centerLabel = "You", height = 330.dp,
         description = stringResource(R.string.orbits_map_description, shown.joinToString { "${it.name}, health ${it.score}" }),
-        onBody = onSelect,
+        onSpot = onSelect,
     )
 }
 

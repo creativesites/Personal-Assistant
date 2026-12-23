@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,9 +31,12 @@ fun EmptyState(
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Zuri's core, calm in an empty sky (spec §2.6: honest empty states).
-        app.zuri.android.core.ui.town.Face(64.dp, app.zuri.android.core.ui.theme.CoreSkin, glow = true) {
-            androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
+        // A badge for what's missing, with Pip perched beside it (spec §2.6: honest empty states).
+        androidx.compose.foundation.layout.Box(Modifier.width(120.dp), contentAlignment = Alignment.Center) {
+            app.zuri.android.core.ui.town.Face(68.dp, app.zuri.android.core.ui.theme.PipSkin) {
+                androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.padding(bottom = 4.dp).size(30.dp))
+            }
+            app.zuri.android.core.ui.town.Pip(44.dp, Modifier.align(Alignment.TopEnd).offset(y = (-14).dp))
         }
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
