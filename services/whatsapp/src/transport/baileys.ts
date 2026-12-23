@@ -3,6 +3,7 @@ import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   downloadMediaMessage,
   normalizeMessageContent,
   getContentType,
@@ -218,6 +219,7 @@ export async function downloadMediaFromMeta(meta: MediaMeta, sock?: WASocket | n
 }
 
 const QR_TIMEOUT_MS = 3 * 60 * 1000;
+const VERSION_TTL_MS = 6 * 60 * 60 * 1000;
 
 /**
  * LID -> phone-number JID pairs WhatsApp sends in each history sync's top-level
@@ -350,6 +352,7 @@ export class BaileysTransport extends WhatsAppTransport {
   private readonly authPath: string;
   private readonly mediaDir: string;
   private static cachedVersion: [number, number, number] | null = null;
+  private static cachedVersionAt = 0;
 
   constructor(userId: string, private readonly sessionsDir: string, private readonly pairingPhone?: string, private readonly forceNewQR = false) {
     super();
@@ -381,18 +384,26 @@ export class BaileysTransport extends WhatsAppTransport {
     await this._boot();
   }
 
+  // WhatsApp refuses (status 405) a client announcing an old web version, so
+  // ask web.whatsapp.com for the live one. The list in the Baileys repo lags
+  // behind it. Refetched every few hours and straight after a 405.
   private async getBaileysVersion(): Promise<[number, number, number]> {
-    if (BaileysTransport.cachedVersion) {
-      return BaileysTransport.cachedVersion;
+    const cached = BaileysTransport.cachedVersion;
+    if (cached && Date.now() - BaileysTransport.cachedVersionAt < VERSION_TTL_MS) return cached;
+
+    for (const fetchVersion of [() => fetchLatestWaWebVersion({}), () => fetchLatestBaileysVersion()]) {
+      try {
+        const result = await fetchVersion();
+        // Both helpers report a failed fetch as isLatest=false with a bundled version.
+        if (!result.isLatest) continue;
+        BaileysTransport.cachedVersion = result.version;
+        BaileysTransport.cachedVersionAt = Date.now();
+        return result.version;
+      } catch (err) {
+        console.warn(`[baileys:${this.userId}] failed to fetch WhatsApp version:`, err);
+      }
     }
-    try {
-      const result = await fetchLatestBaileysVersion();
-      BaileysTransport.cachedVersion = result.version;
-      return result.version;
-    } catch (err) {
-      console.warn(`[baileys:${this.userId}] failed to fetch latest version, using fallback:`, err);
-      return [2, 3000, 1015920080];
-    }
+    return cached ?? (await fetchLatestBaileysVersion()).version;
   }
 
   async stop(): Promise<void> {
@@ -733,6 +744,8 @@ export class BaileysTransport extends WhatsAppTransport {
 
       if (connection === 'close') {
         const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
+        // 405 = our web version is too old: drop the cache so the retry refetches.
+        if (statusCode === 405) BaileysTransport.cachedVersion = null;
 
         if (statusCode === DisconnectReason.loggedOut) {
           this._clearQrTimer();
