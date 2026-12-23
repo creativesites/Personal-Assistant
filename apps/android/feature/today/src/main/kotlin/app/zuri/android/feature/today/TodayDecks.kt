@@ -58,7 +58,7 @@ import kotlin.math.abs
 
 /** Three small planets under the orrery: who's waiting, what you owe, what's coming. */
 @Composable
-internal fun StatPlanets(waiting: Int, commitments: Int, events: Int, modifier: Modifier = Modifier) {
+internal fun CountTiles(waiting: Int, commitments: Int, events: Int, modifier: Modifier = Modifier) {
     val u = Zuri.town
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CountTile(waiting, stringResource(R.string.today_stat_waiting), u.brook, 0, Modifier.weight(1f))

@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-import app.zuri.android.core.ui.town.WarpTunnel
 import app.zuri.android.core.ui.town.glass
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -177,8 +176,6 @@ fun ConversationContent(
     var confirmMessage by remember { mutableStateOf<InboxMessage?>(null) }
 
     Box(modifier.fillMaxSize()) {
-    // Signal Tunnel (spec §4.3): rings rush toward you behind the conversation.
-    WarpTunnel()
     Column(Modifier.fillMaxSize()) {
         TunnelHeader(
             id = s.id.value, title = s.title, isGroup = s.isGroup, photo = photo,
