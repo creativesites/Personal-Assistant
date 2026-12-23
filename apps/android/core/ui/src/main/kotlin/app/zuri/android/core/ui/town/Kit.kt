@@ -35,6 +35,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -104,7 +105,12 @@ fun LaunchButton(
     val down by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier.fillMaxWidth().graphicsLayer { translationY = down * 4.dp.toPx(); alpha = if (enabled) 1f else 0.5f }
+        modifier.fillMaxWidth().graphicsLayer {
+            translationY = down * 4.dp.toPx()
+            alpha = if (enabled) 1f else 0.5f
+            // Fade without an offscreen layer, which would cut off the edge drawn below the button.
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
             .solidEdge(shape, ButtonEdge, (5f - 4f * down.coerceIn(0f, 1f)).dp)
             .heightIn(min = height).clip(shape).background(Brush.verticalGradient(listOf(ButtonTop, ButtonFace)), shape)
             .clickable(src, null, enabled = enabled && !loading, role = Role.Button) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onClick() }

@@ -3,6 +3,7 @@ package app.zuri.android.shell
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.StickyNote2
 
 import androidx.compose.foundation.layout.Column
@@ -52,10 +53,14 @@ fun MoreTab(
     onStudio: () -> Unit = {},
     onDocuments: () -> Unit = {},
     onCompanies: () -> Unit = {},
+    onWhatsApp: () -> Unit = {},
 ) {
     @Composable fun chevron() = Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Zuri.colors.muted)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.more_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        ZuriListGroup(rows = listOf(
+            { ZuriListRow(stringResource(app.zuri.android.feature.settings.R.string.wa_row), supporting = stringResource(app.zuri.android.feature.settings.R.string.wa_row_s), leading = { IconChip(Icons.Rounded.Forum) }, trailing = { chevron() }, onClick = onWhatsApp) },
+        ))
         // Business Studio (M10): reachable from Personal too, since the account's business is one.
         ZuriListGroup(rows = listOf(
             { ZuriListRow(stringResource(app.zuri.android.feature.studio.R.string.studio_more_row), supporting = stringResource(app.zuri.android.feature.studio.R.string.studio_more_row_s), leading = { IconChip(Icons.Rounded.Storefront) }, trailing = { chevron() }, onClick = onStudio) },

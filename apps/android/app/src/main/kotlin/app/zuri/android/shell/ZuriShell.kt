@@ -56,6 +56,8 @@ import app.zuri.android.feature.settings.WorkspacesRoute
 import app.zuri.android.feature.settings.WorkspaceSettingsRoute
 import app.zuri.android.feature.settings.ContextLedgerRoute
 import app.zuri.android.feature.settings.CloudRoute
+import app.zuri.android.feature.settings.WhatsAppBanner
+import app.zuri.android.feature.settings.WhatsAppRoute
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Layers
@@ -102,6 +104,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ProjectDest(val id: String)
 @Serializable data object ContextLedgerDest
 @Serializable data object CloudDest
+@Serializable data object WhatsAppDest
 @Serializable data object NetworkDest
 @Serializable data object AiSettingsDest
 @Serializable data object TrajectoryDest
@@ -184,7 +187,7 @@ fun ZuriShell(
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryHubDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
-                    onStudio = { nav.navigate(StudioHubDest()) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
+                    onStudio = { nav.navigate(StudioHubDest()) }, onWhatsApp = { nav.navigate(WhatsAppDest) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
             }
         }
         composable<SettingsDest> {
@@ -196,6 +199,7 @@ fun ZuriShell(
                     onOpenWorkspaces = { nav.navigate(WorkspacesDest) },
                     onOpenCloud = { nav.navigate(CloudDest) },
                     onOpenAi = { nav.navigate(AiSettingsDest) },
+                    onOpenWhatsApp = { nav.navigate(WhatsAppDest) },
                 )
             }
         }
@@ -272,6 +276,7 @@ fun ZuriShell(
         composable<AiSettingsDest> { Detail { app.zuri.android.feature.settings.AiSettingsRoute(onBack = { nav.popBackStack() }) } }
         composable<NetworkDest> { Detail { app.zuri.android.feature.people.NetworkRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<CloudDest> { Detail { CloudRoute(onBack = { nav.popBackStack() }) } }
+        composable<WhatsAppDest> { Detail { WhatsAppRoute(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(CloudDest) }) } }
         composable<ContextLedgerDest> { Detail { ContextLedgerRoute(onBack = { nav.popBackStack() }) } }
         composable<SecurityDest> { Detail { SecurityRoute(onBack = { nav.popBackStack() }) } }
         composable<PrivacyDest> { Detail { PrivacyCenterRoute(onBack = { nav.popBackStack() }, onOpenLedger = { nav.navigate(LedgerDest) }, onOpenContextLedger = { nav.navigate(ContextLedgerDest) }) } }
@@ -324,6 +329,8 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
                     IconButton(onClick = { nav.navigate(SettingsDest) }) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 },
             )
+            // Shown only when a link that used to work has dropped.
+            WhatsAppBanner(onOpen = { nav.navigate(WhatsAppDest) })
             Box(Modifier.weight(1f).padding(bottom = dockClearance() - 12.dp)) { content() }
         }
         Dock(

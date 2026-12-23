@@ -66,6 +66,10 @@ object SyncModule {
     @Provides fun cloudMedia(impl: CloudMediaStore): CloudMedia = impl
 
     @Provides @Singleton
+    fun whatsAppLink(api: CloudApi, store: CloudAccountStore, prefs: SyncPrefs, sync: CloudSync): app.zuri.android.domain.cloud.WhatsAppLink =
+        app.zuri.android.engine.sync.WhatsAppLinkImpl(api, store, prefs, sync)
+
+    @Provides @Singleton
     fun cloudAi(db: ZuriDatabase, api: CloudApi, store: CloudAccountStore, clock: Clock, prefs: SyncPrefs) = app.zuri.android.engine.sync.CloudAiImpl(db, api, store, clock, prefs)
     @Provides fun cloudReplies(impl: app.zuri.android.engine.sync.CloudAiImpl): app.zuri.android.domain.cloud.CloudReplies = impl
     @Provides @Singleton
