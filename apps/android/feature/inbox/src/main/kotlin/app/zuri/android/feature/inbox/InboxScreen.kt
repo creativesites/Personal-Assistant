@@ -10,19 +10,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.zuri.android.core.ui.theme.SunSkin
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.LivePill
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.OrbitBody
-import app.zuri.android.core.ui.universe.OrbitRing
-import app.zuri.android.core.ui.universe.OrbitSystem
-import app.zuri.android.core.ui.universe.PulseRing
-import app.zuri.android.core.ui.universe.ScreenTitle
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.LivePill
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownSpot
+import app.zuri.android.core.ui.town.TownPath
+import app.zuri.android.core.ui.town.Village
+import app.zuri.android.core.ui.town.villageAngle
+import app.zuri.android.core.ui.town.PulseRing
+import app.zuri.android.core.ui.town.ScreenTitle
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,9 +122,9 @@ fun InboxContent(
             // Search and quick views (web inbox parity): All / Unread / Waiting on you / Groups.
             androidx.compose.material3.TextField(
                 value = state.query, onValueChange = onQuery, singleLine = true,
-                placeholder = { Text(stringResource(R.string.inbox_search), color = Zuri.universe.inkMuted) },
-                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Zuri.universe.inkMuted) },
-                trailingIcon = { if (state.query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = Zuri.universe.inkMuted) } },
+                placeholder = { Text(stringResource(R.string.inbox_search), color = Zuri.town.inkMuted) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Zuri.town.inkMuted) },
+                trailingIcon = { if (state.query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = Zuri.town.inkMuted) } },
                 colors = androidx.compose.material3.TextFieldDefaults.colors(
                     focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                     focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -171,7 +172,7 @@ fun InboxContent(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
             item(key = "constellation") { Constellation(state.visible, avatars, onOpenConversation) }
             if (state.visible.isEmpty()) item(key = "nomatch") {
-                Text(stringResource(R.string.inbox_no_match), style = MaterialTheme.typography.bodyMedium, color = Zuri.universe.inkMuted, modifier = Modifier.padding(24.dp))
+                Text(stringResource(R.string.inbox_no_match), style = MaterialTheme.typography.bodyMedium, color = Zuri.town.inkMuted, modifier = Modifier.padding(24.dp))
             }
             itemsIndexed(state.visible, key = { _, c -> c.id.value }) { i, c ->
                 androidx.compose.runtime.LaunchedEffect(c.id) { onNeedAvatar(c.id.value) }
@@ -218,25 +219,25 @@ internal fun Avatar(
                     .border(2.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(skin.highlight, skin.body, skin.shadow)), CircleShape),
             )
         } else {
-            Orb(size, skinFor(seed), label = if (isGroup) null else initials(title)) {
+            Face(size, skinFor(seed), label = if (isGroup) null else initials(title)) {
                 if (isGroup) Icon(Icons.Rounded.Groups, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(size * 0.5f))
             }
         }
     }
 }
 
-/** Header (spec §4.2): time-of-day eyebrow, "Signals", and a live pill for what's waiting. */
+/** Header (spec §4.2): time-of-day eyebrow, "Chats", and a live pill for what's waiting. */
 @Composable
 private fun SignalsHeader(state: InboxState) {
     val unread = state.conversations.sumOf { it.unreadCount }
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Eyebrow(greeting())
             ScreenTitle(stringResource(R.string.inbox_title))
         }
-        if (unread > 0) LivePill(stringResource(R.string.signals_unread, unread), color = u.ion)
-        else LivePill(stringResource(R.string.signals_quiet), color = u.aurora)
+        if (unread > 0) LivePill(stringResource(R.string.signals_unread, unread), color = u.brook)
+        else LivePill(stringResource(R.string.signals_quiet), color = u.leaf)
     }
 }
 
@@ -248,24 +249,24 @@ private fun SignalsHeader(state: InboxState) {
 private fun Constellation(chats: List<ConversationSummary>, avatars: Map<String, androidx.compose.ui.graphics.ImageBitmap>, onOpen: (ConversationId) -> Unit) {
     if (chats.isEmpty()) return
     val top = chats.sortedWith(compareByDescending<ConversationSummary> { it.unreadCount > 0 }.thenByDescending { it.lastMessageAtMillis }).take(6)
-    val radii = listOf(75.dp, 116.dp, 158.dp)
-    val sizes = listOf(34.dp, 30.dp, 28.dp, 26.dp, 24.dp, 22.dp)
-    val bodies = top.mapIndexed { i, c ->
+    val radii = listOf(80.dp, 116.dp, 152.dp)
+    val sizes = listOf(40.dp, 38.dp, 36.dp, 34.dp, 32.dp, 32.dp)
+    val spots = top.mapIndexed { i, c ->
         val ring = i / 2
-        OrbitBody(
+        TownSpot(
             key = c.id.value, skin = skinFor(c.id.value), size = sizes[i], radius = radii[ring],
-            angle0 = (i % 2) * Math.PI.toFloat() + ring * 0.9f, speed = 3 - ring,
+            angle0 = villageAngle(i),
             label = if (c.isGroup) "" else initials(c.title).take(1), pulse = c.unreadCount > 0,
             image = avatars[c.id.value],
         )
     }
-    val u = Zuri.universe
-    OrbitSystem(
-        bodies = bodies,
-        rings = radii.map { OrbitRing(it, u.inkMuted.copy(alpha = 0.28f)) },
+    val u = Zuri.town
+    Village(
+        spots = spots,
+        paths = radii.map { TownPath(it, u.marigold.copy(alpha = 0.35f), dashed = true) },
         center = SunSkin, centerSize = 46.dp, centerLabel = stringResource(R.string.you_short),
         description = stringResource(R.string.signals_constellation, top.joinToString { it.title }),
-        onBody = { key -> onOpen(ConversationId(key)) },
+        onSpot = { key -> onOpen(ConversationId(key)) },
     )
 }
 
@@ -287,7 +288,7 @@ internal fun initials(title: String): String {
 
 @Composable
 private fun ConversationRowView(c: ConversationSummary, time: TimeContext, showSource: Boolean, workspace: String? = null, index: Int = 0, photo: androidx.compose.ui.graphics.ImageBitmap? = null, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(
         Modifier.fillMaxWidth().rise(index).padding(horizontal = 14.dp, vertical = 4.dp)
             .glass(RoundedCornerShape(22.dp)).tiltClickable(onClick = onClick)
@@ -305,7 +306,7 @@ private fun ConversationRowView(c: ConversationSummary, time: TimeContext, showS
                     c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = u.ink,
                     fontWeight = if (c.unreadCount > 0) FontWeight.ExtraBold else FontWeight.Bold, modifier = Modifier.weight(1f),
                 )
-                Text(time.short(c.lastMessageAtMillis), style = MaterialTheme.typography.labelMedium, color = if (c.unreadCount > 0) u.ion else u.inkMuted)
+                Text(time.short(c.lastMessageAtMillis), style = MaterialTheme.typography.labelMedium, color = if (c.unreadCount > 0) u.brook else u.inkMuted)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Preview(c, Modifier.weight(1f))
@@ -313,16 +314,16 @@ private fun ConversationRowView(c: ConversationSummary, time: TimeContext, showS
                     Spacer(Modifier.width(8.dp))
                     Text(
                         c.unreadCount.toString(),
-                        modifier = Modifier.clip(CircleShape).background(u.ion).padding(horizontal = 7.dp, vertical = 1.dp),
-                        color = u.void, style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.clip(CircleShape).background(u.brook).padding(horizontal = 7.dp, vertical = 1.dp),
+                        color = u.ground, style = MaterialTheme.typography.labelSmall,
                     )
                 }
             }
             if (c.isGroup || workspace != null) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (c.isGroup) UChip(stringResource(R.string.chip_group), u.nebulaSoft)
+                    if (c.isGroup) TownChip(stringResource(R.string.chip_group), u.primarySoft)
                     // Hybrid view: every chat shows which workspace it belongs to.
-                    if (workspace != null) UChip(workspace, u.star)
+                    if (workspace != null) TownChip(workspace, u.marigold)
                 }
             }
         }
@@ -339,12 +340,12 @@ private fun Preview(c: ConversationSummary, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val ph = c.lastPlaceholder
         if (ph != null) {
-            Text(prefix, style = MaterialTheme.typography.bodyMedium, color = Zuri.universe.inkSoft, maxLines = 1)
+            Text(prefix, style = MaterialTheme.typography.bodyMedium, color = Zuri.town.inkSoft, maxLines = 1)
             Icon(ph.icon(), null, tint = Zuri.colors.muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(c.lastText ?: stringResource(ph.label()), style = MaterialTheme.typography.bodyMedium, color = Zuri.universe.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(c.lastText ?: stringResource(ph.label()), style = MaterialTheme.typography.bodyMedium, color = Zuri.town.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else {
-            Text(prefix + (c.lastText ?: ""), style = MaterialTheme.typography.bodyMedium, color = Zuri.universe.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(prefix + (c.lastText ?: ""), style = MaterialTheme.typography.bodyMedium, color = Zuri.town.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

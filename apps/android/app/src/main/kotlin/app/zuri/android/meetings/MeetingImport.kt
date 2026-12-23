@@ -37,14 +37,14 @@ import app.zuri.android.MainActivity
 import app.zuri.android.R
 import app.zuri.android.core.security.applock.AppLockController
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.SpaceBackground
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.TownBackground
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.domain.meetings.MeetingHandoff
 import app.zuri.android.domain.meetings.MeetingImport
@@ -91,9 +91,9 @@ class MeetingImportActivity : ComponentActivity() {
         }
         setContent {
             ZuriTheme(darkTheme = true) {
-                SpaceBackground {
+                TownBackground {
                     Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                        val u = Zuri.universe
+                        val u = Zuri.town
                         when (val r = result) {
                             null -> LoadingOrb(stringResource(R.string.meeting_importing))
                             else -> Column(Modifier.fillMaxWidth().deepCard(RoundedCornerShape(28.dp)).padding(20.dp)) {
@@ -104,9 +104,9 @@ class MeetingImportActivity : ComponentActivity() {
                                     } else {
                                         m.title?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = u.inkSoft) }
                                         FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            UChip(resources.getQuantityString(R.plurals.meeting_actions, m.actionItems, m.actionItems), u.ion)
-                                            if (m.decisions > 0) UChip(resources.getQuantityString(R.plurals.meeting_decisions, m.decisions, m.decisions), u.nebula)
-                                            if (m.recapDrafted) UChip(stringResource(R.string.meeting_recap), u.aurora)
+                                            TownChip(resources.getQuantityString(R.plurals.meeting_actions, m.actionItems, m.actionItems), u.brook)
+                                            if (m.decisions > 0) TownChip(resources.getQuantityString(R.plurals.meeting_decisions, m.decisions, m.decisions), u.primary)
+                                            if (m.recapDrafted) TownChip(stringResource(R.string.meeting_recap), u.leaf)
                                         }
                                         if (m.linkedNames.isNotEmpty()) Text(stringResource(R.string.meeting_linked, m.linkedNames.joinToString(", ")), style = MaterialTheme.typography.bodyMedium, color = u.inkSoft)
                                         m.toLink.forEach { a ->
@@ -114,7 +114,7 @@ class MeetingImportActivity : ComponentActivity() {
                                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                                                 a.candidates.forEach { (id, name) ->
                                                     val on = linked[a.position] == id
-                                                    Text(name, color = if (on) u.aurora else u.ink, style = MaterialTheme.typography.labelLarge,
+                                                    Text(name, color = if (on) u.leaf else u.ink, style = MaterialTheme.typography.labelLarge,
                                                         modifier = Modifier.glass(RoundedCornerShape(14.dp)).tiltClickable {
                                                             linked[a.position] = id
                                                             lifecycleScope.launch { if (!handoff.linkAttendee(m.meetingId, a.position, id)) linked.remove(a.position) }
@@ -126,7 +126,7 @@ class MeetingImportActivity : ComponentActivity() {
                                     }
                                 }, onFailure = { e ->
                                     Text(stringResource(R.string.meeting_failed), style = MaterialTheme.typography.headlineSmall, color = u.ink)
-                                    Text(e.message ?: "", style = MaterialTheme.typography.bodyMedium, color = u.ember, modifier = Modifier.padding(top = 6.dp))
+                                    Text(e.message ?: "", style = MaterialTheme.typography.bodyMedium, color = u.coral, modifier = Modifier.padding(top = 6.dp))
                                 })
                                 Spacer(Modifier.height(16.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

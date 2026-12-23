@@ -14,7 +14,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 
-/** Universe radius scale: controls 18, cards 24, sheets 30 (chips are pills). */
+/** Town radius scale: rounded and friendly; controls 18, cards 24, sheets 30 (chips are pills). */
 internal val ZuriShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(14.dp),
@@ -55,7 +55,7 @@ fun ZuriTheme(
     val typography = remember { zuriTypography() }
     CompositionLocalProvider(
         LocalZuriColors provides colors,
-        LocalUniverse provides if (darkTheme) NightSky else DaySky,
+        LocalTown provides if (darkTheme) DuskTown else DayTown,
         LocalMotion provides Motion(motionLevel, reduced),
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = ZuriShapes, content = content)
@@ -65,8 +65,8 @@ fun ZuriTheme(
 object Zuri {
     val colors: ZuriColors
         @Composable @ReadOnlyComposable get() = LocalZuriColors.current
-    val universe: UniverseColors
-        @Composable @ReadOnlyComposable get() = LocalUniverse.current
+    val town: TownColors
+        @Composable @ReadOnlyComposable get() = LocalTown.current
     val motion: Motion
         @Composable @ReadOnlyComposable get() = LocalMotion.current
 }

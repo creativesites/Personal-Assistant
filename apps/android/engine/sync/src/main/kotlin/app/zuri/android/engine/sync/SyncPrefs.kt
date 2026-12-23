@@ -38,6 +38,10 @@ class SyncPrefs(private val store: DataStore<Preferences>) {
     private val memoryUploadedKey = longPreferencesKey("memory_uploaded_until")
     suspend fun memoryUploadedUntil() = store.data.first()[memoryUploadedKey] ?: 0L
     suspend fun setMemoryUploadedUntil(t: Long) = store.edit { it[memoryUploadedKey] = t }
+    private val whatsAppPausedKey = booleanPreferencesKey("whatsapp_paused")
+    /** The owner disconnected WhatsApp from this phone. */
+    suspend fun whatsAppPaused() = store.data.first()[whatsAppPausedKey] ?: false
+    suspend fun setWhatsAppPaused(on: Boolean) = store.edit { it[whatsAppPausedKey] = on }
     private val cloudDraftsKey = booleanPreferencesKey("cloud_ai_drafts")
     private val cloudAskKey = booleanPreferencesKey("cloud_ai_ask")
     /** Reply drafts and auto-replies by the cloud engine (on by default once connected). */

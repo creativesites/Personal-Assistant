@@ -73,14 +73,14 @@ import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.memory.HubMemory
 import app.zuri.android.domain.memory.RejectReason
 import java.time.ZonedDateTime
@@ -94,8 +94,8 @@ internal fun kindLabel(k: String) = when (k) {
 
 @Composable
 internal fun kindColor(k: String): Color {
-    val u = Zuri.universe
-    return when (k) { "my_promise" -> u.star; "their_promise" -> u.aurora; "request_to_me" -> u.ion; "event" -> u.sun; "task" -> u.nebula; else -> u.inkSoft }
+    val u = Zuri.town
+    return when (k) { "my_promise" -> u.marigold; "their_promise" -> u.leaf; "request_to_me" -> u.brook; "event" -> u.sun; "task" -> u.primary; else -> u.inkSoft }
 }
 
 /**
@@ -110,7 +110,7 @@ fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerso
     val deck by vm.deck.collectAsStateWithLifecycle()
     val streak by vm.streak.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.reload() }
-    val u = Zuri.universe
+    val u = Zuri.town
     var teach by remember { mutableStateOf(false) }
     var syncSheet by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<HubMemory?>(null) }
@@ -160,14 +160,14 @@ private fun stringResource(id: Int, vararg args: Any) = androidx.compose.ui.res.
 
 @Composable
 internal fun MemoryRow(m: HubMemory, i: Int, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(20.dp)).tiltClickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.Top) {
-        m.contactName?.let { Orb(34.dp, skinFor(m.contactId ?: it), label = initialOf(it)); Spacer(Modifier.width(10.dp)) }
+        m.contactName?.let { Face(34.dp, skinFor(m.contactId ?: it), label = initialOf(it)); Spacer(Modifier.width(10.dp)) }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                UChip(kindLabel(m.kind), kindColor(m.kind))
-                if (m.pinned) Icon(Icons.Rounded.PushPin, null, tint = u.star, modifier = Modifier.size(14.dp))
-                if (m.suggested) UChip("Check", u.inkMuted)
+                TownChip(kindLabel(m.kind), kindColor(m.kind))
+                if (m.pinned) Icon(Icons.Rounded.PushPin, null, tint = u.marigold, modifier = Modifier.size(14.dp))
+                if (m.suggested) TownChip("Check", u.inkMuted)
             }
             Text(m.text, style = MaterialTheme.typography.bodyLarge, color = if (m.open) u.ink else u.inkMuted, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             Text(listOfNotNull(m.contactName, m.dueAt?.let { "due " + it.take(10) }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
@@ -178,7 +178,7 @@ internal fun MemoryRow(m: HubMemory, i: Int, onClick: () -> Unit) {
 /** 30-day accuracy per kind: how often Zuri's suggestions were right. */
 @Composable
 private fun AccuracyMeter(acc: List<app.zuri.android.domain.memory.KindAccuracy>) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp)).padding(14.dp)) {
         Text(stringResource(R.string.hub_accuracy), style = MaterialTheme.typography.labelLarge, color = u.inkMuted)
         acc.filter { it.confirmed + it.rejected + it.edited > 0 }.forEach { a ->
@@ -188,7 +188,7 @@ private fun AccuracyMeter(acc: List<app.zuri.android.domain.memory.KindAccuracy>
                 Box(Modifier.weight(1f).height(8.dp).glass(RoundedCornerShape(4.dp))) {
                     Box(Modifier.fillMaxWidth(rate.toFloat()).height(8.dp).deepCard(RoundedCornerShape(4.dp)))
                 }
-                Text("${(rate * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = if (rate >= 0.8) u.aurora else if (rate >= 0.5) u.star else u.ember, modifier = Modifier.padding(start = 8.dp))
+                Text("${(rate * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = if (rate >= 0.8) u.leaf else if (rate >= 0.5) u.marigold else u.coral, modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -197,7 +197,7 @@ private fun AccuracyMeter(acc: List<app.zuri.android.domain.memory.KindAccuracy>
 /** A stack of cards: drag right to confirm, left to reject (with a reason), up to make a task. */
 @Composable
 private fun Deck(cards: List<HubMemory>, onRight: (HubMemory) -> Unit, onLeft: (HubMemory) -> Unit, onUp: (HubMemory) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val top = cards.firstOrNull() ?: return
     val x = remember(top.id) { Animatable(0f) }
     val y = remember(top.id) { Animatable(0f) }
@@ -226,14 +226,14 @@ private fun Deck(cards: List<HubMemory>, onRight: (HubMemory) -> Unit, onLeft: (
                     .deepCard(RoundedCornerShape(26.dp)).padding(18.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    UChip(kindLabel(m.kind), kindColor(m.kind)); Spacer(Modifier.weight(1f))
+                    TownChip(kindLabel(m.kind), kindColor(m.kind)); Spacer(Modifier.weight(1f))
                     m.contactName?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = u.inkSoft) }
                 }
                 Text(m.text, style = MaterialTheme.typography.titleLarge, color = u.ink, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp).weight(1f))
                 if (isTop) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("← Wrong", color = u.ember.copy(alpha = 0.4f + 0.6f * (-x.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
-                    Text("↑ Task", color = u.nebula.copy(alpha = 0.4f + 0.6f * (-y.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
-                    Text("Right →", color = u.aurora.copy(alpha = 0.4f + 0.6f * (x.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
+                    Text("← Wrong", color = u.coral.copy(alpha = 0.4f + 0.6f * (-x.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
+                    Text("↑ Task", color = u.primary.copy(alpha = 0.4f + 0.6f * (-y.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
+                    Text("Right →", color = u.leaf.copy(alpha = 0.4f + 0.6f * (x.value / 300f).coerceIn(0f, 1f)), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -243,7 +243,7 @@ private fun Deck(cards: List<HubMemory>, onRight: (HubMemory) -> Unit, onLeft: (
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ReasonSheet(onDismiss: () -> Unit, onReason: (RejectReason) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.hub_why_wrong), style = MaterialTheme.typography.titleLarge, color = u.ink)
@@ -260,7 +260,7 @@ private fun ReasonSheet(onDismiss: () -> Unit, onReason: (RejectReason) -> Unit)
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TeachSheet(vm: MemoryHubViewModel, onDismiss: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val result by vm.teaching.collectAsStateWithLifecycle()
     val busy by vm.teachBusy.collectAsStateWithLifecycle()
     var text by remember { mutableStateOf("") }
@@ -275,12 +275,12 @@ private fun TeachSheet(vm: MemoryHubViewModel, onDismiss: () -> Unit) {
                 OutlinedTextField(text, { text = it }, Modifier.weight(1f).height(110.dp), placeholder = { Text(stringResource(R.string.hub_teach_hint)) }, shape = RoundedCornerShape(16.dp))
                 IconButton(onClick = {
                     runCatching { speech.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)) }
-                }) { Icon(Icons.Rounded.Mic, stringResource(R.string.hub_speak), tint = u.ion) }
+                }) { Icon(Icons.Rounded.Mic, stringResource(R.string.hub_speak), tint = u.brook) }
             }
             LaunchButton(stringResource(R.string.hub_teach_go), { vm.teach(text); text = "" }, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = text.isNotBlank(), loading = busy, height = 48.dp)
             result?.let { r ->
                 r.onSuccess { t ->
-                    Text(stringResource(R.string.hub_learned, t.items.size), style = MaterialTheme.typography.titleSmall, color = u.aurora, modifier = Modifier.padding(top = 14.dp))
+                    Text(stringResource(R.string.hub_learned, t.items.size), style = MaterialTheme.typography.titleSmall, color = u.leaf, modifier = Modifier.padding(top = 14.dp))
                     t.items.forEach { m -> Text("• ${kindLabel(m.kind)}: ${m.text}", style = MaterialTheme.typography.bodyMedium, color = u.ink, modifier = Modifier.padding(top = 4.dp)) }
                     t.needsPerson.forEach { n ->
                         Text(stringResource(R.string.hub_who, n.personName), style = MaterialTheme.typography.titleSmall, color = u.ink, modifier = Modifier.padding(top = 12.dp))
@@ -288,7 +288,7 @@ private fun TeachSheet(vm: MemoryHubViewModel, onDismiss: () -> Unit) {
                             n.candidates.forEach { (id, name) -> Text(name, color = u.ink, modifier = Modifier.glass(RoundedCornerShape(14.dp)).tiltClickable { vm.setPerson(n.itemId, id) }.padding(horizontal = 12.dp, vertical = 9.dp)) }
                         }
                     }
-                }.onFailure { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 12.dp)) }
+                }.onFailure { Text(it.message ?: "", color = u.coral, modifier = Modifier.padding(top = 12.dp)) }
             }
             Spacer(Modifier.height(28.dp))
         }
@@ -299,7 +299,7 @@ private fun TeachSheet(vm: MemoryHubViewModel, onDismiss: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SyncSheet(on: Boolean, onDismiss: () -> Unit, onSet: (Boolean, Boolean) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var askPurge by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -317,7 +317,7 @@ private fun SyncSheet(on: Boolean, onDismiss: () -> Unit, onSet: (Boolean, Boole
         onDismissRequest = { askPurge = false },
         title = { Text(stringResource(R.string.hub_purge_t)) },
         text = { Text(stringResource(R.string.hub_purge_b)) },
-        confirmButton = { TextButton(onClick = { askPurge = false; onSet(false, true) }) { Text(stringResource(R.string.hub_purge_yes), color = u.ember) } },
+        confirmButton = { TextButton(onClick = { askPurge = false; onSet(false, true) }) { Text(stringResource(R.string.hub_purge_yes), color = u.coral) } },
         dismissButton = { TextButton(onClick = { askPurge = false; onSet(false, false) }) { Text(stringResource(R.string.hub_purge_keep)) } },
     )
 }
@@ -328,7 +328,7 @@ private data class SheetAction(val icon: ImageVector, val label: String, val col
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun ActionSheet(m: HubMemory, vm: MemoryActionsVm, onOpenChat: (String) -> Unit, onOpenPerson: (String, String?) -> Unit, onDismiss: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val note by vm.note.collectAsStateWithLifecycle()
@@ -342,25 +342,25 @@ internal fun ActionSheet(m: HubMemory, vm: MemoryActionsVm, onOpenChat: (String)
     LaunchedEffect(Unit) { vm.note.value = null; vm.answer.value = null }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = u.cardBottom) {
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-            UChip(kindLabel(m.kind), kindColor(m.kind))
+            TownChip(kindLabel(m.kind), kindColor(m.kind))
             Text(m.text, style = MaterialTheme.typography.titleLarge, color = u.ink, modifier = Modifier.padding(top = 8.dp))
             m.contactName?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = u.inkSoft) }
-            note?.let { n -> Text(when (n) { is ActionNote.Ok -> n.text; is ActionNote.Err -> n.text }, color = if (n is ActionNote.Ok) u.aurora else u.ember, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
+            note?.let { n -> Text(when (n) { is ActionNote.Ok -> n.text; is ActionNote.Err -> n.text }, color = if (n is ActionNote.Ok) u.leaf else u.coral, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
             when (val w = when_) {
                 null -> FlowRow(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     buildList {
                         add(SheetAction(Icons.Rounded.CalendarMonth, "Add to calendar", null) { when_ = "calendar" })
                         add(SheetAction(Icons.Rounded.TaskAlt, "Make it a task", null) { when_ = "task" })
-                        if (m.contactId != null) add(SheetAction(Icons.AutoMirrored.Rounded.Send, "Follow up", u.ion) { vm.followUp(m) })
+                        if (m.contactId != null) add(SheetAction(Icons.AutoMirrored.Rounded.Send, "Follow up", u.brook) { vm.followUp(m) })
                         if (m.contactId != null && !m.pinned) add(SheetAction(Icons.Rounded.PushPin, "Pin to ${m.contactName ?: "person"}", null) { vm.pin(m) })
                         if (m.conversationId != null) add(SheetAction(Icons.Rounded.Chat, "Open chat", null) { scope.launch { vm.chatFor(m)?.let { onOpenChat(it); onDismiss() } ?: run { vm.note.value = ActionNote.Err("That chat isn't on this phone") } } })
                         add(SheetAction(Icons.Rounded.AutoAwesome, "Ask Zuri about this", null) { vm.ask(m) })
                         m.contactId?.let { cid -> add(SheetAction(Icons.Rounded.Person, "Everything about ${m.contactName ?: "them"}", null) { onOpenPerson(cid, m.contactName); onDismiss() }) }
-                        if (m.open && m.source == "item") add(SheetAction(Icons.Rounded.CheckCircle, "Done", u.aurora) { vm.done(m); onDismiss() })
-                        add(SheetAction(Icons.Rounded.Delete, "Forget", u.ember) { vm.forget(m); onDismiss() })
+                        if (m.open && m.source == "item") add(SheetAction(Icons.Rounded.CheckCircle, "Done", u.leaf) { vm.done(m); onDismiss() })
+                        add(SheetAction(Icons.Rounded.Delete, "Forget", u.coral) { vm.forget(m); onDismiss() })
                     }.forEach { a ->
                         Row(Modifier.glass(RoundedCornerShape(16.dp)).tiltClickable(onClick = a.run).padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(a.icon, null, tint = a.color ?: u.ion, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(a.label, style = MaterialTheme.typography.labelLarge, color = a.color ?: u.ink)
+                            Icon(a.icon, null, tint = a.color ?: u.brook, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(a.label, style = MaterialTheme.typography.labelLarge, color = a.color ?: u.ink)
                         }
                     }
                 }
@@ -391,7 +391,7 @@ internal fun ActionSheet(m: HubMemory, vm: MemoryActionsVm, onOpenChat: (String)
             answer?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = u.ink, modifier = Modifier.padding(top = 6.dp).glass(RoundedCornerShape(16.dp)).padding(12.dp)) }
             followup?.takeIf { it.first.id == m.id }?.let { (_, msgs) ->
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp).deepCard(RoundedCornerShape(20.dp)).padding(14.dp)) {
-                    Text("Zuri's follow-up", style = MaterialTheme.typography.labelLarge, color = u.ion)
+                    Text("Zuri's follow-up", style = MaterialTheme.typography.labelLarge, color = u.brook)
                     msgs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = u.ink, modifier = Modifier.padding(top = 6.dp)) }
                     LaunchButton("Send from my WhatsApp", { vm.sendFollowUp(m, msgs) }, Modifier.fillMaxWidth().padding(top = 10.dp), height = 44.dp)
                 }

@@ -52,11 +52,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.BusinessStudio
 import app.zuri.android.domain.business.DealStage
 import app.zuri.android.domain.business.Loaded
@@ -145,7 +145,7 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
     val done by vm.done.collectAsStateWithLifecycle()
     val note by vm.note.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
-    val u = Zuri.universe
+    val u = Zuri.town
     val ctx = LocalContext.current
     val clip = LocalClipboardManager.current
     var paste by remember { mutableStateOf("") }
@@ -170,7 +170,7 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
                     k.fields.forEach { f ->
                         Row(Modifier.padding(vertical = 2.dp)) {
-                            Text(f.name, style = MaterialTheme.typography.labelLarge, color = if (f.required) u.ion else u.ink, modifier = Modifier.width(110.dp))
+                            Text(f.name, style = MaterialTheme.typography.labelLarge, color = if (f.required) u.brook else u.ink, modifier = Modifier.width(110.dp))
                             Text(f.description, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, modifier = Modifier.weight(1f))
                         }
                     }
@@ -195,21 +195,21 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 Pill(Icons.Rounded.FileOpen, stringResource(R.string.imp_open_file), true) { open.launch(arrayOf("application/json", "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")) }
             }
             OutlinedTextField(paste, { paste = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(140.dp), placeholder = { Text(stringResource(R.string.imp_paste)) }, shape = RoundedCornerShape(16.dp))
-            if (paste.isNotBlank()) Text(stringResource(R.string.imp_check), color = u.ion, style = MaterialTheme.typography.labelLarge,
+            if (paste.isNotBlank()) Text(stringResource(R.string.imp_check), color = u.brook, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).tiltClickable { vm.read(paste) })
 
             // Step 3: check and import.
             parsed?.let { p ->
                 Step("3", stringResource(R.string.imp_step3))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).deepCard(RoundedCornerShape(24.dp)).padding(14.dp)) {
-                    if (p.total == 0) Text(stringResource(R.string.imp_nothing), color = u.ember)
+                    if (p.total == 0) Text(stringResource(R.string.imp_nothing), color = u.coral)
                     p.rows.forEach { (k, rows) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) { UChip("${rows.size}", u.ion); Spacer(Modifier.width(8.dp)); Text(k.label, style = MaterialTheme.typography.titleSmall, color = u.ink) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { TownChip("${rows.size}", u.brook); Spacer(Modifier.width(8.dp)); Text(k.label, style = MaterialTheme.typography.titleSmall, color = u.ink) }
                         rows.take(4).forEach { r -> Text("• " + (r["name"] ?: r["company"] ?: r["title"] ?: "") + (r["price"]?.let { " · K$it" } ?: r["value"]?.let { " · K$it" } ?: "") + (r["customer"]?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = u.inkSoft) }
                         if (rows.size > 4) Text(stringResource(R.string.imp_and_more, rows.size - 4), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                         Spacer(Modifier.height(6.dp))
                     }
-                    p.problems.take(6).forEach { Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = u.star) }
+                    p.problems.take(6).forEach { Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = u.marigold) }
                     plan?.let { r ->
                         r.onSuccess { pl ->
                             Text(stringResource(R.string.imp_plan), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(top = 8.dp))
@@ -218,20 +218,20 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                                 Text("${k.label}: " + listOfNotNull(c.takeIf { it > 0 }?.let { "$it new" }, upd.takeIf { it > 0 }?.let { "$it fill gaps in existing" }, e.takeIf { it > 0 }?.let { "$it can't import" }).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall, color = u.ink)
                             }
-                            pl.errors.take(6).forEach { e -> Text("✕ ${e.kind.label} row ${e.index + 1}: ${e.reason ?: ""}", style = MaterialTheme.typography.bodySmall, color = u.ember) }
+                            pl.errors.take(6).forEach { e -> Text("✕ ${e.kind.label} row ${e.index + 1}: ${e.reason ?: ""}", style = MaterialTheme.typography.bodySmall, color = u.coral) }
                             Text(stringResource(R.string.imp_safe), style = MaterialTheme.typography.labelSmall, color = u.inkMuted, modifier = Modifier.padding(top = 4.dp))
-                        }.onFailure { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 6.dp)) }
+                        }.onFailure { Text(it.message ?: "", color = u.coral, modifier = Modifier.padding(top = 6.dp)) }
                     }
                     when {
                         working -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
                         done != null -> done!!.fold(onSuccess = { d ->
-                            Text(stringResource(R.string.imp_done2, d.created, d.updated), style = MaterialTheme.typography.titleMedium, color = u.aurora, modifier = Modifier.padding(top = 10.dp))
-                            d.errors.take(6).forEach { Text("✕ $it", style = MaterialTheme.typography.bodySmall, color = u.ember) }
+                            Text(stringResource(R.string.imp_done2, d.created, d.updated), style = MaterialTheme.typography.titleMedium, color = u.leaf, modifier = Modifier.padding(top = 10.dp))
+                            d.errors.take(6).forEach { Text("✕ $it", style = MaterialTheme.typography.bodySmall, color = u.coral) }
                             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                Text(stringResource(R.string.imp_another), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { paste = ""; vm.reset() })
-                                Text(stringResource(R.string.imp_undo), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(d.id) })
+                                Text(stringResource(R.string.imp_another), color = u.brook, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { paste = ""; vm.reset() })
+                                Text(stringResource(R.string.imp_undo), color = u.coral, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(d.id) })
                             }
-                        }, onFailure = { Text(it.message ?: "", color = u.ember, modifier = Modifier.padding(top = 10.dp)) })
+                        }, onFailure = { Text(it.message ?: "", color = u.coral, modifier = Modifier.padding(top = 10.dp)) })
                         else -> LaunchButton(stringResource(R.string.imp_go, plan?.getOrNull()?.willWrite ?: p.total), { vm.commit() }, Modifier.fillMaxWidth().padding(top = 10.dp),
                             enabled = p.total > 0 && plan?.getOrNull()?.willWrite != 0, height = 50.dp)
                     }
@@ -246,8 +246,8 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                             Text(h.source ?: "Import", style = MaterialTheme.typography.bodyMedium, color = u.ink)
                             Text(listOfNotNull(h.createdAt?.take(16)?.replace('T', ' '), h.summary.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                         }
-                        if (h.undone) UChip(stringResource(R.string.imp_undone), u.inkMuted)
-                        else Text(stringResource(R.string.imp_undo_short), color = u.ember, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(h.id) }.padding(6.dp))
+                        if (h.undone) TownChip(stringResource(R.string.imp_undone), u.inkMuted)
+                        else Text(stringResource(R.string.imp_undo_short), color = u.coral, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { vm.undo(h.id) }.padding(6.dp))
                     }
                 }
             }
@@ -258,19 +258,19 @@ fun ImportRoute(onBack: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
 
 @Composable
 private fun Step(n: String, title: String) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        UChip(n, u.ion); Spacer(Modifier.width(8.dp)); Text(title, style = MaterialTheme.typography.titleMedium, color = u.ink)
+        TownChip(n, u.brook); Spacer(Modifier.width(8.dp)); Text(title, style = MaterialTheme.typography.titleMedium, color = u.ink)
     }
 }
 
 @Composable
 private fun Pill(icon: ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(
         (if (primary) Modifier.deepCard(RoundedCornerShape(16.dp)) else Modifier.glass(RoundedCornerShape(16.dp))).tiltClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) { Icon(icon, null, tint = u.ion, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelLarge, color = u.ink) }
+    ) { Icon(icon, null, tint = u.brook, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelLarge, color = u.ink) }
 }
 
 private data class AiApp(val name: String, val pkg: String, val web: (String) -> String)

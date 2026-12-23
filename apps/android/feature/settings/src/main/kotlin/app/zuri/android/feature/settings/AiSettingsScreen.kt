@@ -48,10 +48,10 @@ import androidx.lifecycle.viewModelScope
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.components.SectionHeader
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
 import app.zuri.android.domain.cloud.AiJob
 import app.zuri.android.domain.cloud.AiSettings
 import app.zuri.android.domain.cloud.AiSpend
@@ -141,7 +141,7 @@ fun AiSettingsRoute(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltVie
     LaunchedEffect(Unit) { viewModel.load() }
     var keyFor by remember { mutableStateOf<String?>(null) }
     var addTo by remember { mutableStateOf<AiJob?>(null) }
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(stringResource(R.string.ai_title), onBack, subtitle = stringResource(R.string.ai_subtitle))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -174,7 +174,7 @@ fun AiSettingsRoute(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltVie
                 PROVIDERS.forEach { (id, label) ->
                     val k = state.keys.firstOrNull { it.provider == id }
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Key, null, tint = if (k != null) u.aurora else u.inkMuted, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Key, null, tint = if (k != null) u.leaf else u.inkMuted, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.size(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(label, style = MaterialTheme.typography.titleMedium, color = u.ink)
@@ -234,18 +234,18 @@ fun AiSettingsRoute(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltVie
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
     Column(modifier.glass(RoundedCornerShape(20.dp)).padding(12.dp)) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = Zuri.universe.ink, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Zuri.universe.inkMuted)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = Zuri.town.ink, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Zuri.town.inkMuted)
     }
 }
 
 @Composable
 private fun JobCard(job: AiJob, checks: Map<String, ModelCheck>, vm: AiSettingsViewModel, onAdd: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).glass(RoundedCornerShape(22.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(JOB_LABELS[job.job] ?: job.job, style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.weight(1f))
-            if (job.isDefault) UChip(stringResource(R.string.ai_default), u.inkMuted) else TextButton(onClick = { vm.reset(job) }) { Text(stringResource(R.string.ai_reset)) }
+            if (job.isDefault) TownChip(stringResource(R.string.ai_default), u.inkMuted) else TextButton(onClick = { vm.reset(job) }) { Text(stringResource(R.string.ai_reset)) }
         }
         job.chain.forEachIndexed { i, model ->
             val check = checks[model]
@@ -256,7 +256,7 @@ private fun JobCard(job: AiJob, checks: Map<String, ModelCheck>, vm: AiSettingsV
                     if (check != null) Text(
                         if (check.ok) stringResource(R.string.ai_check_ok, check.ms ?: 0, if (check.ownKey) stringResource(R.string.ai_own_key) else stringResource(R.string.ai_zuri_key))
                         else check.error ?: stringResource(R.string.ai_check_failed),
-                        style = MaterialTheme.typography.labelSmall, color = if (check.ok) u.aurora else u.ember,
+                        style = MaterialTheme.typography.labelSmall, color = if (check.ok) u.leaf else u.coral,
                     )
                 }
                 IconButton(onClick = { vm.move(job, i, -1) }, enabled = i > 0) { Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.ai_up), tint = u.inkMuted) }
@@ -264,7 +264,7 @@ private fun JobCard(job: AiJob, checks: Map<String, ModelCheck>, vm: AiSettingsV
                 IconButton(onClick = { vm.remove(job, i) }, enabled = job.chain.size > 1) { Icon(Icons.Rounded.Close, stringResource(R.string.ai_remove), tint = u.inkMuted) }
             }
         }
-        Text(stringResource(R.string.ai_add_model), style = MaterialTheme.typography.labelLarge, color = u.ion,
+        Text(stringResource(R.string.ai_add_model), style = MaterialTheme.typography.labelLarge, color = u.brook,
             modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAdd).padding(horizontal = 8.dp, vertical = 10.dp))
     }
 }
@@ -272,7 +272,7 @@ private fun JobCard(job: AiJob, checks: Map<String, ModelCheck>, vm: AiSettingsV
 
 @Composable
 private fun UseRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = u.ink)

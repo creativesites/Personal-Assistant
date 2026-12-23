@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
                     onSwitchWorkspace = viewModel::switchTo,
                     onCreateBusiness = viewModel::createBusiness,
                     onHybrid = viewModel::switchToHybrid,
+                    onOpenTown = ::openTown,
                 )
             }
         }
@@ -56,6 +57,11 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         app.zuri.android.system.LaunchTarget.from(intent)
+    }
+
+    private fun openTown() {
+        viewModel.openingTown()
+        startActivity(android.content.Intent(this, app.zuri.android.feature.town.TownActivity::class.java))
     }
 
     private var lastDark: Boolean? = null

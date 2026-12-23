@@ -36,10 +36,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.EmptyState
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.people.Note
 
 /** Notes (Knowledge, M6): the owner's own notes, kept on the phone. */
@@ -58,7 +58,7 @@ fun NotesRoute(onBack: () -> Unit, viewModel: NotesViewModel = hiltViewModel()) 
 
 @Composable
 fun NotesContent(notes: List<Note>?, onBack: () -> Unit, onNew: () -> Unit = {}, onOpen: (Note) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxSize()) {
         LifeHeader(stringResource(R.string.notes_eyebrow), stringResource(R.string.notes_title), onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -73,7 +73,7 @@ fun NotesContent(notes: List<Note>?, onBack: () -> Unit, onNew: () -> Unit = {},
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(n.title, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        if (n.pinned) Icon(Icons.Rounded.PushPin, null, tint = u.star)
+                        if (n.pinned) Icon(Icons.Rounded.PushPin, null, tint = u.marigold)
                     }
                     if (n.body.isNotBlank() && n.body.trim() != n.title) Text(n.body, style = MaterialTheme.typography.bodySmall, color = u.inkSoft, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
@@ -91,7 +91,7 @@ private fun NoteEditor(note: Note?, onSave: (String, String, Boolean) -> Unit, o
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.note_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(body, { body = it }, label = { Text(stringResource(R.string.note_body)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { pinned = !pinned }) { Icon(Icons.Rounded.PushPin, stringResource(R.string.note_pin), tint = if (pinned) Zuri.universe.star else Zuri.universe.inkMuted) }
+            IconButton(onClick = { pinned = !pinned }) { Icon(Icons.Rounded.PushPin, stringResource(R.string.note_pin), tint = if (pinned) Zuri.town.marigold else Zuri.town.inkMuted) }
             if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.life_delete), color = MaterialTheme.colorScheme.error) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                 LaunchButton(stringResource(R.string.note_save), { onSave(title, body, pinned) }, Modifier.fillMaxWidth(0.6f), height = 48.dp, enabled = title.isNotBlank() || body.isNotBlank())

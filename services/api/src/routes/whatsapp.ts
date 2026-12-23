@@ -82,6 +82,30 @@ export async function whatsappRoutes(fastify: FastifyInstance): Promise<void> {
     }
   );
 
+  // Brings a dropped session back using the saved credentials. POST /connect starts a fresh
+  // pairing (the WhatsApp service wipes credentials by default), so it must not be used for this.
+  fastify.post(
+    '/api/whatsapp/reconnect',
+    { preHandler: authenticate },
+    async (request, reply) => {
+      const { userId } = request.user as { userId: string };
+
+      try {
+        const res = await fetch(`${config.WHATSAPP_SERVICE_URL}/internal/sessions/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, forceNewQR: false }),
+        });
+        const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+        if (!res.ok) return reply.code(res.status).send(data);
+        return reply.code(202).send({ message: 'Reconnecting.', ...data });
+      } catch (err: any) {
+        fastify.log.error({ err }, 'whatsapp/reconnect: whatsapp service unreachable');
+        return reply.code(503).send({ error: 'WhatsApp service unavailable' });
+      }
+    }
+  );
+
   fastify.post(
     '/api/whatsapp/request-link-code',
     { preHandler: authenticate },

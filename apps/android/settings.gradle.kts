@@ -48,5 +48,7 @@ include(
     ":feature:models",
     ":feature:memory",
     ":feature:ask",
+    ":feature:town",
+    ":townpreview",
     ":arch-tests",
 )

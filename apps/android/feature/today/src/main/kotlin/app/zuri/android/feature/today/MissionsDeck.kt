@@ -32,15 +32,15 @@ import app.zuri.android.core.ui.theme.ClearSkin
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.loop
-import app.zuri.android.core.ui.universe.rise
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.loop
+import app.zuri.android.core.ui.town.rise
 import app.zuri.android.domain.people.Mission
 import app.zuri.android.domain.people.MissionKind
 import app.zuri.android.domain.people.MissionTally
@@ -52,11 +52,11 @@ import app.zuri.android.domain.people.MissionTally
  */
 @Composable
 internal fun MissionsDeck(missions: List<Mission>, tally: MissionTally, onOpen: (Mission) -> Unit, onDone: (Mission) -> Unit, onSkip: (Mission) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Eyebrow(stringResource(R.string.missions_title), color = u.star)
+                Eyebrow(stringResource(R.string.missions_title), color = u.marigold)
                 Text(
                     if (missions.isEmpty()) stringResource(R.string.missions_clear_t) else stringResource(R.string.missions_count, missions.size),
                     style = MaterialTheme.typography.titleLarge, color = u.ink,
@@ -81,10 +81,10 @@ internal fun MissionsDeck(missions: List<Mission>, tally: MissionTally, onOpen: 
                         .deepCard(RoundedCornerShape(26.dp)).padding(16.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Orb(40.dp, skinFor(m.conversationId.value), label = initialOf(m.person))
+                        Face(40.dp, skinFor(m.conversationId.value), label = initialOf(m.person))
                         Spacer(Modifier.size(10.dp))
                         Text(m.person, style = MaterialTheme.typography.titleMedium, color = u.ink, modifier = Modifier.weight(1f), maxLines = 1)
-                        UChip(stringResource(if (m.kind == MissionKind.RECONNECT) R.string.mission_reconnect else R.string.mission_promise), if (m.kind == MissionKind.RECONNECT) u.ion else u.star)
+                        TownChip(stringResource(if (m.kind == MissionKind.RECONNECT) R.string.mission_reconnect else R.string.mission_promise), if (m.kind == MissionKind.RECONNECT) u.brook else u.marigold)
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(m.title, style = MaterialTheme.typography.titleLarge, color = u.ink, maxLines = 1)
@@ -92,7 +92,7 @@ internal fun MissionsDeck(missions: List<Mission>, tally: MissionTally, onOpen: 
                     if (depth == 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LaunchButton(stringResource(R.string.mission_open), { onOpen(m) }, Modifier.weight(1f), height = 46.dp,
                             icon = { Icon(Icons.Rounded.Forum, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
-                        TextButton(onClick = { onDone(m) }) { Text(stringResource(R.string.mission_done), color = u.aurora) }
+                        TextButton(onClick = { onDone(m) }) { Text(stringResource(R.string.mission_done), color = u.leaf) }
                         TextButton(onClick = { onSkip(m) }) { Text(stringResource(R.string.mission_skip), color = u.inkMuted) }
                     }
                 }
@@ -104,8 +104,8 @@ internal fun MissionsDeck(missions: List<Mission>, tally: MissionTally, onOpen: 
 /** Progress constellation: aurora = done today, ion = still open (capped at 8). */
 @Composable
 private fun ProgressDots(tally: MissionTally, open: Int) {
-    val u = Zuri.universe
-    val dots = (List(tally.done) { u.aurora } + List(open) { u.ion }).take(8)
+    val u = Zuri.town
+    val dots = (List(tally.done) { u.leaf } + List(open) { u.brook }).take(8)
     if (dots.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         dots.forEach { c -> Canvas(Modifier.size(8.dp)) { drawCircle(c) } }
@@ -115,10 +115,10 @@ private fun ProgressDots(tally: MissionTally, open: Int) {
 /** Orbit clear: a calm green world breathing. */
 @Composable
 private fun OrbitClear(tally: MissionTally) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val v by loop(3000, pingPong = true, rest = 0.5f, label = "clear")
     Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Orb(48.dp, ClearSkin, Modifier.graphicsLayer { val s = 0.94f + 0.1f * v; scaleX = s; scaleY = s }, glow = true)
+        Face(48.dp, ClearSkin, Modifier.graphicsLayer { val s = 0.94f + 0.1f * v; scaleX = s; scaleY = s }, glow = true)
         Spacer(Modifier.size(14.dp))
         Text(
             if (tally.total > 0) stringResource(R.string.missions_clear_done, tally.done, tally.total) else stringResource(R.string.missions_clear_b),

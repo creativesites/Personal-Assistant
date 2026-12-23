@@ -51,13 +51,13 @@ import app.zuri.android.core.ui.components.ZuriListRow
 import app.zuri.android.core.ui.theme.Zuri
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LivePill
-import app.zuri.android.core.ui.universe.PlanetHero
-import app.zuri.android.core.ui.universe.UniverseHeader
-import app.zuri.android.core.ui.universe.Wordmark
-import app.zuri.android.core.ui.universe.rise
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LivePill
+import app.zuri.android.core.ui.town.TownHero
+import app.zuri.android.core.ui.town.TownHeader
+import app.zuri.android.core.ui.town.Wordmark
+import app.zuri.android.core.ui.town.rise
 
 /** Onboarding G01 → G02 → G03 (SCREEN_MAP.md). Completing it is what moves the app to the shell. */
 @Composable
@@ -87,7 +87,7 @@ private fun OnboardingPage(top: (@Composable () -> Unit)? = null, bottom: @Compo
  */
 @Composable
 fun WelcomeContent(onStart: () -> Unit, onHaveAccount: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     OnboardingPage(
         bottom = {
             LaunchButton(
@@ -97,7 +97,7 @@ fun WelcomeContent(onStart: () -> Unit, onHaveAccount: () -> Unit) {
             GhostButton(stringResource(R.string.onb_have_account), onHaveAccount, Modifier.fillMaxWidth().rise(4))
         },
     ) {
-        PlanetHero(size = 168.dp, height = 290.dp)
+        TownHero(size = 168.dp, height = 290.dp)
         Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LivePill(stringResource(R.string.onb_pill), Modifier.rise(0))
             Wordmark(Modifier.rise(1))
@@ -112,10 +112,10 @@ fun WelcomeContent(onStart: () -> Unit, onHaveAccount: () -> Unit) {
 @Composable
 fun PrivacyContent(onContinue: () -> Unit, onBack: () -> Unit) {
     OnboardingPage(
-        top = { UniverseHeader(stringResource(R.string.onb_privacy_eyebrow), stringResource(R.string.onb_privacy_title), onBack = onBack) },
+        top = { TownHeader(stringResource(R.string.onb_privacy_eyebrow), stringResource(R.string.onb_privacy_title), onBack = onBack) },
         bottom = { LaunchButton(stringResource(R.string.onb_continue), onContinue, height = 56.dp) },
     ) {
-        Text(stringResource(R.string.onb_privacy_sub), color = Zuri.universe.inkSoft, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        Text(stringResource(R.string.onb_privacy_sub), color = Zuri.town.inkSoft, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         Spacer(Modifier.height(6.dp))
         val items = listOf(
             Triple(Icons.Rounded.PhoneAndroid, R.string.onb_p1_t, R.string.onb_p1_s),
@@ -133,7 +133,7 @@ fun PrivacyContent(onContinue: () -> Unit, onBack: () -> Unit) {
 @Composable
 fun SetupChoiceContent(status: SetupStatus, onStartLocal: () -> Unit, onBack: () -> Unit) {
     val working = status == SetupStatus.Working
-    OnboardingPage(top = { UniverseHeader(stringResource(R.string.onb_choice_eyebrow), stringResource(R.string.onb_choice_title), onBack = onBack) }, bottom = {}) {
+    OnboardingPage(top = { TownHeader(stringResource(R.string.onb_choice_eyebrow), stringResource(R.string.onb_choice_title), onBack = onBack) }, bottom = {}) {
         Spacer(Modifier.height(10.dp))
         ZuriCard(onClick = if (working) null else onStartLocal, modifier = Modifier.semantics { role = Role.Button }) {
             Row(verticalAlignment = Alignment.Top) {

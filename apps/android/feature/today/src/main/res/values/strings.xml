@@ -27,9 +27,9 @@
     <string name="today_waiting_low">seems down</string>
     <string name="today_waiting_since">since %1$s</string>
     <string name="today_waiting_media">Photo, voice note or file</string>
-    <string name="missions_title">Missions</string>
-    <string name="missions_count">%1$d nudges in orbit</string>
-    <string name="missions_clear_t">Orbit clear</string>
+    <string name="missions_title">Errands</string>
+    <string name="missions_count">%1$d waiting for you</string>
+    <string name="missions_clear_t">All caught up</string>
     <string name="missions_clear_b">Nothing needs you right now. Zuri checks again through the day.</string>
     <string name="missions_clear_done">%1$d of %2$d done today. Nothing else needs you right now.</string>
     <string name="mission_reconnect">Check in</string>
@@ -38,8 +38,8 @@
     <string name="mission_done">Done</string>
     <string name="mission_skip">Not now</string>
     <string name="today_live">Listening</string>
-    <string name="today_orrery_desc">Your day. It’s %1$s now.</string>
-    <plurals name="today_orrery_ahead">
+    <string name="today_street_desc">Your day. It’s %1$s now.</string>
+    <plurals name="today_street_ahead">
         <item quantity="one">%d thing in the next 24 hours.</item>
         <item quantity="other">%d things in the next 24 hours.</item>
     </plurals>
@@ -51,4 +51,11 @@
     <string name="today_kind_request">Asked of you</string>
     <string name="today_kind_event">Event</string>
     <string name="today_overdue">Overdue</string>
+    <string name="today_town_title">Your town</string>
+    <string name="today_town_quiet">Everyone\'s looked after. Go for a wander.</string>
+    <plurals name="today_town_waiting">
+        <item quantity="one">%1$d neighbour is waving at you.</item>
+        <item quantity="other">%1$d neighbours are waving at you.</item>
+    </plurals>
+    <string name="today_town_open">Walk in</string>
 </resources>

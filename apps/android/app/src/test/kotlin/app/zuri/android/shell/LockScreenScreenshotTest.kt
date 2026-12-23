@@ -3,7 +3,7 @@ package app.zuri.android.shell
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.SpaceBackground
+import app.zuri.android.core.ui.town.TownBackground
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +20,7 @@ class LockScreenScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private fun shot(name: String, dark: Boolean) {
-        compose.setContent { ZuriTheme(darkTheme = dark) { SpaceBackground { LockScreen(onUnlock = {}) } } }
+        compose.setContent { ZuriTheme(darkTheme = dark) { TownBackground { LockScreen(onUnlock = {}) } } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

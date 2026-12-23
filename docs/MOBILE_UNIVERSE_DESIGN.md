@@ -2,6 +2,9 @@
 
 > Status: **shipped in `apps/mobile`** (Expo 51 / React Native 0.74). Interactive prototype of the same five screens: https://claude.ai/artifact/78u1CJxPDBB64ehAUEaavX (private to the owner).
 > This document is the source of truth for how Zuri's mobile app looks, moves and feels. Read it before you touch any screen in `apps/mobile`, and before designing any new mobile surface — including the planned native Android app (`docs/mobile/`, decision D-01), which should carry this design language forward rather than invent a new one.
+>
+> **Native Android (`apps/android`) no longer follows this document.** It moved to the Zuri Town look
+> (see `apps/android/CLAUDE.md` and `docs/ZURI_TOWN.md`).
 
 ## Contents
 1. The idea

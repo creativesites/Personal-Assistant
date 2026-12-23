@@ -100,6 +100,8 @@ class MainViewModel @Inject constructor(
 
     fun onUnlocked() = appLock.onAuthenticated()
 
+    fun openingTown() = appLock.openingCompanion()
+
     fun switchTo(id: WorkspaceId) = viewModelScope.launch { preferences.setActiveWorkspace(id) }
 
     fun switchToHybrid(businesses: Set<WorkspaceId>) = viewModelScope.launch {

@@ -27,10 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.EmptyState
-import app.zuri.android.core.ui.theme.UniverseColors
+import app.zuri.android.core.ui.theme.TownColors
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.rise
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.rise
 import app.zuri.android.domain.people.TimelineEntry
 import app.zuri.android.domain.people.TimelineKind
 import java.time.temporal.IsoFields
@@ -47,7 +47,7 @@ fun TimelineRoute(onBack: () -> Unit, viewModel: TimelineViewModel = hiltViewMod
 
 @Composable
 fun TimelineContent(entries: List<TimelineEntry>?, onBack: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val thisWeek = stringResource(R.string.tl_this_week); val lastWeek = stringResource(R.string.tl_last_week)
     Column(Modifier.fillMaxSize()) {
         LifeHeader(stringResource(R.string.tl_eyebrow), stringResource(R.string.tl_title), onBack)
@@ -74,12 +74,12 @@ fun TimelineContent(entries: List<TimelineEntry>?, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TimelineRow(e: TimelineEntry, index: Int, u: UniverseColors) {
+private fun TimelineRow(e: TimelineEntry, index: Int, u: TownColors) {
     val color = when (e.kind) {
-        TimelineKind.GOAL_ACHIEVED, TimelineKind.PROMISE_KEPT, TimelineKind.WARMER -> u.aurora
-        TimelineKind.COOLER -> u.ember
-        TimelineKind.MISSION_DONE -> u.ion
-        else -> u.nebulaSoft
+        TimelineKind.GOAL_ACHIEVED, TimelineKind.PROMISE_KEPT, TimelineKind.WARMER -> u.leaf
+        TimelineKind.COOLER -> u.coral
+        TimelineKind.MISSION_DONE -> u.brook
+        else -> u.primarySoft
     }
     val label = stringResource(
         when (e.kind) {

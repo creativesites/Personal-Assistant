@@ -44,6 +44,7 @@ fun TodayRoute(
     onOpenSources: () -> Unit,
     onOpenMemory: () -> Unit = {},
     onOpenConversation: (ConversationId) -> Unit = {},
+    onOpenTown: (() -> Unit)? = null,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,7 +53,7 @@ fun TodayRoute(
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { viewModel.refreshMissions(); onPauseOrDispose { } }
     TodayContent(
         state, onOpenPrivacy, onOpenSources, onOpenMemory = onOpenMemory, onOpenConversation = onOpenConversation,
-        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip, photos = photos,
+        onMissionDone = viewModel::done, onMissionSkip = viewModel::skip, photos = photos, onOpenTown = onOpenTown,
     )
 }
 
@@ -72,8 +73,10 @@ fun TodayContent(
     onMissionDone: (app.zuri.android.domain.people.Mission) -> Unit = {},
     onMissionSkip: (app.zuri.android.domain.people.Mission) -> Unit = {},
     photos: Map<String, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
+    /** Opens Zuri Town; the card is left out when there is no town to open. */
+    onOpenTown: (() -> Unit)? = null,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val greeting = stringResource(
         when (state.dayPart) { DayPart.Morning -> R.string.today_morning; DayPart.Afternoon -> R.string.today_afternoon; DayPart.Evening -> R.string.today_evening },
     )
@@ -81,24 +84,25 @@ fun TodayContent(
     val ahead = androidx.compose.runtime.remember(state.promises, state.upcoming) {
         (state.promises + state.upcoming).sortedWith(compareBy(nullsLast()) { it.dueAtMillis })
     }
-    val moons = ahead.filter { it.dueAtMillis != null && it.dueAtMillis!! in now..(now + 24L * 60 * 60 * 1000) }.map {
-        OrreryMoon(it.dueAtMillis!!, it.personName.ifBlank { it.text }, if (it.kind == app.zuri.android.domain.memory.MemoryKind.EVENT) u.sun else u.star)
+    val stops = ahead.filter { it.dueAtMillis != null && it.dueAtMillis!! in now..(now + 24L * 60 * 60 * 1000) }.map {
+        StreetStop(it.dueAtMillis!!, it.personName.ifBlank { it.text }, if (it.kind == app.zuri.android.domain.memory.MemoryKind.EVENT) u.sun else u.marigold)
     }
     val nowText = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).let { "%02d:%02d".format(it.hour, it.minute) }
-    val orreryDescription = stringResource(R.string.today_orrery_desc, nowText) + " " +
-        pluralStringResource(R.plurals.today_orrery_ahead, moons.size, moons.size)
+    val streetDescription = stringResource(R.string.today_street_desc, nowText) + " " +
+        pluralStringResource(R.plurals.today_street_ahead, stops.size, stops.size)
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                app.zuri.android.core.ui.universe.Eyebrow(state.dateLabel, Modifier.weight(1f))
-                if (state.capture == CaptureHealth.LISTENING) app.zuri.android.core.ui.universe.LivePill(stringResource(R.string.today_live))
+                app.zuri.android.core.ui.town.Eyebrow(state.dateLabel, Modifier.weight(1f))
+                if (state.capture == CaptureHealth.LISTENING) app.zuri.android.core.ui.town.LivePill(stringResource(R.string.today_live))
             }
-            app.zuri.android.core.ui.universe.ScreenTitle(greeting)
+            app.zuri.android.core.ui.town.ScreenTitle(greeting)
         }
-        DayOrrery(state.dayPart, now, moons, orreryDescription)
-        StatPlanets(state.waiting.size, state.promises.size, state.upcoming.size)
+        DayStreet(now, stops, streetDescription)
+        CountTiles(state.waiting.size, state.promises.size, state.upcoming.size)
         androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+        if (onOpenTown != null) TownCard(state.waiting.size, onOpenTown, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         if (state.missions.isNotEmpty() || state.tally.total > 0) {
             MissionsDeck(state.missions, state.tally, onOpen = { onOpenConversation(it.conversationId) }, onDone = onMissionDone, onSkip = onMissionSkip)
         }

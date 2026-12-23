@@ -82,6 +82,7 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":feature:memory"))
     implementation(project(":feature:ask"))
+    implementation(project(":feature:town"))
     implementation(project(":engine:perception"))
     implementation(project(":engine:retrieval"))
     implementation(project(":core-ai"))

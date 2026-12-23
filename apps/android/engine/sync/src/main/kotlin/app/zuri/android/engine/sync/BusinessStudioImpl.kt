@@ -324,6 +324,44 @@ class BusinessStudioImpl(
                 o.str("whatsapp"), o.str("email"), o.double("minimumOrder"), o.str("notes"))
         }
     }
+
+    override suspend fun supplierItems(supplierId: String) = load("supplier_items") {
+        get("/api/suppliers/$supplierId/products").obj["supplierProducts"].arr.map { p ->
+            val o = p.obj
+            app.zuri.android.domain.business.SupplierItem(o.str("productId")!!, o.str("productName") ?: "", o.double("cost")?.let { (it * 100).roundToLong() }, o.int("leadTimeDays"))
+        }
+    }
+
+    override suspend fun purchaseOrders() = load("purchase_orders") { parsePurchaseOrders(get("/api/documents", mapOf("type" to "purchase_order"))) }
+
+    override suspend fun createPurchaseOrder(supplierId: String, quantities: Map<String, Int>, order: Boolean) = attempt("create_purchase_order") {
+        val items = quantities.filterValues { it > 0 }.entries.joinToString(",", "[", "]") { (id, q) -> """{"productId":${js(id)},"quantity":$q}""" }
+        api.sendRaw("POST", "/api/purchase-orders", """{"supplierId":${js(supplierId)},"items":$items,"autoApprove":$order}""")
+    }
+
+    override suspend fun advancePurchaseOrder(id: String, stage: app.zuri.android.domain.business.OrderStage) = attempt("advance_purchase_order") {
+        val step = if (stage == app.zuri.android.domain.business.OrderStage.DRAFT) "approve" else "receive"
+        api.sendRaw("POST", "/api/purchase-orders/$id/$step", "{}")
+    }
+}
+
+internal fun parsePurchaseOrders(json: JsonElement): List<app.zuri.android.domain.business.PurchaseOrder> = json.obj["documents"].arr.map { d ->
+    val o = d.obj
+    app.zuri.android.domain.business.PurchaseOrder(
+        o.str("id")!!, o.str("documentNumber") ?: "", o.str("supplierId"),
+        when (o.str("status")) {
+            "draft", "generated" -> app.zuri.android.domain.business.OrderStage.DRAFT
+            "sent", "viewed", "downloaded" -> app.zuri.android.domain.business.OrderStage.ORDERED
+            "accepted" -> app.zuri.android.domain.business.OrderStage.RECEIVED
+            else -> app.zuri.android.domain.business.OrderStage.CLOSED
+        },
+        o.long("totalCents") ?: 0, o.str("currency") ?: "ZMW",
+        o["structuredData"].obj["items"].arr.mapNotNull { line ->
+            val l = line.obj
+            l.str("description")?.let { name -> "${l.int("quantity") ?: 1} × $name" }
+        },
+        o.str("createdAt"),
+    )
 }
 
 // ── approving bundles (port of apps/web/src/lib/action-executor.ts) ─────────

@@ -54,14 +54,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.LoadingOrb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.LoadingOrb
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.documents.CompanyProfile
 import app.zuri.android.domain.documents.Documents
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -108,12 +108,12 @@ fun CompaniesRoute(onBack: () -> Unit, vm: CompaniesViewModel = hiltViewModel())
     val busy by vm.busy.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
-    val u = Zuri.universe
+    val u = Zuri.town
     var editing by remember { mutableStateOf<CompanyProfile?>(null) }
     Column(Modifier.fillMaxSize()) {
         DetailTopBar(stringResource(R.string.co_title), onBack, subtitle = stringResource(R.string.co_subtitle))
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
-            problem?.let { Text(it, color = u.ember, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
+            problem?.let { Text(it, color = u.coral, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
             when (val l = list) {
                 null -> LoadingOrb(stringResource(R.string.docs_loading))
                 else -> {
@@ -126,8 +126,8 @@ fun CompaniesRoute(onBack: () -> Unit, vm: CompaniesViewModel = hiltViewModel())
                                 Text(c.companyName.ifBlank { c.name }, style = MaterialTheme.typography.titleMedium, color = u.ink)
                                 Text(listOf(c.phone, c.email).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { c.address }, style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 1)
                                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (c.isDefault) UChip(stringResource(R.string.co_default), u.aurora)
-                                    else Text(stringResource(R.string.co_make_default), color = u.ion, style = MaterialTheme.typography.labelMedium, modifier = Modifier.tiltClickable { c.id?.let(vm::makeDefault) })
+                                    if (c.isDefault) TownChip(stringResource(R.string.co_default), u.leaf)
+                                    else Text(stringResource(R.string.co_make_default), color = u.brook, style = MaterialTheme.typography.labelMedium, modifier = Modifier.tiltClickable { c.id?.let(vm::makeDefault) })
                                 }
                             }
                         }
@@ -146,7 +146,7 @@ fun CompaniesRoute(onBack: () -> Unit, vm: CompaniesViewModel = hiltViewModel())
 
 @Composable
 internal fun Logo(img: ImageBitmap?, sizeDp: Int) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Box(Modifier.size(sizeDp.dp).glass(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
         if (img != null) Image(img, null, Modifier.size((sizeDp - 8).dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
         else Icon(Icons.Rounded.Business, null, tint = u.inkMuted)
@@ -160,7 +160,7 @@ internal fun CompanySheet(
     start: CompanyProfile, logo: ImageBitmap?, busy: Boolean, onDismiss: () -> Unit, onDelete: (() -> Unit)? = null,
     onSave: (CompanyProfile, Pair<ByteArray, String>?) -> Unit,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val ctx = LocalContext.current
     var c by remember { mutableStateOf(start) }
     var picked by remember { mutableStateOf<Pair<ByteArray, String>?>(null) }
@@ -180,7 +180,7 @@ internal fun CompanySheet(
                 Logo(preview, 72)
                 Spacer(Modifier.width(12.dp))
                 Row(Modifier.glass(RoundedCornerShape(16.dp)).tiltClickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AddPhotoAlternate, null, tint = u.ion); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.co_logo), color = u.ink)
+                    Icon(Icons.Rounded.AddPhotoAlternate, null, tint = u.brook); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.co_logo), color = u.ink)
                 }
             }
             Group(stringResource(R.string.co_g_company))
@@ -208,14 +208,14 @@ internal fun CompanySheet(
             F(c.terms, R.string.co_f_terms) { c = c.copy(terms = it) }
             F(c.footer, R.string.co_f_footer) { c = c.copy(footer = it) }
             LaunchButton(stringResource(R.string.co_save), { onSave(c, picked) }, Modifier.fillMaxWidth().padding(top = 14.dp), enabled = c.companyName.isNotBlank() || c.name.isNotBlank(), loading = busy, height = 50.dp)
-            if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.co_delete), color = u.ember) }
+            if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.co_delete), color = u.coral) }
             Spacer(Modifier.height(28.dp))
         }
     }
 }
 
 @Composable
-private fun Group(t: String) = Text(t.uppercase(), style = MaterialTheme.typography.labelMedium, color = Zuri.universe.inkMuted, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+private fun Group(t: String) = Text(t.uppercase(), style = MaterialTheme.typography.labelMedium, color = Zuri.town.inkMuted, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
 
 @Composable
 private fun F(value: String, label: Int, number: Boolean = false, onChange: (String) -> Unit) {

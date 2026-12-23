@@ -91,14 +91,14 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun QuoteBlock(q: QuotedMessage, mine: Boolean, onJump: (() -> Unit)?) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val inset = when {
         mine -> Color.Black.copy(alpha = 0.24f)
         u.night -> Color.Black.copy(alpha = 0.32f)
-        else -> u.nebula.copy(alpha = 0.08f)
+        else -> u.primary.copy(alpha = 0.08f)
     }
-    val bar = if (mine) Color.White else u.ion
-    val nameColor = if (mine) Color.White else if (u.night) u.ion else u.nebula
+    val bar = if (mine) Color.White else u.brook
+    val nameColor = if (mine) Color.White else if (u.night) u.brook else u.primary
     val bodyColor = if (mine) Color.White.copy(alpha = 0.88f) else u.inkSoft
     Row(
         Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(inset)

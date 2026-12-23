@@ -39,6 +39,7 @@ Prototype: `design/mobile/index.html`.
 | **M5** Hybrid view (Personal plus chosen businesses, slate tint, workspace label on each chat); Ask's "Also look in Personal"; context ledger in Privacy Center | built |
 | **M5** Business navigation (Today, Inbox, Studio, Ask, Documents), workspace settings, local brand profile | built (Studio and Documents are shells until M10/M11) |
 | **M5** Isolation tests: randomised three-workspace property test over Ask prompts and sources (150 cases), 10 red-team questions, drafter and summary isolation | passing |
+| **Zuri Town** 3D town (Godot 4) opened from Today: visit people, reply from their porch (see [docs/ZURI_TOWN.md](../../docs/ZURI_TOWN.md)) | built; not yet run on a phone |
 
 ## Build
 
@@ -77,6 +78,8 @@ adb shell am instrument -w -e class app.zuri.android.ModelEvalTest app.zuri.andr
 | `:engine:perception` | Reads messages into promises, requests, events and facts: model extractor, rules, grounding, dates, the hourly worker, the labelled eval fixtures |
 | `:engine:retrieval` | Ask Zuri: query planning, retrieval, cited answers |
 | `:feature:onboarding`, `:feature:today`, `:feature:settings`, `:feature:sources`, `:feature:inbox`, `:feature:models`, `:feature:memory`, `:feature:ask` | Screens and view models |
+| `:feature:town` | Zuri Town: the Godot game, its activity (`:town` process) and what it may show and send |
+| `:townpreview` | The town alone with invented people, for trying it on a phone |
 | `:arch-tests` | Konsist rules: module boundaries, no networking, no raw `android.util.Log` |
 
 ## Deviations from the plan

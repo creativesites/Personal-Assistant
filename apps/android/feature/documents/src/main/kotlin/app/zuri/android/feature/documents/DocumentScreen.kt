@@ -56,11 +56,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.documents.DocStatus
 import app.zuri.android.domain.documents.DocType
 import app.zuri.android.domain.documents.Document
@@ -83,7 +83,7 @@ fun DocumentRoute(
     LaunchedEffect(Unit) { vm.load() }
     LaunchedEffect(opened) { opened?.let { vm.opened.value = null; onOpenDoc(it) } }
     LaunchedEffect(gone) { if (gone) onBack() }
-    val u = Zuri.universe
+    val u = Zuri.town
     val ctx = LocalContext.current
     var sending by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -104,35 +104,35 @@ fun DocumentRoute(
                             if (d.billTo != null && d.billTo!!.name != d.recipientName) stringResource(R.string.docs_bill_vs_send, d.billTo!!.name, d.recipientName ?: "") else stringResource(R.string.docs_client_is, d.recipientName ?: ""),
                             style = MaterialTheme.typography.bodyMedium, color = u.ink, modifier = Modifier.weight(1f),
                         )
-                        Text(stringResource(R.string.docs_open_client), style = MaterialTheme.typography.labelLarge, color = u.ion)
+                        Text(stringResource(R.string.docs_open_client), style = MaterialTheme.typography.labelLarge, color = u.brook)
                     }
                 }
                 Lifecycle(d)
                 NextStep(d, busy, onSend = { sending = true; vm.loadPeople() }, onPaid = { vm.setStatus(DocStatus.PAID) }, onConvert = { vm.convert() }, onAccept = { vm.setStatus(DocStatus.ACCEPTED) })
                 note?.let { n ->
                     Text(
-                        if (n == "SENT") stringResource(R.string.docs_sent_ok) else n, color = if (n == "SENT") u.aurora else u.ember,
+                        if (n == "SENT") stringResource(R.string.docs_sent_ok) else n, color = if (n == "SENT") u.leaf else u.coral,
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                     )
                 }
                 Actions(buildList {
                     add(Act(Icons.Rounded.PictureAsPdf, stringResource(R.string.docs_view_pdf), null) { onPdf(d.id) })
-                    add(Act(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.docs_send_wa), u.aurora) { sending = true; vm.loadPeople() })
+                    add(Act(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.docs_send_wa), u.leaf) { sending = true; vm.loadPeople() })
                     d.shareToken?.let { t -> add(Act(Icons.Rounded.Link, stringResource(R.string.docs_share_link), null) {
                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${d.type.label} ${d.number.orEmpty()}: ${vm.shareLink(t)}"), null))
                     }) }
                     if (d.editable) add(Act(Icons.Rounded.Edit, stringResource(R.string.docs_edit), null) { onEdit(d.id) })
-                    d.type.convertsTo?.let { to -> add(Act(Icons.Rounded.SwapHoriz, stringResource(R.string.docs_convert_to, to.label), u.ion) { vm.convert() }) }
-                    if (d.type == DocType.INVOICE && d.status != DocStatus.PAID) add(Act(Icons.Rounded.Paid, stringResource(R.string.docs_mark_paid), u.aurora) { vm.setStatus(DocStatus.PAID) })
+                    d.type.convertsTo?.let { to -> add(Act(Icons.Rounded.SwapHoriz, stringResource(R.string.docs_convert_to, to.label), u.brook) { vm.convert() }) }
+                    if (d.type == DocType.INVOICE && d.status != DocStatus.PAID) add(Act(Icons.Rounded.Paid, stringResource(R.string.docs_mark_paid), u.leaf) { vm.setStatus(DocStatus.PAID) })
                     if (d.type.group == app.zuri.android.domain.documents.DocGroup.QUOTES || d.type.group == app.zuri.android.domain.documents.DocGroup.AGREEMENTS) {
-                        if (d.status != DocStatus.ACCEPTED) add(Act(Icons.Rounded.ThumbUp, stringResource(R.string.docs_mark_accepted), u.aurora) { vm.setStatus(DocStatus.ACCEPTED) })
+                        if (d.status != DocStatus.ACCEPTED) add(Act(Icons.Rounded.ThumbUp, stringResource(R.string.docs_mark_accepted), u.leaf) { vm.setStatus(DocStatus.ACCEPTED) })
                         if (d.status != DocStatus.REJECTED) add(Act(Icons.Rounded.ThumbDown, stringResource(R.string.docs_mark_rejected), null) { vm.setStatus(DocStatus.REJECTED) })
                     }
                     if (d.status == DocStatus.DRAFT || d.status == DocStatus.GENERATED) add(Act(Icons.Rounded.CheckCircle, stringResource(R.string.docs_mark_sent), null) { vm.setStatus(DocStatus.SENT) })
                     if (!d.editable) add(Act(Icons.Rounded.EditNote, stringResource(R.string.docs_revise), null) { vm.revise() })
                     add(Act(Icons.Rounded.ContentCopy, stringResource(R.string.docs_duplicate), null) { vm.duplicate() })
                     add(Act(Icons.Rounded.Verified, stringResource(R.string.docs_check), null) { vm.check() })
-                    add(Act(Icons.Rounded.Delete, stringResource(if (d.editable) R.string.docs_delete else R.string.docs_archive), u.ember) { deleting = true })
+                    add(Act(Icons.Rounded.Delete, stringResource(if (d.editable) R.string.docs_delete else R.string.docs_archive), u.coral) { deleting = true })
                 })
                 if (busy != null) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp))
                 quality?.let { q -> QualityCard(q) }
@@ -165,14 +165,14 @@ fun DocumentRoute(
                     onDismissRequest = { deleting = false },
                     title = { Text(stringResource(if (d.editable) R.string.docs_delete_t else R.string.docs_archive_t)) },
                     text = { Text(stringResource(if (d.editable) R.string.docs_delete_b else R.string.docs_archive_b)) },
-                    confirmButton = { TextButton(onClick = { deleting = false; vm.delete() }) { Text(stringResource(if (d.editable) R.string.docs_delete else R.string.docs_archive), color = u.ember) } },
+                    confirmButton = { TextButton(onClick = { deleting = false; vm.delete() }) { Text(stringResource(if (d.editable) R.string.docs_delete else R.string.docs_archive), color = u.coral) } },
                     dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.docs_cancel)) } },
                 )
             }
         }
         (ui as? DocsUi.Ready)?.value?.doc?.let { d ->
             Row(Modifier.fillMaxWidth().padding(12.dp).deepCard(RoundedCornerShape(24.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                app.zuri.android.core.ui.universe.GhostButton(stringResource(R.string.docs_view_pdf), { onPdf(d.id) }, Modifier.weight(1f))
+                app.zuri.android.core.ui.town.GhostButton(stringResource(R.string.docs_view_pdf), { onPdf(d.id) }, Modifier.weight(1f))
                 LaunchButton(stringResource(R.string.docs_send_wa), { sending = true; vm.loadPeople() }, Modifier.weight(1.4f), loading = busy == "send", height = 50.dp,
                     icon = { Icon(Icons.AutoMirrored.Rounded.Send, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
             }
@@ -183,7 +183,7 @@ fun DocumentRoute(
 /** Draft → Ready → Sent → Viewed → Accepted/Paid, lit up to where this document is. */
 @Composable
 private fun Lifecycle(d: Document) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val end = when (d.type) { DocType.INVOICE -> DocStatus.PAID; DocType.RECEIPT -> DocStatus.PAID; else -> DocStatus.ACCEPTED }
     val steps = listOf(DocStatus.DRAFT, DocStatus.GENERATED, DocStatus.SENT, DocStatus.VIEWED, end)
     val reached = when (d.status) {
@@ -214,7 +214,7 @@ private fun NextStep(d: Document, busy: String?, onSend: () -> Unit, onPaid: () 
         d.outstanding -> Triple(R.string.docs_next_paid, R.string.docs_next_paid_why, onPaid)
         else -> return
     }
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).rise(0).deepCard(RoundedCornerShape(24.dp)).padding(16.dp)) {
         Text(stringResource(R.string.docs_next), style = MaterialTheme.typography.labelMedium, color = u.inkMuted)
         Text(stringResource(why), style = MaterialTheme.typography.bodyMedium, color = u.inkSoft, modifier = Modifier.padding(vertical = 6.dp))
@@ -224,11 +224,11 @@ private fun NextStep(d: Document, busy: String?, onSend: () -> Unit, onPaid: () 
 
 @Composable
 private fun Actions(acts: List<Act>) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         acts.forEach { a ->
             Row(Modifier.glass(RoundedCornerShape(18.dp)).tiltClickable(onClick = a.onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(a.icon, null, tint = a.color ?: u.ion, modifier = Modifier.size(18.dp))
+                Icon(a.icon, null, tint = a.color ?: u.brook, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(a.label, style = MaterialTheme.typography.labelLarge, color = a.color ?: u.ink)
             }
@@ -240,12 +240,12 @@ private fun Actions(acts: List<Act>) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AskZuri(d: Document, chat: List<Pair<String, String>>, working: Boolean, onAsk: (String) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var text by remember { mutableStateOf("") }
     SectionTitle(stringResource(R.string.docs_ask_zuri))
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(22.dp)).padding(12.dp)) {
         chat.takeLast(4).forEach { (role, msg) ->
-            Text(msg, style = MaterialTheme.typography.bodyMedium, color = if (role == "user") u.ion else u.ink,
+            Text(msg, style = MaterialTheme.typography.bodyMedium, color = if (role == "user") u.brook else u.ink,
                 modifier = Modifier.padding(vertical = 3.dp).then(if (role == "user") Modifier.padding(start = 24.dp) else Modifier.padding(end = 24.dp)))
         }
         if (!d.editable) Text(stringResource(R.string.docs_ask_locked), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
@@ -255,18 +255,18 @@ private fun AskZuri(d: Document, chat: List<Pair<String, String>>, working: Bool
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.docs_ask_hint)) }, shape = RoundedCornerShape(16.dp), enabled = !working)
-            IconButton(onClick = { onAsk(text); text = "" }, enabled = text.isNotBlank() && !working) { Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.docs_ask_zuri), tint = u.ion) }
+            IconButton(onClick = { onAsk(text); text = "" }, enabled = text.isNotBlank() && !working) { Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.docs_ask_zuri), tint = u.brook) }
         }
     }
 }
 
 @Composable
 private fun QualityCard(q: app.zuri.android.domain.documents.QualityReport) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.docs_quality), style = MaterialTheme.typography.titleSmall, color = u.ink, modifier = Modifier.weight(1f))
-            Pill("${q.score}/100", if (q.score >= 80) u.aurora else if (q.score >= 60) u.star else u.ember)
+            Pill("${q.score}/100", if (q.score >= 80) u.leaf else if (q.score >= 60) u.marigold else u.coral)
         }
         q.issues.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = u.inkSoft, modifier = Modifier.padding(top = 3.dp)) }
         q.recommendation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = u.ink, modifier = Modifier.padding(top = 6.dp)) }
@@ -280,7 +280,7 @@ private fun SendSheet(
     d: Document, results: List<app.zuri.android.domain.cloud.WhatsAppContact>, onSearch: (String) -> Unit,
     onDismiss: () -> Unit, onSend: (String?, String?) -> Unit,
 ) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var caption by remember { mutableStateOf("${d.title.ifBlank { d.type.label }} — ${d.number.orEmpty()}") }
     var to by remember { mutableStateOf<app.zuri.android.domain.cloud.WhatsAppContact?>(null) }
     var picking by remember { mutableStateOf(d.contactId == null) }
@@ -290,7 +290,7 @@ private fun SendSheet(
             Text(stringResource(R.string.docs_send_b), style = MaterialTheme.typography.bodySmall, color = u.inkSoft)
             Text(stringResource(R.string.docs_sending_to), style = MaterialTheme.typography.labelLarge, color = u.inkMuted, modifier = Modifier.padding(top = 12.dp))
             val current = to ?: d.contactId?.let { app.zuri.android.domain.cloud.WhatsAppContact(it, d.recipientName ?: "—", null, null) }
-            if (current != null && !picking) WhatsAppRow(current, trailing = { Text(stringResource(R.string.docs_change), color = u.ion, style = MaterialTheme.typography.labelLarge) }) { picking = true }
+            if (current != null && !picking) WhatsAppRow(current, trailing = { Text(stringResource(R.string.docs_change), color = u.brook, style = MaterialTheme.typography.labelLarge) }) { picking = true }
             if (picking) WhatsAppPicker(results, onSearch, { c -> to = c; picking = false }, max = 6)
             OutlinedTextField(caption, { caption = it }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text(stringResource(R.string.docs_caption)) }, shape = RoundedCornerShape(16.dp))
             LaunchButton(stringResource(R.string.docs_send_to_name, current?.name ?: ""), { onSend(caption, to?.id) }, Modifier.fillMaxWidth().padding(top = 14.dp),

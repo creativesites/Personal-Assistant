@@ -44,15 +44,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.components.DetailTopBar
 import app.zuri.android.core.ui.theme.Zuri
-import app.zuri.android.core.ui.universe.Eyebrow
-import app.zuri.android.core.ui.universe.GhostButton
-import app.zuri.android.core.ui.universe.LaunchButton
-import app.zuri.android.core.ui.universe.ScreenTitle
-import app.zuri.android.core.ui.universe.deepCard
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.loop
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Eyebrow
+import app.zuri.android.core.ui.town.GhostButton
+import app.zuri.android.core.ui.town.LaunchButton
+import app.zuri.android.core.ui.town.ScreenTitle
+import app.zuri.android.core.ui.town.deepCard
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.loop
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.documents.DocGroup
 import app.zuri.android.domain.documents.DocStatus
 import app.zuri.android.domain.documents.DocType
@@ -80,7 +80,7 @@ private enum class Filter(val label: Int) { ALL(R.string.docs_all), QUOTES(R.str
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, onAi: () -> Unit, onNew: () -> Unit, onBack: (() -> Unit)?, onRetry: () -> Unit, onCompanies: () -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var filter by remember { mutableStateOf(Filter.ALL) }
     var query by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
@@ -96,7 +96,7 @@ fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, o
                         icon = { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(18.dp)) })
                     GhostButton(stringResource(R.string.docs_new), onNew, Modifier.weight(1f))
                 }
-                Text(stringResource(R.string.co_manage) + " ›", style = MaterialTheme.typography.labelLarge, color = u.ion,
+                Text(stringResource(R.string.co_manage) + " ›", style = MaterialTheme.typography.labelLarge, color = u.brook,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp).tiltClickable(onClick = onCompanies).padding(vertical = 6.dp))
                 val needs = needsYou(docs)
                 if (needs.isNotEmpty()) {
@@ -104,7 +104,7 @@ fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, o
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         needs.take(8).forEach { (d, why) ->
                             Column(Modifier.width(220.dp).deepCard(RoundedCornerShape(22.dp)).tiltClickable { onOpen(d.id) }.padding(14.dp)) {
-                                Pill(why, if (d.outstanding) u.star else u.ion)
+                                Pill(why, if (d.outstanding) u.marigold else u.brook)
                                 Text(d.clientName ?: d.title, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                                 Text(listOfNotNull(d.number, d.type.label).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = u.inkMuted)
                                 Text(docMoney(d.totalCents, d.currency), style = MaterialTheme.typography.titleLarge, color = u.ink, modifier = Modifier.padding(top = 6.dp))
@@ -137,7 +137,7 @@ fun DocumentsHomeContent(ui: DocsUi<List<Document>>, onOpen: (String) -> Unit, o
 /** Quotes open → invoices owed → paid this month, with value flowing between them. */
 @Composable
 private fun MoneyFlow(docs: List<Document>) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val month = java.time.YearMonth.now().toString()
     val quotes = docs.filter { it.type == DocType.QUOTATION && it.status in setOf(DocStatus.DRAFT, DocStatus.GENERATED, DocStatus.SENT, DocStatus.VIEWED) }
     val owed = docs.filter { it.outstanding }
@@ -146,18 +146,18 @@ private fun MoneyFlow(docs: List<Document>) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).rise(0).glass(RoundedCornerShape(26.dp)).padding(14.dp)) {
         Text(stringResource(R.string.docs_money_flow), style = MaterialTheme.typography.labelLarge, color = u.inkMuted)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            FlowStop(stringResource(R.string.docs_open_quotes), quotes.size, quotes.sumOf { it.totalCents }, u.ion, Modifier.weight(1f))
-            FlowArrow(flow, u.ion, u.star)
-            FlowStop(stringResource(R.string.docs_owed), owed.size, owed.sumOf { it.totalCents }, u.star, Modifier.weight(1f))
-            FlowArrow((flow + 0.5f) % 1f, u.star, u.aurora)
-            FlowStop(stringResource(R.string.docs_paid_month), paid.size, paid.sumOf { it.totalCents }, u.aurora, Modifier.weight(1f))
+            FlowStop(stringResource(R.string.docs_open_quotes), quotes.size, quotes.sumOf { it.totalCents }, u.brook, Modifier.weight(1f))
+            FlowArrow(flow, u.brook, u.marigold)
+            FlowStop(stringResource(R.string.docs_owed), owed.size, owed.sumOf { it.totalCents }, u.marigold, Modifier.weight(1f))
+            FlowArrow((flow + 0.5f) % 1f, u.marigold, u.leaf)
+            FlowStop(stringResource(R.string.docs_paid_month), paid.size, paid.sumOf { it.totalCents }, u.leaf, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
 private fun FlowStop(label: String, count: Int, cents: Long, color: Color, modifier: Modifier) {
-    val u = Zuri.universe
+    val u = Zuri.town
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(docMoneyShort(cents), style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelSmall, color = u.inkSoft, maxLines = 1)
@@ -196,7 +196,7 @@ private fun needsYou(docs: List<Document>): List<Pair<Document, String>> {
 
 @Composable
 internal fun DocRow(d: Document, index: Int, onClick: () -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     val c = typeColor(d.type)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(index).glass(RoundedCornerShape(20.dp)).tiltClickable(onClick = onClick).padding(12.dp),
@@ -224,7 +224,7 @@ internal fun DocRow(d: Document, index: Int, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AiDraftSheet(people: List<Pair<String, String>>, busy: Boolean, onDismiss: () -> Unit, onDraft: (DocType, String, String, (String?) -> Unit) -> Unit) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var type by remember { mutableStateOf(DocType.QUOTATION) }
     var who by remember { mutableStateOf<Pair<String, String>?>(null) }
     var query by remember { mutableStateOf("") }
@@ -238,19 +238,19 @@ private fun AiDraftSheet(people: List<Pair<String, String>>, busy: Boolean, onDi
                 listOf(DocType.QUOTATION, DocType.INVOICE, DocType.PROPOSAL, DocType.RECEIPT, DocType.CONTRACT, DocType.SERVICE_AGREEMENT, DocType.DELIVERY_NOTE)
                     .forEach { t -> FilterChip(type == t, { type = t }, { Text(t.label) }) }
             }
-            Text(stringResource(R.string.docs_for) + (who?.let { ": ${it.second}" } ?: ""), style = MaterialTheme.typography.labelLarge, color = if (who == null) u.inkMuted else u.ion)
+            Text(stringResource(R.string.docs_for) + (who?.let { ": ${it.second}" } ?: ""), style = MaterialTheme.typography.labelLarge, color = if (who == null) u.inkMuted else u.brook)
             if (who == null) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.docs_search_people)) }, singleLine = true, shape = RoundedCornerShape(16.dp))
                 people.filter { query.isBlank() || it.second.contains(query, true) }.take(5).forEach { p ->
                     Text(p.second, color = u.ink, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().tiltClickable { who = p }.padding(vertical = 10.dp, horizontal = 4.dp))
                 }
-            } else Text(stringResource(R.string.docs_change), color = u.ion, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { who = null }.padding(vertical = 6.dp))
+            } else Text(stringResource(R.string.docs_change), color = u.brook, style = MaterialTheme.typography.labelLarge, modifier = Modifier.tiltClickable { who = null }.padding(vertical = 6.dp))
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 10.dp).height(120.dp),
                 placeholder = { Text(stringResource(if (type.priced) R.string.docs_ai_hint_priced else R.string.docs_ai_hint_text)) }, shape = RoundedCornerShape(16.dp))
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 examples(type).forEach { e -> Text(e, style = MaterialTheme.typography.labelMedium, color = u.inkSoft, modifier = Modifier.glass(RoundedCornerShape(12.dp)).tiltClickable { text = e }.padding(horizontal = 10.dp, vertical = 8.dp)) }
             }
-            problem?.let { Text(it, color = u.ember, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+            problem?.let { Text(it, color = u.coral, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(14.dp))
             LaunchButton(stringResource(R.string.docs_draft_it), { who?.let { w -> problem = null; onDraft(type, w.first, text) { problem = it } } }, Modifier.fillMaxWidth(),
                 enabled = who != null && text.trim().length >= 3, loading = busy, icon = { Icon(Icons.Rounded.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(18.dp)) })

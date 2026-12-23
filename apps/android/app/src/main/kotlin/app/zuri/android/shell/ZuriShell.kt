@@ -1,8 +1,8 @@
 package app.zuri.android.shell
 
-import app.zuri.android.core.ui.universe.Dock
-import app.zuri.android.core.ui.universe.DockItem
-import app.zuri.android.core.ui.universe.dockClearance
+import app.zuri.android.core.ui.town.Dock
+import app.zuri.android.core.ui.town.DockItem
+import app.zuri.android.core.ui.town.dockClearance
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding
@@ -56,6 +56,8 @@ import app.zuri.android.feature.settings.WorkspacesRoute
 import app.zuri.android.feature.settings.WorkspaceSettingsRoute
 import app.zuri.android.feature.settings.ContextLedgerRoute
 import app.zuri.android.feature.settings.CloudRoute
+import app.zuri.android.feature.settings.WhatsAppBanner
+import app.zuri.android.feature.settings.WhatsAppRoute
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Layers
@@ -102,7 +104,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class ProjectDest(val id: String)
 @Serializable data object ContextLedgerDest
 @Serializable data object CloudDest
+@Serializable data object WhatsAppDest
 @Serializable data object NetworkDest
+@Serializable data object NudgesDest
+@Serializable data object NoticesDest
 @Serializable data object AiSettingsDest
 @Serializable data object TrajectoryDest
 @Serializable data object GoalsDest
@@ -140,6 +145,7 @@ fun ZuriShell(
     onSwitchWorkspace: (WorkspaceId) -> Unit,
     onCreateBusiness: (String, WorkspaceAccent) -> Unit,
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
+    onOpenTown: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     // Home-screen shortcuts (M14): only reached once unlocked, since the shell exists only then.
@@ -147,11 +153,23 @@ fun ZuriShell(
     androidx.compose.runtime.LaunchedEffect(launch) {
         when (launch) {
             "documents" -> nav.navigate(DocEditDest(type = "invoice"))
+            "chats" -> nav.navigate(InboxDest) {
+                popUpTo(TodayDest) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            "nudges" -> nav.navigate(NudgesDest) { launchSingleTop = true }
             "memory" -> nav.navigate(MemoryHubDest)
             "studio" -> nav.navigate(StudioHubDest())
             "ask" -> nav.navigate(AskDest) { launchSingleTop = true }
         }
         app.zuri.android.system.LaunchTarget.pending.value = null
+    }
+    // A chat asked for from the town.
+    val chat by app.zuri.android.system.LaunchTarget.chat.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(chat) {
+        chat?.let { nav.navigate(ConversationDest(it)) { launchSingleTop = true } }
+        app.zuri.android.system.LaunchTarget.chat.value = null
     }
     var switcherOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -161,6 +179,7 @@ fun ZuriShell(
                 TodayRoute(
                     onOpenPrivacy = { nav.navigate(PrivacyDest) }, onOpenSources = { nav.navigate(SourcesDest) }, onOpenMemory = { nav.navigate(MemoryDest) },
                     onOpenConversation = { nav.navigate(ConversationDest(it.value)) },
+                    onOpenTown = onOpenTown,
                 )
             }
         }
@@ -170,13 +189,13 @@ fun ZuriShell(
             }
         }
         composable<ConversationDest> { Detail { ConversationRoute(onBack = { nav.popBackStack() }) } }
-        composable<PeopleDest> { RootFrame(nav, state, { switcherOpen = true }) { app.zuri.android.feature.people.OrbitsRoute(onOpenConversation = { nav.navigate(ConversationDest(it.value)) }, onOpenNetwork = { nav.navigate(NetworkDest) }) } }
+        composable<PeopleDest> { RootFrame(nav, state, { switcherOpen = true }) { app.zuri.android.feature.people.OrbitsRoute(onOpenConversation = { nav.navigate(ConversationDest(it.value)) }, onOpenNetwork = { nav.navigate(NetworkDest) }, onOpenNudges = { nav.navigate(NudgesDest) }) } }
         composable<AskDest> { RootFrame(nav, state, { switcherOpen = true }) { AskRoute(onOpenSource = { nav.navigate(ConversationDest(it.value)) }) } }
         composable<MoreDest> {
             RootFrame(nav, state, { switcherOpen = true }) {
                 MoreTab(onSettings = { nav.navigate(SettingsDest) }, onPrivacy = { nav.navigate(PrivacyDest) }, onSecurity = { nav.navigate(SecurityDest) }, onModels = { nav.navigate(ModelsDest) }, onMemory = { nav.navigate(MemoryHubDest) },
                     onCalendar = { nav.navigate(TrajectoryDest) }, onGoals = { nav.navigate(GoalsDest) }, onTimeline = { nav.navigate(TimelineDest) }, onNotes = { nav.navigate(NotesDest) },
-                    onStudio = { nav.navigate(StudioHubDest()) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
+                    onStudio = { nav.navigate(StudioHubDest()) }, onWhatsApp = { nav.navigate(WhatsAppDest) }, onNotices = { nav.navigate(NoticesDest) }, onNudges = { nav.navigate(NudgesDest) }, onDocuments = { nav.navigate(DocsHubDest) }, onCompanies = { nav.navigate(CompaniesDest) })
             }
         }
         composable<SettingsDest> {
@@ -188,6 +207,8 @@ fun ZuriShell(
                     onOpenWorkspaces = { nav.navigate(WorkspacesDest) },
                     onOpenCloud = { nav.navigate(CloudDest) },
                     onOpenAi = { nav.navigate(AiSettingsDest) },
+                    onOpenWhatsApp = { nav.navigate(WhatsAppDest) },
+                    onOpenNotices = { nav.navigate(NoticesDest) },
                 )
             }
         }
@@ -263,7 +284,10 @@ fun ZuriShell(
         composable<NotesDest> { Detail { app.zuri.android.feature.life.NotesRoute(onBack = { nav.popBackStack() }) } }
         composable<AiSettingsDest> { Detail { app.zuri.android.feature.settings.AiSettingsRoute(onBack = { nav.popBackStack() }) } }
         composable<NetworkDest> { Detail { app.zuri.android.feature.people.NetworkRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }
+        composable<NudgesDest> { Detail { app.zuri.android.feature.people.NudgesRoute(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(ContactDest(it)) }) } }
+        composable<NoticesDest> { Detail { app.zuri.android.feature.settings.NoticesRoute(onBack = { nav.popBackStack() }) } }
         composable<CloudDest> { Detail { CloudRoute(onBack = { nav.popBackStack() }) } }
+        composable<WhatsAppDest> { Detail { WhatsAppRoute(onBack = { nav.popBackStack() }, onSignIn = { nav.navigate(CloudDest) }) } }
         composable<ContextLedgerDest> { Detail { ContextLedgerRoute(onBack = { nav.popBackStack() }) } }
         composable<SecurityDest> { Detail { SecurityRoute(onBack = { nav.popBackStack() }) } }
         composable<PrivacyDest> { Detail { PrivacyCenterRoute(onBack = { nav.popBackStack() }, onOpenLedger = { nav.navigate(LedgerDest) }, onOpenContextLedger = { nav.navigate(ContextLedgerDest) }) } }
@@ -316,6 +340,8 @@ private fun RootFrame(nav: NavHostController, state: AppState.Ready, onOpenSwitc
                     IconButton(onClick = { nav.navigate(SettingsDest) }) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 },
             )
+            // Shown only when a link that used to work has dropped.
+            WhatsAppBanner(onOpen = { nav.navigate(WhatsAppDest) })
             Box(Modifier.weight(1f).padding(bottom = dockClearance() - 12.dp)) { content() }
         }
         Dock(

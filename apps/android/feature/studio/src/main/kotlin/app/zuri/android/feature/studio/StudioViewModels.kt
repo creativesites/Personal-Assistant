@@ -190,9 +190,42 @@ class ContactDetailViewModel @Inject constructor(
     fun newDeal(title: String, valueCents: Long?, done: (Boolean) -> Unit) = change({ studio.createDeal(id, title, valueCents, DealStage.DISCOVERY) }, done)
 }
 
+data class SupplierView(
+    val supplier: Supplier,
+    val orders: List<app.zuri.android.domain.business.PurchaseOrder> = emptyList(),
+    val items: List<app.zuri.android.domain.business.SupplierItem> = emptyList(),
+    val products: List<Product> = emptyList(),
+)
+
 @HiltViewModel
-class SupplierDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<Supplier>(studio, saved) {
-    override suspend fun fetch(): Loaded<Supplier> = pick(studio.suppliers()) { it.id == id }
+class SupplierDetailViewModel @Inject constructor(saved: SavedStateHandle, studio: BusinessStudio) : DetailVm<SupplierView>(studio, saved) {
+    /** What the server said when an order step failed. */
+    val orderProblem = MutableStateFlow<String?>(null)
+
+    override suspend fun fetch(): Loaded<SupplierView> = when (val s = pick(studio.suppliers()) { it.id == id }) {
+        is Loaded.Ok -> Loaded.Ok(
+            SupplierView(
+                s.value,
+                (studio.purchaseOrders() as? Loaded.Ok)?.value.orEmpty().filter { it.supplierId == id },
+                (studio.supplierItems(id) as? Loaded.Ok)?.value.orEmpty(),
+                (studio.products() as? Loaded.Ok)?.value.orEmpty().filter { it.tracksInventory },
+            ),
+            s.cachedAt,
+        )
+        Loaded.NotConnected -> Loaded.NotConnected
+        is Loaded.Failed -> s
+    }
+
+    fun order(quantities: Map<String, Int>, now: Boolean, done: (Boolean) -> Unit) = orderStep(done) { studio.createPurchaseOrder(id, quantities, now) }
+    fun advance(order: app.zuri.android.domain.business.PurchaseOrder) = orderStep {
+        studio.advancePurchaseOrder(order.id, order.stage)
+    }
+
+    private fun orderStep(done: (Boolean) -> Unit = {}, step: suspend () -> app.zuri.android.domain.business.Problem) {
+        if (busy.value) return
+        orderProblem.value = null
+        change({ step().also { orderProblem.value = it } == null }, done)
+    }
 }
 
 data class ProductView(val product: Product, val history: List<app.zuri.android.domain.business.StockMovement>)

@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.zuri.android.core.ui.theme.ZuriTheme
-import app.zuri.android.core.ui.universe.SpaceBackground
+import app.zuri.android.core.ui.town.TownBackground
 import app.zuri.android.domain.documents.DocStatus
 import app.zuri.android.domain.documents.DocType
 import app.zuri.android.domain.documents.Document
@@ -44,7 +44,7 @@ class DocumentsScreenshotTest {
     )
 
     private fun shot(name: String, dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { ZuriTheme(darkTheme = dark) { SpaceBackground { content() } } }
+        compose.setContent { ZuriTheme(darkTheme = dark) { TownBackground { content() } } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

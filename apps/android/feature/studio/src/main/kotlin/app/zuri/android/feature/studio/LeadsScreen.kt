@@ -30,11 +30,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zuri.android.core.ui.theme.Zuri
 import app.zuri.android.core.ui.theme.initialOf
 import app.zuri.android.core.ui.theme.skinFor
-import app.zuri.android.core.ui.universe.Orb
-import app.zuri.android.core.ui.universe.UChip
-import app.zuri.android.core.ui.universe.glass
-import app.zuri.android.core.ui.universe.rise
-import app.zuri.android.core.ui.universe.tiltClickable
+import app.zuri.android.core.ui.town.Face
+import app.zuri.android.core.ui.town.TownChip
+import app.zuri.android.core.ui.town.glass
+import app.zuri.android.core.ui.town.rise
+import app.zuri.android.core.ui.town.tiltClickable
 import app.zuri.android.domain.business.LEAD_STAGES
 import app.zuri.android.domain.business.Lead
 
@@ -51,14 +51,14 @@ fun LeadsRoute(onBack: () -> Unit, onOpen: (String) -> Unit = {}, vm: LeadsViewM
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onMove: (String, String?) -> Unit, onOpen: (String) -> Unit = {}) {
-    val u = Zuri.universe
+    val u = Zuri.town
     var picked by remember { mutableStateOf<Lead?>(null) }
     var query by remember { mutableStateOf("") }
     StudioScreen(stringResource(R.string.studio_leads), stringResource(R.string.studio_leads_s), ui, onBack, onLoad) { leads ->
         StatRow {
-            StatTile(leads.count { (it.score ?: 0) >= 70 }.toString(), stringResource(R.string.studio_hot), u.ember, 0, Modifier.weight(1f))
-            StatTile(leads.count { (it.score ?: 0) in 40..69 }.toString(), stringResource(R.string.studio_warm), u.star, 1, Modifier.weight(1f))
-            StatTile(leads.count { it.needsReply }.toString(), stringResource(R.string.studio_waiting_reply), u.ion, 2, Modifier.weight(1f))
+            StatTile(leads.count { (it.score ?: 0) >= 70 }.toString(), stringResource(R.string.studio_hot), u.coral, 0, Modifier.weight(1f))
+            StatTile(leads.count { (it.score ?: 0) in 40..69 }.toString(), stringResource(R.string.studio_warm), u.marigold, 1, Modifier.weight(1f))
+            StatTile(leads.count { it.needsReply }.toString(), stringResource(R.string.studio_waiting_reply), u.brook, 2, Modifier.weight(1f))
         }
         if (leads.isEmpty()) Text(stringResource(R.string.studio_leads_none), color = u.inkSoft, modifier = Modifier.padding(20.dp))
         if (leads.size > 6) SearchField(query, { query = it }, stringResource(R.string.studio_search_leads))
@@ -67,14 +67,14 @@ fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onM
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).rise(i).glass(RoundedCornerShape(22.dp)).tiltClickable(onLongClick = { picked = l }) { onOpen(l.id) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ProgressRing((l.score ?: 0) / 100f, 50.dp, scoreColor(l.score)) { Orb(36.dp, skinFor(l.id), label = initialOf(l.name)) }
+                ProgressRing((l.score ?: 0) / 100f, 50.dp, scoreColor(l.score)) { Face(36.dp, skinFor(l.id), label = initialOf(l.name)) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(l.name, style = MaterialTheme.typography.titleMedium, color = u.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     (l.nextAction ?: l.company)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = u.inkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        l.stage?.let { UChip(leadStageLabel(it), u.nebula) }
-                        if (l.needsReply) UChip(stringResource(R.string.studio_waiting_reply), u.ion)
+                        l.stage?.let { TownChip(leadStageLabel(it), u.primary) }
+                        if (l.needsReply) TownChip(stringResource(R.string.studio_waiting_reply), u.brook)
                     }
                 }
                 l.score?.let { Text(it.toString(), style = MaterialTheme.typography.titleLarge, color = scoreColor(it)) }
@@ -101,8 +101,8 @@ fun LeadsContent(ui: Ui<List<Lead>>, onBack: () -> Unit, onLoad: () -> Unit, onM
 
 @Composable
 private fun scoreColor(score: Int?): Color {
-    val u = Zuri.universe
-    return when { score == null -> u.inkMuted; score >= 70 -> u.ember; score >= 40 -> u.star; else -> u.ion }
+    val u = Zuri.town
+    return when { score == null -> u.inkMuted; score >= 70 -> u.coral; score >= 40 -> u.marigold; else -> u.brook }
 }
 
 internal fun leadStageLabel(s: String) = when (s) {

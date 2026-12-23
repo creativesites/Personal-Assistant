@@ -57,4 +57,21 @@ class ArchitectureRulesTest {
         production.files.filter { !it.path.endsWith("/ZuriLog.kt") }
             .assertFalse { file -> file.imports.any { it.name == "android.util.Log" } }
     }
+
+    /**
+     * Zuri Town's GDScript is packed into the APK and sees chat snippets. Konsist only reads Kotlin,
+     * so the scripts are checked here: no networking, no shelling out, no reflection into Java.
+     */
+    @Test fun townScriptsStayOnThePhone() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "settings.gradle.kts").exists() }
+        val scripts = java.io.File(root, "feature/town/src/main/godot").walk().filter { it.extension == "gd" }.toList()
+        check(scripts.isNotEmpty()) { "Town scripts not found" }
+        val forbidden = Regex(
+            "HTTPRequest|HTTPClient|StreamPeer(TCP|TLS)|TCPServer|UDPServer|PacketPeer|WebSocket|WebRTC|ENet|MultiplayerPeer|" +
+                "JavaClassWrapper|JavaScriptBridge|OS\\.(execute|shell_open|create_process)|\\bIP\\.",
+        )
+        val offenders = scripts.filter { forbidden.containsMatchIn(it.readText()) }.map { it.name }
+        check(offenders.isEmpty()) { "Town scripts must not reach off the phone: $offenders" }
+    }
 }

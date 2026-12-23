@@ -6,35 +6,44 @@ commands. This file covers the rules for UI work and how to work on the owner's 
 Native app (`com.zuri.app`), see `apps/mobile/CLAUDE.md` instead.
 
 ## Read first
-- Design: `docs/MOBILE_UNIVERSE_DESIGN.md` is the source of truth for every screen ("spec §n" comments
-  in the code point into it). The web Design System in the root `CLAUDE.md` does **not** apply here.
+- Look: the app is **Zuri Town** (day and dusk, warm and playful). The rules below are the source of
+  truth for Compose screens; `docs/ZURI_TOWN.md` covers the 3D town. `docs/MOBILE_UNIVERSE_DESIGN.md`
+  now describes the React Native app only: "spec §n" comments in this app's code still point into it
+  for screen structure, not for colours, names or scenery. The web Design System in the root
+  `CLAUDE.md` does **not** apply here.
 - Plan and decisions: `docs/mobile/IMPLEMENTATION_PLAN.md`, `docs/mobile/DECISIONS.md` and `docs/mobile/SCREEN_MAP.md`.
 - Branch: work on `main` (root `CLAUDE.md`). Run `git pull` before you start; cloud sessions push to
   `main` too.
 
-## UI rules (the Universe kit, `core/ui/.../universe/`)
-- **Every screen sits in the sky.** `SpaceBackground` (in `Root.kt`) draws it. Surfaces are `glass()` or
-  `deepCard()`, never opaque Material `Surface`s or `Scaffold` backgrounds.
-- **Headers.** Use `UniverseHeader(eyebrow, title, onBack?, trailing)` for hubs, or `DetailTopBar`,
-  which delegates to it: its subtitle becomes the eyebrow. Don't hand-roll a title row. Titles of 16
-  characters or fewer use the big 38sp style. Longer ones step down a size and wrap to two lines. Write
-  eyebrows as short phrases ("Make Zuri yours"), not instructions.
+## UI rules (the town kit, `core/ui/.../town/`)
+- **Every screen sits in the town.** `TownBackground` (in `Root.kt`) draws the sky and hills. Surfaces
+  are `glass()` or `deepCard()`, never opaque Material `Surface`s or `Scaffold` backgrounds.
+- **Headers.** Use `TownHeader(eyebrow, title, onBack?, trailing)` for hubs, or `DetailTopBar`, which
+  delegates to it: its subtitle becomes the eyebrow. Don't hand-roll a title row. Write eyebrows as
+  short phrases ("Make Zuri yours"), not instructions.
 - **Buttons.** Use `LaunchButton` for the primary action and `GhostButton` for secondary actions. Never
   use Material `Button` or `OutlinedButton`.
-- **Colour.** Use `Zuri.universe.*` (`ink`, `inkSoft`, `inkMuted`, `ion`, `aurora`, `star`, `ember`,
-  `nebula`). Give text an explicit colour wherever it isn't plain body text. Both skies (Night and
-  Daylight) must read well: check `_light` screenshots as well as `_dark`.
+- **Colour.** Use `Zuri.town.*` (`ink`, `inkSoft`, `inkMuted`, `primary`, `primarySoft`, `brook`,
+  `leaf`, `coral`, `marigold`, `paper`, `card`). Give text an explicit colour wherever it isn't plain
+  body text. Both day and dusk must read well: check `_light` screenshots as well as `_dark`.
 - **Shared pieces.**
-  - `PlanetHero` and `Wordmark` make up the Ignition hero, used by the lock screen (`app/.../shell/Root.kt`) and the onboarding welcome.
-  - `StatPlanet` is the floating count tile used by Today and Memory.
-  - `OrbitSystem` (with `beforeCenter` / `afterCenter` layers) draws orbits.
-  - `Orb`, `LivePill`, `UChip`, `Eyebrow`, `rise()` and `tiltClickable()` are the smaller building blocks.
+  - `TownHero` and `Wordmark` make up the hero on the lock screen and the onboarding welcome.
+  - `CountTile` is the count tile used by Today and Memory.
+  - `Village` draws a ring of places around a centre; `drawHouse`, `drawStall`, `drawTree` and `drawPip`
+    (or `Pip`) draw the scenery.
+  - `Face` (a person), `LivePill`, `TownChip`, `Eyebrow`, `LoadingOrb`, `rise()` and `tiltClickable()`
+    are the smaller building blocks.
 
   Reuse these rather than copying them into a feature module.
-- **Motion.** Every loop goes through `loop()`, so the owner's Calm/Cosmic/Hyper setting and Android's
-  Remove animations both apply. Don't create a raw `rememberInfiniteTransition`.
+- **Motion.** Every loop goes through `loop()`, so the owner's motion setting and Android's Remove
+  animations both apply. Don't create a raw `rememberInfiniteTransition`.
 - **Touch targets** are at least 44dp. Don't use phone-specific sizes: size from `BoxWithConstraints`
   (see `LockScreen`).
+- **Words.** Plain and warm. Nothing that guilts: no streaks to lose, no "you're behind".
+
+## Zuri Town (`feature/town`)
+The 3D town is a Godot 4 game, not Compose, so the rules above don't apply inside it. Read
+`docs/ZURI_TOWN.md` before touching it. `:townpreview` installs the town alone with invented people.
 
 ## Screenshots (Roborazzi)
 - Each screen with a test has baselines in `<module>/src/test/screenshots/`. When you change a screen,
@@ -49,12 +58,11 @@ Native app (`com.zuri.app`), see `apps/mobile/CLAUDE.md` instead.
   all.
 - Baselines that fail already, for reasons unrelated to rendering:
   - `life` timeline and trajectory use today's date.
-  - `people` orbits gained a "Network" chip after its baseline was recorded.
   - `today` busy: the waiting-for-reply carousel renders differently.
 
   Re-record a baseline when you deliberately change that screen.
 - New screens need a screenshot test. Copy `feature/memory/src/test/.../MemoryHubScreenshotTest.kt`: it
-  wraps the content in `ZuriTheme` + `SpaceBackground`, uses invented names, and covers dark and light.
+  wraps the content in `ZuriTheme` + `TownBackground`, uses invented names, and covers dark and light.
 
 ## Working on the Mac
 - **JDK 21.** Either use Android Studio's bundled runtime:

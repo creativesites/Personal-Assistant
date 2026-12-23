@@ -16,6 +16,10 @@ class AppLockController(private val clock: Clock) {
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
     private var backgroundedAt: Long? = null
+    private var appVisible = false
+    /** A Zuri screen running in another process (the town) is being opened, or is on screen. */
+    private var companionStarting = false
+    private var companionShown = false
     private var settings: SecuritySettings = SecuritySettings()
     private var deviceCanAuthenticate: Boolean = true
     private var coldStartHandled = false
@@ -32,10 +36,40 @@ class AppLockController(private val clock: Clock) {
     }
 
     fun onBackgrounded() {
-        backgroundedAt = clock.nowMillis()
+        appVisible = false
+        // Moving to Zuri's own screen in another process is not leaving Zuri.
+        if (!companionStarting && !companionShown) backgroundedAt = clock.nowMillis()
+        companionStarting = false
     }
 
     fun onForegrounded() {
+        appVisible = true
+        companionStarting = false
+        lockIfAwayTooLong()
+    }
+
+    /** Call just before opening the town from an unlocked screen. */
+    fun openingCompanion() {
+        companionStarting = true
+    }
+
+    /** The town is on screen. Returns false if Zuri locked while the owner was away: show nothing. */
+    fun onCompanionShown(): Boolean {
+        lockIfAwayTooLong()
+        companionStarting = false
+        if (_locked.value) return false
+        companionShown = true
+        return true
+    }
+
+    /** The town left the screen. Unless Zuri's own screens are back, the owner is now away. */
+    fun onCompanionHidden() {
+        if (!companionShown) return
+        companionShown = false
+        if (!appVisible && backgroundedAt == null) backgroundedAt = clock.nowMillis()
+    }
+
+    private fun lockIfAwayTooLong() {
         val since = backgroundedAt ?: return
         backgroundedAt = null
         if (!shouldLockAtAll()) return
