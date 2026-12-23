@@ -18,6 +18,21 @@ Open it from **Today → Your town → Walk in**.
 | A courier on a bicycle, then "Sent!" | Your reply was handed to the messaging app. Not "delivered" |
 | A flower in your garden | One per person looked after. Flowers never wilt |
 
+## Places
+
+Four places lead back into the app. Tap the building or its sign. A sign gives way to a neighbour's
+sign when both want the same spot, so tap the building if you don't see one.
+
+| Place | Opens |
+|---|---|
+| Post office | Chats |
+| Market stall | Business studio |
+| Library | Memory |
+| Noticeboard | Nudges |
+
+The town sends only the place's name, the app accepts only those four, and the town then closes. The
+destination sits behind the same app lock as everything else.
+
 ## Rules
 
 - **Nothing is sent without your tap**, and only the text you tapped or typed. The town never calls
@@ -54,7 +69,7 @@ building the app needs no Godot editor. To open or run it on a desktop, use Godo
 ```bash
 cd apps/android
 ./gradlew :townpreview:assembleDebug          # the town alone, sample people, installs beside Zuri
-GODOT=/path/to/Godot feature/town/tools/run.sh   # 17 checks driven by real touches on desktop
+GODOT=/path/to/Godot feature/town/tools/run.sh   # 19 checks driven by real touches on desktop
 ./gradlew :feature:town:testDebugUnitTest :arch-tests:test
 ```
 
@@ -69,6 +84,6 @@ Things that bite:
 ## Cost and limits
 
 - The Godot engine adds about 65 MB to the installed app (arm64, debug build: 123 MB to 191 MB).
-- Market street (the business side of the town) is not built.
+- The business side of the town is one market stall that opens the Studio, not a street of its own.
 - Music and effects are synthesised on the device; fonts are Bricolage Grotesque and Plus Jakarta
   Sans under the OFL (licences beside the files).
