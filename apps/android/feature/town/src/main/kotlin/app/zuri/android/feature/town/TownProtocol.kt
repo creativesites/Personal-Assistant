@@ -15,6 +15,9 @@ object TownProtocol {
     const val SEND = 4
     const val LATER = 5
     const val OPEN_CHAT = 6
+    /** [ID] is one of [PLACES]: another part of the app, reached from a place in town. */
+    const val OPEN_PLACE = 7
+    val PLACES = setOf("chats", "studio", "memory", "nudges")
 
     // App to town.
     const val SNAPSHOT = 101

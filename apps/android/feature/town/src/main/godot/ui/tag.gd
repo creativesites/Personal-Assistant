@@ -32,6 +32,9 @@ func setup(id: String, name_text: String, what: String) -> void:
 	var ink := Style.INK
 	var icon := ""
 	match what:
+		"place":
+			face = Color("2c5d8f")
+			ink = Color.WHITE
 		"waiting":
 			face = Style.CORAL
 			ink = Color.WHITE
@@ -62,8 +65,12 @@ func setup(id: String, name_text: String, what: String) -> void:
 	_row.add_child(_name)
 	_name.text = name_text
 	_name.add_theme_color_override("font_color", ink)
-	var width := Style.font(true, 750).get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
-	custom_minimum_size.x = width + (64 if icon != "" else 0) + 68
+	# Places get a smaller sign than people.
+	var text_size := 30 if what == "place" else 38
+	_name.add_theme_font_size_override("font_size", text_size)
+	custom_minimum_size.y = 84 if what == "place" else 112
+	var width := Style.font(true, 750).get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+	custom_minimum_size.x = width + (64 if icon != "" else 0) + (48 if what == "place" else 68)
 	size = custom_minimum_size
 
 ## People who are waiting on you gently bob so the eye finds them.

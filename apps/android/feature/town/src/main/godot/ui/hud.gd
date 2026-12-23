@@ -11,6 +11,7 @@ signal back_pressed
 signal sound_pressed
 signal next_pressed
 signal tag_pressed(person_id: String)
+signal place_pressed(kind: String)
 
 var root: Control
 var tags: Control
@@ -258,6 +259,12 @@ func stamp(title: String, line: String, seconds := 2.2) -> void:
 func make_tag(id: String) -> Tag:
 	var t := Tag.new()
 	t.pressed.connect(func(): tag_pressed.emit(id))
+	tags.add_child(t)
+	return t
+
+func make_place_tag(kind: String) -> Tag:
+	var t := Tag.new()
+	t.pressed.connect(func(): place_pressed.emit(kind))
 	tags.add_child(t)
 	return t
 

@@ -89,6 +89,7 @@ class TownBridgeService : Service() {
                     TownProtocol.SEND -> send(id, data.getString(TownProtocol.TEXT).orEmpty())
                     TownProtocol.LATER -> session.get().later(id)
                     TownProtocol.OPEN_CHAT -> LaunchTarget.chat.value = id
+                    TownProtocol.OPEN_PLACE -> if (id in TownProtocol.PLACES) LaunchTarget.pending.value = id
                 }
             }
         }

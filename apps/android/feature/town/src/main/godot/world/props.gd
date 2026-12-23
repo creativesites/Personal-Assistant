@@ -21,7 +21,7 @@ var _rng := RandomNumberGenerator.new()
 func build() -> void:
 	_rng.seed = 11
 	_fountain()
-	for spot in [[Vector3(-5.7, 0, -9.4), true], [Vector3(5.6, 0, -9.1), false], [Vector3(-5.7, 0, -4.2), false], [Vector3(5.7, 0, -4.6), true], [Vector3(-5.8, 0, 1.0), true], [Vector3(5.8, 0, 1.4), false], [Vector3(5.7, 0, 9.6), true], [Vector3(-1.9, 0, -10.0), false], [Vector3(2.0, 0, -3.9), true], [Vector3(-2.0, 0, 4.0), true], [Vector3(-5.9, 0, 6.0), false]]:
+	for spot in [[Vector3(-5.7, 0, -9.4), true], [Vector3(5.6, 0, -9.1), false], [Vector3(-5.7, 0, -4.2), false], [Vector3(5.7, 0, -4.6), true], [Vector3(-5.8, 0, 1.0), true], [Vector3(5.8, 0, 1.4), false], [Vector3(5.7, 0, 9.6), true], [Vector3(-1.9, 0, -10.0), false], [Vector3(2.0, 0, -3.9), true], [Vector3(-5.8, 0, 8.3), true], [Vector3(-5.9, 0, 6.0), false]]:
 		_tree(spot[0], spot[1])
 	for p in [Vector3(-0.85, 0, -2.6), Vector3(0.85, 0, 2.6), Vector3(-0.85, 0, -7.0), Vector3(0.85, 0, 7.0), Vector3(-2.35, 0, 0.75), Vector3(2.35, 0, -0.75)]:
 		_lamp(p)

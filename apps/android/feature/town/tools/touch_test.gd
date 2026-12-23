@@ -131,5 +131,16 @@ func _run():
 	await wait(0.8)
 	expect(town.state == 2 and not town.done.has("mum"), "a failed send stays put and says so")
 	await shot("t5_failed")
+	# A place in town
+	town._end_visit()
+	town.player.position = Vector3(-1.2, 0, 8.6)
+	town._pan = Vector2.ZERO
+	await wait(3.0)
+	await shot("t6_places")
+	var board: Control = town.places["nudges"].tag
+	expect(board.visible, "the noticeboard has a sign")
+	await click(centre(board))
+	await wait(0.9)
+	expect(town.state == 0 and town.hud._stamp.visible and town.hud._stamp_line.text.ends_with("your nudges."), "tapping a place's sign opens it")
 	print("failures: ", failures)
 	get_tree().quit(1 if failures else 0)

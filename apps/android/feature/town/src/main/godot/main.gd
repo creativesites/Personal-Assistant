@@ -6,6 +6,7 @@ const Kit := preload("res://world/kit.gd")
 const Island := preload("res://world/island.gd")
 const House := preload("res://world/house.gd")
 const Props := preload("res://world/props.gd")
+const Places := preload("res://world/places.gd")
 const Folk := preload("res://actors/folk.gd")
 const Critters := preload("res://actors/critters.gd")
 const Courier := preload("res://actors/courier.gd")
@@ -24,6 +25,13 @@ const STREETS := [-5.6, 0.0, 5.6, 8.6]
 const HOME := Vector3(-3.2, 0, 7.15)
 const POST := Vector3(3.2, 0, 7.15)
 const NEIGHBOUR_COLOURS := ["e85d45", "2f7fc1", "8a5bd1", "e08a00", "d2457f", "2e8b63", "4355b9", "c2410c"]
+## Places that open the rest of Zuri: the sign's words, how tall each stands, and where it goes.
+const PLACES := {
+	"chats": {"name": "Post office", "opens": "your chats", "height": 2.7},
+	"studio": {"name": "Market", "opens": "your business studio", "height": 1.75},
+	"memory": {"name": "Library", "opens": "your memories", "height": 2.0},
+	"nudges": {"name": "Noticeboard", "opens": "your nudges", "height": 1.5},
+}
 const FOV := 24.0
 const PITCH_OVERVIEW := 50.0
 const PITCH_VISIT := 45.0
@@ -67,6 +75,9 @@ var _config := ConfigFile.new()
 var _generation := 0
 var _got_snapshot := false
 var _own_houses: Array[House] = []
+## kind -> {node, tag}
+var places := {}
+var _leaving_for := ""
 
 func _ready() -> void:
 	_config.load("user://town.cfg")
@@ -106,6 +117,11 @@ func _ready() -> void:
 	bridge.snapshot.connect(apply)
 	bridge.drafts.connect(_on_drafts)
 	bridge.send_result.connect(_on_send_result)
+	for kind in places:
+		var tag := hud.make_place_tag(kind)
+		tag.setup(kind, PLACES[kind].name, "place")
+		places[kind].tag = tag
+	hud.place_pressed.connect(go_to)
 	_apply_light(Time.get_datetime_dict_from_system().hour)
 	hud.say("Waking the town up…")
 	bridge.start()
@@ -133,6 +149,19 @@ func _own_places() -> void:
 	Kit.add(sign_board, Kit.rbox(Vector3(0.4, 0.25, 0.02), 0.01), Kit.CORAL, Vector3(0, 0, 0.05))
 	Kit.add(sign_board, Kit.rbox(Vector3(0.24, 0.03, 0.02), 0.008), Color.WHITE, Vector3(-0.07, 0.01, 0.065), Vector3(0, 0, -30))
 	Kit.add(sign_board, Kit.rbox(Vector3(0.24, 0.03, 0.02), 0.008), Color.WHITE, Vector3(0.07, 0.01, 0.065), Vector3(0, 0, 30))
+	places["chats"] = {"node": post}
+	var market := Places.market(self)
+	market.position = Vector3(-1.55, 0, 2.7)
+	market.rotation.y = 0.14
+	places["studio"] = {"node": market}
+	var library := Places.library(self)
+	library.position = Vector3(-1.55, 0, -3.0)
+	library.rotation.y = 0.14
+	places["memory"] = {"node": library}
+	var board := Places.noticeboard(self)
+	board.position = Vector3(1.45, 0, 2.7)
+	board.rotation.y = -0.16
+	places["nudges"] = {"node": board}
 	courier = Courier.new()
 	add_child(courier)
 	courier.build()
@@ -608,7 +637,8 @@ func _clear_view(delta: float) -> void:
 	var focus := Vector3.INF
 	if (state == State.APPROACH or state == State.VISIT or state == State.DELIVERING) and people.has(visiting):
 		focus = people[visiting].house.position
-	var houses: Array = _own_houses.duplicate()
+	var houses: Array = []
+	houses.append_array(_own_houses)
 	for p in people.values():
 		houses.append(p.house)
 	for h in houses:
@@ -622,6 +652,8 @@ func _keep_out_of_walls() -> void:
 	var boxes: Array[Vector3] = [HOME, POST]
 	for p in people.values():
 		boxes.append(p.house.position)
+	for kind in ["studio", "memory"]:
+		boxes.append(places[kind].node.position)
 	for b in boxes:
 		var dx := player.position.x - b.x
 		var dz := player.position.z - b.z
@@ -658,6 +690,54 @@ func _place_tags(delta: float) -> void:
 		pos.x = clampf(pos.x, 24.0, view.x - tag.size.x - 24.0)
 		pos.y = clampf(pos.y, bounds.x, bounds.y - tag.size.y)
 		tag.position = pos
+	var taken: Array[Rect2] = []
+	for p in people.values():
+		if p.tag.visible:
+			taken.append(Rect2(p.tag.position, p.tag.size))
+	for kind in places:
+		var tag: Control = places[kind].tag
+		# Decide first, assign once: hiding a button even for a moment cancels a press on it.
+		var spot: Variant = _place_spot(kind, tag.size, taken, bounds, view, scale_to_ui) if state == State.OVERVIEW else null
+		tag.visible = spot != null
+		if spot != null:
+			tag.position = spot
+			taken.append(Rect2(spot, tag.size))
+
+## Above the roof if there's room, otherwise on the ground in front; null if neither is free.
+## Neighbours' signs come first.
+func _place_spot(kind: String, size: Vector2, taken: Array[Rect2], bounds: Vector2, view: Vector2, scale_to_ui: Vector2) -> Variant:
+	var node: Node3D = places[kind].node
+	for anchor in [Vector3(0, PLACES[kind].height + 0.3, 0), Vector3(0, 0, 1.0)]:
+		var at := camera.unproject_position(node.position + anchor) * scale_to_ui
+		var pos := at - Vector2(size.x * 0.5, size.y if anchor.y > 0.0 else 0.0)
+		if pos.y < bounds.x or pos.y + size.y > bounds.y or at.x <= 0.0 or at.x >= view.x:
+			continue
+		pos.x = clampf(pos.x, 24.0, view.x - size.x - 24.0)
+		var area := Rect2(pos, size)
+		if not taken.any(func(r): return area.intersects(r)):
+			return pos
+	return null
+
+# ── Places ───────────────────────────────────────────────────────────────────
+## Leaves the town for another part of Zuri.
+func go_to(kind: String) -> void:
+	if state != State.OVERVIEW or _leaving_for != "" or not places.has(kind):
+		return
+	_leaving_for = kind
+	var node: Node3D = places[kind].node
+	_route.clear()
+	player.stop()
+	player.face(node.position)
+	_feedback("open", "tick")
+	var tw := create_tween()
+	tw.tween_property(node, "scale", Vector3(1.1, 0.88, 1.1), 0.09)
+	tw.tween_property(node, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.35).timeout
+	_leaving_for = ""
+	if bridge.is_sample():
+		hud.stamp("Preview", "In the app this opens %s." % PLACES[kind].opens, 1.6)
+		return
+	bridge.open_place(kind)
 
 # ── Touch ────────────────────────────────────────────────────────────────────
 func _unhandled_input(event: InputEvent) -> void:
@@ -717,6 +797,11 @@ func tap(at: Vector2) -> void:
 		var p: Dictionary = people[id]
 		if _near(at, p.folk.position + Vector3(0, 0.5, 0), 0.75) or _near(at, p.house.position + Vector3(0, 1.1, 0), 1.25):
 			visit(id)
+			return
+	for kind in places:
+		var node: Node3D = places[kind].node
+		if _near(at, node.position + Vector3(0, PLACES[kind].height * 0.45, 0), 0.85):
+			go_to(kind)
 			return
 	if _near(at, critters.pip.position, 0.55):
 		_feedback("chirp", "tick")

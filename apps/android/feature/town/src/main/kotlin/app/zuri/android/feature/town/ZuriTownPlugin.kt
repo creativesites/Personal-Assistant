@@ -27,6 +27,7 @@ class ZuriTownPlugin(godot: Godot, private val town: TownActivity) : GodotPlugin
     @UsedByGodot fun send(id: String, text: String) = runOnHostThread { town.send(id, text) }
     @UsedByGodot fun later(id: String) = runOnHostThread { town.later(id) }
     @UsedByGodot fun openChat(id: String, text: String) = runOnHostThread { town.openChat(id, text) }
+    @UsedByGodot fun openPlace(place: String) = runOnHostThread { town.openPlace(place) }
     @UsedByGodot fun closeTown() = runOnHostThread { town.finish() }
     @UsedByGodot fun haptic(kind: String) = runOnHostThread { town.haptic(kind) }
 }

@@ -53,6 +53,11 @@ func open_chat(id: String, text := "") -> void:
 	if _android:
 		_android.openChat(id, text)
 
+## Leaves the town for another part of the app: "chats", "studio", "memory" or "nudges".
+func open_place(kind: String) -> void:
+	if _android:
+		_android.openPlace(kind)
+
 func later(id: String) -> void:
 	if _android:
 		_android.later(id)

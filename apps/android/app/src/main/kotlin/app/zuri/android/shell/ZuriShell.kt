@@ -153,6 +153,12 @@ fun ZuriShell(
     androidx.compose.runtime.LaunchedEffect(launch) {
         when (launch) {
             "documents" -> nav.navigate(DocEditDest(type = "invoice"))
+            "chats" -> nav.navigate(InboxDest) {
+                popUpTo(TodayDest) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            "nudges" -> nav.navigate(NudgesDest) { launchSingleTop = true }
             "memory" -> nav.navigate(MemoryHubDest)
             "studio" -> nav.navigate(StudioHubDest())
             "ask" -> nav.navigate(AskDest) { launchSingleTop = true }

@@ -4,7 +4,7 @@ import android.content.Intent
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * Where a home-screen shortcut asked to open (M14). Set by MainActivity from the "zuri.open" extra
+ * Where a home-screen shortcut (M14) or a place in the town asked to open. Set by MainActivity from the "zuri.open" extra
  * and consumed by the shell once the app is unlocked, so a shortcut never skips the app lock.
  */
 object LaunchTarget {

@@ -160,6 +160,12 @@ class TownActivity : GodotActivity() {
         finish()
     }
 
+    /** Leaves the town for another part of the app. */
+    internal fun openPlace(place: String) {
+        tell(TownProtocol.OPEN_PLACE) { putString(TownProtocol.ID, place) }
+        finish()
+    }
+
     internal fun haptic(kind: String) {
         val effect = when {
             kind == "success" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> HapticFeedbackConstants.CONFIRM
