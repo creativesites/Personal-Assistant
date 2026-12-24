@@ -36,6 +36,20 @@ static func town() -> Dictionary:
 		],
 	}
 
+static func business() -> Dictionary:
+	return {
+		"connected": true,
+		"customers": {"count": 24, "atRisk": 2, "owed": "K8.4k"},
+		"leads": {"count": 11, "needsReply": 3},
+		"deals": {"open": 5, "value": "K42k"},
+		"projects": {"active": 3, "overdue": 1},
+		"catalog": {"count": 38, "low": 4, "out": 1},
+		"suppliers": {"count": 6},
+		"documents": {"unpaid": 4, "drafts": 2},
+		"money": {"collected": "K96k", "owed": "K18k", "collectedCents": 9600000, "owedCents": 1800000},
+		"suggestions": 2,
+	}
+
 static func drafts(id: String) -> Dictionary:
 	var options := {
 		"thandiwe": [["Yes", "Yes, Saturday is on! Count me in."], ["Warm", "Wouldn't miss it. Want me to bring anything?"], ["Ask", "I think so! What time are you all meeting?"]],

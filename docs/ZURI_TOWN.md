@@ -83,7 +83,7 @@ building the app needs no Godot editor. To open or run it on a desktop, use Godo
 ```bash
 cd apps/android
 ./gradlew :townpreview:assembleDebug          # the town alone, sample people, installs beside Zuri
-GODOT=/path/to/Godot feature/town/tools/run.sh   # 24 checks driven by real touches on desktop
+GODOT=/path/to/Godot feature/town/tools/run.sh   # 28 checks driven by real touches on desktop
 ./gradlew :feature:town:testDebugUnitTest :arch-tests:test
 ```
 
@@ -101,3 +101,14 @@ Things that bite:
 - The business side of the town is one market stall that opens the Studio, not a street of its own.
 - Music and effects are synthesised on the device; fonts are Bricolage Grotesque and Plus Jakarta
   Sans under the OFL (licences beside the files).
+
+## Business Bay
+
+A second island over the bridge to the east is Business Studio as a place. Eight buildings (Customers,
+Leads, Deals, Projects, Catalog, Suppliers, Documents, Money) show live counts on their signs, and what
+stands outside follows them: crates (red when stock is low), coin stacks for money in and owed, paper for
+unpaid invoices, flags for open deals. Walk up to one and Pip reads it out and offers to open that screen.
+Studio's **Walk in** button starts you there.
+
+The figures come from `BusinessTown` (app process): counts and totals only, no names. A part that
+couldn't be read is left out rather than shown as zero.

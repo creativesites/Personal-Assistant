@@ -70,7 +70,7 @@ private data class Page(val section: StudioSection?, val icon: ImageVector, val 
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioSection? = null, workspace: (@Composable () -> Unit)? = null) {
+fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioSection? = null, workspace: (@Composable () -> Unit)? = null, onWalkIn: (() -> Unit)? = null) {
     val u = Zuri.town
     val pages = buildList {
         add(Page(null, Icons.Rounded.Dashboard, R.string.studio_overview))
@@ -94,6 +94,18 @@ fun StudioDeckRoute(nav: StudioNav, onBack: (() -> Unit)? = null, start: StudioS
             if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.studio_back), tint = u.ink) }
             else androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
             Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineSmall, color = u.ink, modifier = Modifier.weight(1f))
+            if (onWalkIn != null) {
+                Row(
+                    Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(app.zuri.android.core.ui.theme.LaunchGradient), RoundedCornerShape(14.dp))
+                        .tiltClickable(onClick = onWalkIn).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Storefront, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.studio_walk_in), style = MaterialTheme.typography.labelLarge, color = Color.White)
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            }
             val kind = when (pages.getOrNull(pager.currentPage)?.section) {
                 StudioSection.CUSTOMERS, StudioSection.LEADS -> "customers"; StudioSection.CATALOG -> "products"; StudioSection.SUPPLIERS -> "suppliers"
                 StudioSection.DEALS -> "deals"; StudioSection.PROJECTS -> "projects"; null -> null

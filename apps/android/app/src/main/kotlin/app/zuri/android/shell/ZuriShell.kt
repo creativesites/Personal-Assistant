@@ -146,6 +146,7 @@ fun ZuriShell(
     onCreateBusiness: (String, WorkspaceAccent) -> Unit,
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
     onOpenTown: () -> Unit = {},
+    onWalkStudio: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     // Home-screen shortcuts (M14): only reached once unlocked, since the shell exists only then.
@@ -153,6 +154,7 @@ fun ZuriShell(
     androidx.compose.runtime.LaunchedEffect(launch) {
         when (launch) {
             "documents" -> nav.navigate(DocEditDest(type = "invoice"))
+            "documents-home" -> nav.navigate(DocsHubDest)
             "chats" -> nav.navigate(InboxDest) {
                 popUpTo(TodayDest) { saveState = true }
                 launchSingleTop = true
@@ -161,6 +163,7 @@ fun ZuriShell(
             "nudges" -> nav.navigate(NudgesDest) { launchSingleTop = true }
             "memory" -> nav.navigate(MemoryHubDest)
             "studio" -> nav.navigate(StudioHubDest())
+            "customers", "leads", "deals", "projects", "catalog", "suppliers" -> nav.navigate(StudioHubDest(launch?.uppercase()))
             "ask" -> nav.navigate(AskDest) { launchSingleTop = true }
         }
         app.zuri.android.system.LaunchTarget.pending.value = null
@@ -216,7 +219,7 @@ fun ZuriShell(
             RootFrame(nav, state, { switcherOpen = true }) {
                 // Business workspace: the whole Studio as one deck; this workspace's brand and rules are its last page.
                 app.zuri.android.feature.studio.StudioDeckRoute(
-                    nav = studioNav(nav),
+                    nav = studioNav(nav), onWalkIn = onWalkStudio,
                     workspace = {
                         StudioRoute(
                             onOpenWorkspace = { nav.navigate(WorkspaceDest(it.value)) }, onOpenMemory = { nav.navigate(MemoryDest) },
@@ -230,7 +233,7 @@ fun ZuriShell(
         composable<StudioHubDest> { entry ->
             Detail {
                 app.zuri.android.feature.studio.StudioDeckRoute(
-                    nav = studioNav(nav), onBack = { nav.popBackStack() },
+                    nav = studioNav(nav), onBack = { nav.popBackStack() }, onWalkIn = onWalkStudio,
                     start = entry.toRoute<StudioHubDest>().start?.let { s -> app.zuri.android.feature.studio.StudioSection.entries.firstOrNull { it.name == s } },
                 )
             }

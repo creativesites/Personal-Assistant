@@ -15,6 +15,7 @@ import app.zuri.android.domain.cloud.CloudSync
 import app.zuri.android.domain.privacy.DeviceAccessInspector
 import app.zuri.android.domain.settings.AppPreferencesRepository
 import app.zuri.android.domain.settings.SecuritySettingsRepository
+import app.zuri.android.feature.town.BusinessTown
 import app.zuri.android.feature.town.TownProtocol
 import app.zuri.android.feature.town.TownSend
 import app.zuri.android.feature.town.TownSession
@@ -45,6 +46,7 @@ class TownBridgeService : Service() {
     // Lazy: creating these opens the database, which waits until the lock has been checked.
     @Inject lateinit var session: Lazy<TownSession>
     @Inject lateinit var cloudSync: Lazy<CloudSync>
+    @Inject lateinit var business: Lazy<BusinessTown>
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** Never cancelled: a send the owner tapped finishes, and reports back, even after they leave. */
@@ -75,6 +77,11 @@ class TownBridgeService : Service() {
         when (message.what) {
             TownProtocol.SHOWN -> { town = message.replyTo; show() }
             TownProtocol.HIDDEN -> hide()
+            // Asked before the town is open: ignored, the town asks again once it is.
+            TownProtocol.BUSINESS -> if (open && !appLock.locked.value) scope.launch {
+                val json = withContext(Dispatchers.IO) { business.get().json() }
+                if (open) tell(TownProtocol.BUSINESS_READY) { putString(TownProtocol.JSON, json) }
+            }
             else -> {
                 // Everything else needs an open, unlocked town.
                 if (!open || appLock.locked.value) {
@@ -89,7 +96,7 @@ class TownBridgeService : Service() {
                     TownProtocol.SEND -> send(id, data.getString(TownProtocol.TEXT).orEmpty())
                     TownProtocol.LATER -> session.get().later(id)
                     TownProtocol.OPEN_CHAT -> LaunchTarget.chat.value = id
-                    TownProtocol.OPEN_PLACE -> if (id in TownProtocol.PLACES) LaunchTarget.pending.value = id
+                    TownProtocol.OPEN_PLACE -> if (id in TownProtocol.PLACES) LaunchTarget.pending.value = if (id == "documents") "documents-home" else id
                 }
             }
         }

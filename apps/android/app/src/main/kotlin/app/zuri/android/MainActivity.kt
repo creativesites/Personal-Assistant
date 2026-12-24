@@ -48,7 +48,8 @@ class MainActivity : FragmentActivity() {
                     onSwitchWorkspace = viewModel::switchTo,
                     onCreateBusiness = viewModel::createBusiness,
                     onHybrid = viewModel::switchToHybrid,
-                    onOpenTown = ::openTown,
+                    onOpenTown = { openTown() },
+                    onWalkStudio = { openTown(app.zuri.android.feature.town.TownProtocol.START_STUDIO) },
                 )
             }
         }
@@ -59,9 +60,12 @@ class MainActivity : FragmentActivity() {
         app.zuri.android.system.LaunchTarget.from(intent)
     }
 
-    private fun openTown() {
+    private fun openTown(start: String? = null) {
         viewModel.openingTown()
-        startActivity(android.content.Intent(this, app.zuri.android.feature.town.TownActivity::class.java))
+        startActivity(
+            android.content.Intent(this, app.zuri.android.feature.town.TownActivity::class.java)
+                .putExtra(app.zuri.android.feature.town.TownProtocol.EXTRA_START, start),
+        )
     }
 
     private var lastDark: Boolean? = null

@@ -17,7 +17,13 @@ object TownProtocol {
     const val OPEN_CHAT = 6
     /** [ID] is one of [PLACES]: another part of the app, reached from a place in town. */
     const val OPEN_PLACE = 7
-    val PLACES = setOf("chats", "studio", "memory", "nudges")
+    val PLACES = setOf("chats", "studio", "memory", "nudges", "customers", "leads", "deals", "projects", "catalog", "suppliers", "documents")
+    /** The figures shown on the buildings of Business Bay. */
+    const val BUSINESS = 8
+
+    /** Activity extra: which part of town to start in. Only [START_STUDIO] is known. */
+    const val EXTRA_START = "start"
+    const val START_STUDIO = "studio"
 
     // App to town.
     const val SNAPSHOT = 101
@@ -25,6 +31,7 @@ object TownProtocol {
     const val SEND_DONE = 103
     const val LOCKED = 104
     const val SCREEN = 105
+    const val BUSINESS_READY = 106
 
     const val ID = "id"
     const val TEXT = "text"

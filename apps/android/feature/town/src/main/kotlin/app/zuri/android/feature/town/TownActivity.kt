@@ -36,6 +36,7 @@ class TownActivity : GodotActivity() {
     private var gameReady = false
     private var snapshot: String? = null
     private var awaitingSend: String? = null
+    private var wantsBusiness = false
 
     /** The preview build ships no bridge service, so the game runs its invented town. */
     private val connected by lazy { packageManager.resolveService(bridgeIntent(), 0) != null }
@@ -108,15 +109,16 @@ class TownActivity : GodotActivity() {
                 snapshot = data.getString(TownProtocol.JSON)
                 if (gameReady) snapshot?.let { plugin?.snapshotChanged(it) }
             }
+            TownProtocol.BUSINESS_READY -> plugin?.businessReady(data.getString(TownProtocol.JSON).orEmpty())
             TownProtocol.DRAFTS_READY -> plugin?.draftsReady(data.getString(TownProtocol.ID).orEmpty(), data.getString(TownProtocol.JSON).orEmpty())
             TownProtocol.SEND_DONE -> {
                 awaitingSend = null
                 plugin?.sendDone(data.getString(TownProtocol.ID).orEmpty(), data.getBoolean(TownProtocol.OK), data.getString(TownProtocol.MESSAGE).orEmpty())
             }
-            TownProtocol.SCREEN -> if (data.getBoolean(TownProtocol.SECURE, true)) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            TownProtocol.SCREEN -> {
+                if (data.getBoolean(TownProtocol.SECURE, true)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                if (wantsBusiness) tell(TownProtocol.BUSINESS)
             }
             // Zuri locked while we were away: leave, and the app underneath shows its lock screen.
             TownProtocol.LOCKED -> finish()
@@ -128,6 +130,14 @@ class TownActivity : GodotActivity() {
     internal fun gameIsReady() {
         gameReady = true
         snapshot?.let { plugin?.snapshotChanged(it) }
+    }
+
+    internal fun startAt(): String = intent?.getStringExtra(TownProtocol.EXTRA_START).orEmpty()
+
+    /** Asked again once the app says it is ready, in case the game asked first. */
+    internal fun requestBusiness() {
+        wantsBusiness = true
+        tell(TownProtocol.BUSINESS)
     }
 
     internal fun requestDrafts(id: String) {

@@ -53,6 +53,7 @@ fun ZuriRoot(
     onCreateBusiness: (String, WorkspaceAccent) -> Unit,
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
     onOpenTown: () -> Unit = {},
+    onWalkStudio: () -> Unit = {},
 ) {
     // Every screen sits in the sky (spec §10.1); surfaces above it are glass.
     app.zuri.android.core.ui.town.TownBackground(Modifier.fillMaxSize()) {
@@ -62,7 +63,7 @@ fun ZuriRoot(
             AppState.Locked -> LockScreen(onUnlockRequested)
             AppState.CannotOpenData -> CannotOpenDataScreen()
             is AppState.Ready -> SecureContent(enabled = state.blockScreenshots) {
-                ZuriShell(state, versionName, onSwitchWorkspace, onCreateBusiness, onHybrid, onOpenTown)
+                ZuriShell(state, versionName, onSwitchWorkspace, onCreateBusiness, onHybrid, onOpenTown, onWalkStudio)
             }
         }
     }

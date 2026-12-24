@@ -7,6 +7,7 @@ const Sample := preload("res://sample_town.gd")
 signal snapshot(data: Dictionary)
 signal drafts(person_id: String, result: Dictionary)
 signal send_result(person_id: String, ok: bool, message: String)
+signal business(data: Dictionary)
 
 var _android: Object
 var _sample: Dictionary
@@ -17,10 +18,28 @@ func start() -> void:
 		_android.connect("snapshot_changed", func(json): _on_snapshot(json))
 		_android.connect("drafts_ready", func(id, json): drafts.emit(id, _parse(json)))
 		_android.connect("send_done", func(id, ok, message): send_result.emit(id, ok, message))
+		_android.connect("business_ready", func(json): business.emit(_parse(json)))
 		_android.townReady()
 	else:
 		_sample = Sample.town()
 		snapshot.emit.call_deferred(_sample)
+
+## "studio" when the town was opened from Business Studio.
+func start_at() -> String:
+	if _android:
+		return String(_android.startAt())
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			return arg.trim_prefix("--start=")
+	return ""
+
+## The figures for Business Bay's buildings.
+func request_business() -> void:
+	if _android:
+		_android.requestBusiness()
+		return
+	await get_tree().create_timer(0.2).timeout
+	business.emit(Sample.business())
 
 func is_sample() -> bool:
 	return _android == null

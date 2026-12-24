@@ -14,14 +14,20 @@ class ZuriTownPlugin(godot: Godot, private val town: TownActivity) : GodotPlugin
     private val draftsReady = SignalInfo("drafts_ready", String::class.java, String::class.java)
     private val sendDone = SignalInfo("send_done", String::class.java, Boolean::class.javaObjectType, String::class.java)
 
+    private val businessReady = SignalInfo("business_ready", String::class.java)
+
     override fun getPluginName() = "ZuriTown"
 
-    override fun getPluginSignals(): Set<SignalInfo> = setOf(snapshotChanged, draftsReady, sendDone)
+    override fun getPluginSignals(): Set<SignalInfo> = setOf(snapshotChanged, draftsReady, sendDone, businessReady)
 
     internal fun snapshotChanged(json: String) = emitSignal(snapshotChanged, json)
     internal fun draftsReady(id: String, json: String) = emitSignal(draftsReady, id, json)
     internal fun sendDone(id: String, ok: Boolean, message: String) = emitSignal(sendDone, id, ok, message)
 
+    internal fun businessReady(json: String) = emitSignal(businessReady, json)
+
+    @UsedByGodot fun startAt(): String = town.startAt()
+    @UsedByGodot fun requestBusiness() = runOnHostThread { town.requestBusiness() }
     @UsedByGodot fun townReady() = runOnHostThread { town.gameIsReady() }
     @UsedByGodot fun requestDrafts(id: String) = runOnHostThread { town.requestDrafts(id) }
     @UsedByGodot fun send(id: String, text: String) = runOnHostThread { town.send(id, text) }
