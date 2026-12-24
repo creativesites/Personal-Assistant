@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_title">Business Studio</string>
-    <string name="studio_walk_in">Walk in</string>
     <string name="studio_subtitle">Your business, from your Zuri account</string>
     <string name="studio_loading">Reading your business…</string>
     <string name="studio_connect_t">Connect Zuri cloud</string>

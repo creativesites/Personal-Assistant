@@ -147,6 +147,8 @@ fun ZuriShell(
     onHybrid: (Set<WorkspaceId>) -> Unit = {},
     onOpenTown: () -> Unit = {},
     onWalkStudio: () -> Unit = {},
+    onWalkLife: () -> Unit = {},
+    onWalkGrove: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     // Home-screen shortcuts (M14): only reached once unlocked, since the shell exists only then.
@@ -165,6 +167,12 @@ fun ZuriShell(
             "studio" -> nav.navigate(StudioHubDest())
             "customers", "leads", "deals", "projects", "catalog", "suppliers" -> nav.navigate(StudioHubDest(launch?.uppercase()))
             "ask" -> nav.navigate(AskDest) { launchSingleTop = true }
+            "goals" -> nav.navigate(GoalsDest)
+            "calendar" -> nav.navigate(TrajectoryDest)
+            "timeline" -> nav.navigate(TimelineDest)
+            "notes" -> nav.navigate(NotesDest)
+            "people" -> nav.navigate(PeopleDest) { launchSingleTop = true }
+            "notices" -> nav.navigate(NoticesDest)
         }
         app.zuri.android.system.LaunchTarget.pending.value = null
     }
@@ -282,7 +290,7 @@ fun ZuriShell(
         composable<WorkspacesDest> { Detail { WorkspacesRoute(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(WorkspaceDest(it.value)) }) } }
         composable<WorkspaceDest> { entry -> Detail { WorkspaceSettingsRoute(id = entry.toRoute<WorkspaceDest>().id, onBack = { nav.popBackStack() }) } }
         composable<TrajectoryDest> { Detail { app.zuri.android.feature.life.TrajectoryRoute(onBack = { nav.popBackStack() }, onOpenConversation = { nav.navigate(ConversationDest(it.value)) }) } }
-        composable<GoalsDest> { Detail { app.zuri.android.feature.life.GoalsRoute(onBack = { nav.popBackStack() }) } }
+        composable<GoalsDest> { Detail { app.zuri.android.feature.life.GoalsRoute(onBack = { nav.popBackStack() }, onWalkIn = onWalkLife) } }
         composable<TimelineDest> { Detail { app.zuri.android.feature.life.TimelineRoute(onBack = { nav.popBackStack() }) } }
         composable<NotesDest> { Detail { app.zuri.android.feature.life.NotesRoute(onBack = { nav.popBackStack() }) } }
         composable<AiSettingsDest> { Detail { app.zuri.android.feature.settings.AiSettingsRoute(onBack = { nav.popBackStack() }) } }
@@ -300,6 +308,7 @@ fun ZuriShell(
                 app.zuri.android.feature.memory.MemoryHubRoute(
                     onBack = { nav.popBackStack() }, onOpenChat = { nav.navigate(ConversationDest(it)) },
                     onOpenPerson = { id, name -> nav.navigate(MemoryPersonDest(id, name)) }, onOpenLocal = { nav.navigate(MemoryDest) },
+                    onWalkIn = onWalkGrove,
                 )
             }
         }

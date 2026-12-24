@@ -50,6 +50,8 @@ class MainActivity : FragmentActivity() {
                     onHybrid = viewModel::switchToHybrid,
                     onOpenTown = { openTown() },
                     onWalkStudio = { openTown(app.zuri.android.feature.town.TownProtocol.START_STUDIO) },
+                    onWalkLife = { openTown(app.zuri.android.feature.town.TownProtocol.START_LIFE) },
+                    onWalkGrove = { openTown(app.zuri.android.feature.town.TownProtocol.START_GROVE) },
                 )
             }
         }

@@ -51,7 +51,7 @@ internal fun kindSkin(kind: String): FolkSkin {
  * and a live pill saying whether anything is waiting to be checked ([toCheck] null while loading).
  */
 @Composable
-fun MemoryHubHeader(onBack: () -> Unit, toCheck: Int?, modifier: Modifier = Modifier) {
+fun MemoryHubHeader(onBack: () -> Unit, toCheck: Int?, modifier: Modifier = Modifier, onWalkIn: (() -> Unit)? = null) {
     val u = Zuri.town
     TownHeader(
         eyebrow = stringResource(R.string.hub_eyebrow),
@@ -59,6 +59,10 @@ fun MemoryHubHeader(onBack: () -> Unit, toCheck: Int?, modifier: Modifier = Modi
         onBack = onBack,
         modifier = modifier,
         trailing = {
+            onWalkIn?.let {
+                app.zuri.android.core.ui.town.WalkInButton(it)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            }
             when {
                 toCheck == null -> Unit
                 toCheck > 0 -> LivePill(pluralStringResource(R.plurals.hub_pill_check, toCheck, toCheck), color = u.brook)

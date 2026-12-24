@@ -15,7 +15,7 @@ import app.zuri.android.domain.cloud.CloudSync
 import app.zuri.android.domain.privacy.DeviceAccessInspector
 import app.zuri.android.domain.settings.AppPreferencesRepository
 import app.zuri.android.domain.settings.SecuritySettingsRepository
-import app.zuri.android.feature.town.BusinessTown
+import app.zuri.android.feature.town.TownFigures
 import app.zuri.android.feature.town.TownProtocol
 import app.zuri.android.feature.town.TownSend
 import app.zuri.android.feature.town.TownSession
@@ -46,7 +46,7 @@ class TownBridgeService : Service() {
     // Lazy: creating these opens the database, which waits until the lock has been checked.
     @Inject lateinit var session: Lazy<TownSession>
     @Inject lateinit var cloudSync: Lazy<CloudSync>
-    @Inject lateinit var business: Lazy<BusinessTown>
+    @Inject lateinit var figures: Lazy<TownFigures>
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** Never cancelled: a send the owner tapped finishes, and reports back, even after they leave. */
@@ -79,7 +79,7 @@ class TownBridgeService : Service() {
             TownProtocol.HIDDEN -> hide()
             // Asked before the town is open: ignored, the town asks again once it is.
             TownProtocol.BUSINESS -> if (open && !appLock.locked.value) scope.launch {
-                val json = withContext(Dispatchers.IO) { business.get().json() }
+                val json = withContext(Dispatchers.IO) { figures.get().json() }
                 if (open) tell(TownProtocol.BUSINESS_READY) { putString(TownProtocol.JSON, json) }
             }
             else -> {

@@ -14,7 +14,7 @@ Open it from **Today → Your town → Walk in**.
 | Tap the ground | You stroll there |
 | The arrows button, or a second finger | Hop |
 | The map button | The whole town from above; drag to look around, pinch to zoom |
-| Walk into a gold star | Picks it up. Ten are hidden; nothing is saved, timed or lost |
+| Walk into a gold star | Picks it up. Twenty are hidden; nothing is saved, timed or lost |
 | Tap the goat | It follows you |
 
 While walking, the camera follows you low enough to see the sea, the far islands and the sky. Signs
@@ -83,7 +83,7 @@ building the app needs no Godot editor. To open or run it on a desktop, use Godo
 ```bash
 cd apps/android
 ./gradlew :townpreview:assembleDebug          # the town alone, sample people, installs beside Zuri
-GODOT=/path/to/Godot feature/town/tools/run.sh   # 28 checks driven by real touches on desktop
+GODOT=/path/to/Godot feature/town/tools/run.sh   # 35 checks driven by real touches on desktop
 ./gradlew :feature:town:testDebugUnitTest :arch-tests:test
 ```
 
@@ -112,3 +112,14 @@ Studio's **Walk in** button starts you there.
 
 The figures come from `BusinessTown` (app process): counts and totals only, no names. A part that
 couldn't be read is left out rather than shown as zero.
+
+## Life Hills and Memory Grove
+
+Two more islands, built the same way (`world/district.gd`; each island file holds only what is its own).
+
+| Island | Where | Buildings | Screen's **Walk in** button |
+|---|---|---|---|
+| Life Hills | West | Goals (a flag per goal, climbing with progress), Calendar, Story path, Notes | Goals |
+| Memory Grove | North | Memory tree (a lantern per memory, red for promises owed), People, Nudges, Notices, Wishing well (Ask) | Memory |
+
+The figures come from `LifeTown` (app process): counts and percentages only, never titles, names or words.

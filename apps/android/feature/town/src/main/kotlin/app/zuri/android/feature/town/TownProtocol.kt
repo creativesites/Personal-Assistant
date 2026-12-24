@@ -17,13 +17,16 @@ object TownProtocol {
     const val OPEN_CHAT = 6
     /** [ID] is one of [PLACES]: another part of the app, reached from a place in town. */
     const val OPEN_PLACE = 7
-    val PLACES = setOf("chats", "studio", "memory", "nudges", "customers", "leads", "deals", "projects", "catalog", "suppliers", "documents")
-    /** The figures shown on the buildings of Business Bay. */
+    val PLACES = setOf("chats", "studio", "memory", "nudges", "customers", "leads", "deals", "projects", "catalog", "suppliers", "documents",
+        "goals", "calendar", "timeline", "notes", "people", "notices", "ask")
+    /** The figures shown on the islands' buildings. */
     const val BUSINESS = 8
 
-    /** Activity extra: which part of town to start in. Only [START_STUDIO] is known. */
+    /** Activity extra: which island to start on: [START_STUDIO], [START_LIFE] or [START_GROVE]. */
     const val EXTRA_START = "start"
     const val START_STUDIO = "studio"
+    const val START_LIFE = "life"
+    const val START_GROVE = "grove"
 
     // App to town.
     const val SNAPSHOT = 101

@@ -105,7 +105,7 @@ internal fun kindColor(k: String): Color {
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerson: (String, String?) -> Unit, onOpenLocal: () -> Unit, vm: MemoryHubViewModel = hiltViewModel()) {
+fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerson: (String, String?) -> Unit, onOpenLocal: () -> Unit, onWalkIn: (() -> Unit)? = null, vm: MemoryHubViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val deck by vm.deck.collectAsStateWithLifecycle()
     val streak by vm.streak.collectAsStateWithLifecycle()
@@ -117,7 +117,7 @@ fun MemoryHubRoute(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenPerso
     var filter by remember { mutableStateOf<String?>(null) }
     var rejecting by remember { mutableStateOf<HubMemory?>(null) }
     Column(Modifier.fillMaxSize()) {
-        MemoryHubHeader(onBack, toCheck = if (ui is HubUi.Ready) deck.size else null)
+        MemoryHubHeader(onBack, toCheck = if (ui is HubUi.Ready) deck.size else null, onWalkIn = onWalkIn)
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             when (val s = ui) {
                 HubUi.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { LoadingOrb(stringResource(R.string.hub_loading)) }

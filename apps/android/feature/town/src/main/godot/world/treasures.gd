@@ -8,6 +8,8 @@ const SPOTS := [
 	Vector3(0, 0, 6.9), Vector3(-4.7, 0, 2.9), Vector3(4.7, 0, 2.6), Vector3(0, 0, -2.4), Vector3(4.6, 0, -2.8),
 	Vector3(-4.6, 0, -5.6), Vector3(4.4, 0, -8.6), Vector3(-2.0, 0, -8.6), Vector3(-5.2, 0, 9.3), Vector3(4.9, 0, 5.6),
 	Vector3(10.6, 0, 0), Vector3(22, 0, -8.2), Vector3(27.6, 0, 0.2), Vector3(22, 0, 8.2),
+	Vector3(-22, 0, -5.6), Vector3(-27.4, 0, 0.2), Vector3(-19, 0, 8.0),
+	Vector3(-4.4, 0, -28), Vector3(5.6, 0, -25.8), Vector3(0, 0, -18.4),
 ]
 
 signal found(count: int, total: int, at: Vector3)

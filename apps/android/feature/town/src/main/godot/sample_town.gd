@@ -48,6 +48,14 @@ static func business() -> Dictionary:
 		"documents": {"unpaid": 4, "drafts": 2},
 		"money": {"collected": "K96k", "owed": "K18k", "collectedCents": 9600000, "owedCents": 1800000},
 		"suggestions": 2,
+		"goals": {"active": 3, "achieved": 2, "progress": [80, 45, 10]},
+		"calendar": {"week": 5},
+		"timeline": {"recent": 7},
+		"notes": {"count": 6, "pinned": 2},
+		"tree": {"count": 19, "owed": 3},
+		"people": {"count": 32, "quiet": 4},
+		"nudgehouse": {"count": 3},
+		"notices": {"unread": 2},
 	}
 
 static func drafts(id: String) -> Dictionary:

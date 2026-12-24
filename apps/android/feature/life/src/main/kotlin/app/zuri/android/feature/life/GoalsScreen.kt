@@ -62,12 +62,12 @@ import app.zuri.android.domain.people.Relationship
 /** Goals (M6): what the owner is working toward, the people it involves, and how far along it is. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GoalsRoute(onBack: () -> Unit, viewModel: GoalsViewModel = hiltViewModel()) {
+fun GoalsRoute(onBack: () -> Unit, onWalkIn: (() -> Unit)? = null, viewModel: GoalsViewModel = hiltViewModel()) {
     val goals by viewModel.list.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
-    GoalsContent(goals, onBack, onNew = { creating = true }, onOpen = { open = it.id })
+    GoalsContent(goals, onBack, onNew = { creating = true }, onOpen = { open = it.id }, onWalkIn = onWalkIn)
     if (creating) NewGoalDialog(onDismiss = { creating = false }) { t, w -> viewModel.create(t, w, null); creating = false }
     val g = goals?.firstOrNull { it.id == open }
     if (g != null) ModalBottomSheet(onDismissRequest = { open = null }) {
@@ -76,9 +76,9 @@ fun GoalsRoute(onBack: () -> Unit, viewModel: GoalsViewModel = hiltViewModel()) 
 }
 
 @Composable
-fun GoalsContent(goals: List<Goal>?, onBack: () -> Unit, onNew: () -> Unit = {}, onOpen: (Goal) -> Unit = {}) {
+fun GoalsContent(goals: List<Goal>?, onBack: () -> Unit, onNew: () -> Unit = {}, onOpen: (Goal) -> Unit = {}, onWalkIn: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize()) {
-        LifeHeader(stringResource(R.string.goals_eyebrow), stringResource(R.string.goals_title), onBack)
+        LifeHeader(stringResource(R.string.goals_eyebrow), stringResource(R.string.goals_title), onBack) { onWalkIn?.let { app.zuri.android.core.ui.town.WalkInButton(it) } }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item("new") { LaunchButton(stringResource(R.string.goals_new), onNew, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), height = 50.dp) }
             if (goals != null && goals.isEmpty()) item("empty") {

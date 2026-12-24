@@ -29,13 +29,13 @@ func build(environment: Environment) -> void:
 	_cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_cloud_mat.disable_fog = true
-	for spot in [[Vector3(-19, -0.7, -34), 8.0], [Vector3(22, -0.7, -42), 11.0], [Vector3(2, -0.7, -62), 16.0], [Vector3(-34, -0.7, -8), 7.0], [Vector3(48, -0.7, -26), 8.0]]:
+	for spot in [[Vector3(-24, -0.7, -48), 8.0], [Vector3(22, -0.7, -42), 11.0], [Vector3(2, -0.7, -62), 16.0], [Vector3(-46, -0.7, -14), 7.0], [Vector3(48, -0.7, -26), 8.0]]:
 		_far_island(spot[0], spot[1])
 	for i in 22:
 		_cloud(Vector3(_rng.randf_range(-34, 34), _rng.randf_range(4.2, 9.5), _rng.randf_range(-66, -30)))
-	for spot in [[Vector3(-12, -0.6, -14), Kit.CORAL], [Vector3(11, -0.6, -17), Kit.MARIGOLD], [Vector3(-10.5, -0.6, 8), Color("8a5bd1")]]:
+	for spot in [[Vector3(-12, -0.6, -18), Kit.CORAL], [Vector3(12.5, -0.6, -17), Kit.MARIGOLD], [Vector3(-10.5, -0.6, 8), Color("8a5bd1")]]:
 		_boat(spot[0], spot[1])
-	for p in [Vector3(-6.9, 0, -10.6), Vector3(6.9, 0, -10.8), Vector3(-7.0, 0, -6.8), Vector3(7.0, 0, -2.0), Vector3(-7.0, 0, 3.4), Vector3(7.0, 0, 6.2), Vector3(-6.8, 0, 10.6), Vector3(6.8, 0, 10.6), Vector3(15.6, 0, -9.6), Vector3(28.6, 0, -9.6), Vector3(29.0, 0, 0), Vector3(15.6, 0, 9.8), Vector3(28.6, 0, 9.8)]:
+	for p in [Vector3(-6.9, 0, -10.6), Vector3(6.9, 0, -10.8), Vector3(-7.0, 0, -6.8), Vector3(7.0, 0, -2.0), Vector3(-7.0, 0, 3.4), Vector3(7.0, 0, 6.2), Vector3(-6.8, 0, 10.6), Vector3(6.8, 0, 10.6), Vector3(15.6, 0, -9.6), Vector3(28.6, 0, -9.6), Vector3(29.0, 0, 0), Vector3(15.6, 0, 9.8), Vector3(28.6, 0, 9.8), Vector3(-15.6, 0, -9.6), Vector3(-28.6, 0, -9.6), Vector3(-29.0, 0, 0), Vector3(-15.6, 0, 9.8), Vector3(-28.6, 0, 9.8), Vector3(-6.8, 0, -35.2), Vector3(6.8, 0, -35.2), Vector3(-6.9, 0, -16.4), Vector3(6.9, 0, -16.4)]:
 		_palm(p)
 	_build_balloon()
 	_petals = _drift(46, 7.0, Vector3(6, 0.3, 6), Kit.rbox(Vector3(0.09, 0.012, 0.06), 0.005), Kit.mat(Color("f3b8d6"), 0.25))

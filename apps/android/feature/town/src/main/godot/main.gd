@@ -10,6 +10,8 @@ const Places := preload("res://world/places.gd")
 const Scenery := preload("res://world/scenery.gd")
 const Treasures := preload("res://world/treasures.gd")
 const Business := preload("res://world/business.gd")
+const Life := preload("res://world/life.gd")
+const Grove := preload("res://world/grove.gd")
 const Folk := preload("res://actors/folk.gd")
 const Critters := preload("res://actors/critters.gd")
 const Courier := preload("res://actors/courier.gd")
@@ -28,16 +30,8 @@ const STREETS := [-5.6, 0.0, 5.6, 8.6]
 const HOME := Vector3(-3.2, 0, 7.15)
 const POST := Vector3(3.2, 0, 7.15)
 const NEIGHBOUR_COLOURS := ["e85d45", "2f7fc1", "8a5bd1", "e08a00", "d2457f", "2e8b63", "4355b9", "c2410c"]
-## Places that open the rest of Zuri: the sign's words, how tall each stands, and where it goes.
-const PLACES := {
-	"customers": {"name": "Customers", "opens": "your customers", "height": 2.3},
-	"leads": {"name": "Leads", "opens": "your leads", "height": 2.6},
-	"deals": {"name": "Deals", "opens": "your deals", "height": 2.6},
-	"projects": {"name": "Projects", "opens": "your projects", "height": 3.3},
-	"catalog": {"name": "Catalog", "opens": "your catalog", "height": 2.3},
-	"suppliers": {"name": "Suppliers", "opens": "your suppliers", "height": 2.6},
-	"documents": {"name": "Documents", "opens": "your quotes and invoices", "height": 2.4},
-	"money": {"name": "Money", "opens": "your business studio", "height": 2.4},
+## Places that open the rest of Zuri: the sign's words and how tall each stands. The islands add theirs.
+const TOWN_PLACES := {
 	"chats": {"name": "Post office", "opens": "your chats", "height": 2.7},
 	"studio": {"name": "Market", "opens": "your business studio", "height": 1.75},
 	"memory": {"name": "Library", "opens": "your memories", "height": 2.0},
@@ -55,9 +49,8 @@ const DIST_WALK := 13.0
 ## Signs further than this from you stay hidden while walking, unless someone is waiting.
 const SIGN_REACH := 6.5
 const WALK_SPEED := 3.4
-## Where you can walk: the town, the bridge and Business Bay, seen from above.
-const GROUND: Array[Rect2] = [Rect2(-6.1, -10.0, 12.2, 20.0), Rect2(5.9, -0.6, 9.9, 1.2), Rect2(15.4, -9.0, 13.2, 18.0)]
-const BRIDGE_ENDS := [5.7, 16.2]
+## Where you can walk in town, seen from above. Each island adds its own ground.
+const TOWN_GROUND := Rect2(-6.1, -10.0, 12.2, 20.0)
 const RUN_SPEED := 4.8
 
 var state: State = State.OVERVIEW
@@ -106,10 +99,13 @@ var treasures: Treasures
 var map_view := false
 var _stick := Vector2.ZERO
 var _still_for := 10.0
-var business: Business
+var districts: Array = []
 var figures := {}
+## kind -> what its sign says and opens.
+var about := {}
 var _by_shop := ""
-var _greeted_bay := false
+## The island you're on, or null in town.
+var _greeted: Node3D
 
 func _ready() -> void:
 	_config.load("user://town.cfg")
@@ -130,11 +126,16 @@ func _ready() -> void:
 	treasures.build()
 	treasures.found.connect(_on_star)
 	_own_places()
-	business = Business.new()
-	add_child(business)
-	business.build()
-	for kind in Business.SHOPS:
-		places[kind] = {"node": business.buildings[kind]}
+	about = TOWN_PLACES.duplicate()
+	for script in [Business, Life, Grove]:
+		var district: Node3D = script.new()
+		add_child(district)
+		district.build()
+		districts.append(district)
+		for kind in district.shops:
+			about[kind] = district.shops[kind].duplicate()
+			about[kind]["height"] = 4.6 if kind == "tree" else 3.4 if district.shops[kind].get("style", "") in ["crane", "tower"] else 2.5
+			places[kind] = {"node": district.buildings[kind]}
 	camera = Camera3D.new()
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.fov = FOV
@@ -167,16 +168,17 @@ func _ready() -> void:
 	bridge.business.connect(_on_business)
 	for kind in places:
 		var tag := hud.make_place_tag(kind)
-		tag.setup(kind, PLACES[kind].name, "place")
+		tag.setup(kind, about[kind].name, "place")
 		places[kind].tag = tag
 	hud.place_pressed.connect(go_to)
 	_apply_light(Time.get_datetime_dict_from_system().hour)
 	hud.say("Waking the town up…")
 	bridge.start()
-	if bridge.start_at() == "studio":
-		player.position = Business.CENTRE + Vector3(0, 0, 3.6)
+	var start := ["studio", "life", "grove"].find(bridge.start_at())
+	if start >= 0:
+		player.position = districts[start].centre + Vector3(0, 0, 1.8 if start == 2 else 3.6)
 		_cam_target = player.position
-		_greeted_bay = true
+		_greeted = districts[start]
 	bridge.request_business()
 	_update_camera(10.0)
 	for arg in OS.get_cmdline_user_args():
@@ -395,8 +397,8 @@ func _first_name(id: String) -> String:
 	return String(data.get("short", String(data.name).split(" ")[0]))
 
 func _say_next() -> void:
-	if on_bay():
-		_say_bay()
+	if district() != null:
+		_say_district()
 		return
 	var next := _next_door()
 	if people.is_empty():
@@ -419,46 +421,50 @@ func _intro() -> void:
 		_config.save("user://town.cfg")
 	synth.play("chirp")
 
-# ── Business Bay ─────────────────────────────────────────────────────────────
+# ── The islands ──────────────────────────────────────────────────────────────
+func district(at: Variant = null) -> Node3D:
+	var p: Vector3 = player.position if at == null else at
+	for d in districts:
+		if d.holds(p):
+			return d
+	return null
+
 func on_bay() -> bool:
-	return player.position.x > 11.0
+	return district() == districts[0]
 
 func _on_business(data: Dictionary) -> void:
 	if data.is_empty():
 		return
 	figures = data
-	business.show_data(data)
-	for kind in Business.SHOPS:
-		places[kind].tag.setup(kind, business.sign_text(kind, data), "place")
-	if on_bay():
-		_say_bay()
+	for d in districts:
+		d.show_data(data)
+		for kind in d.shops:
+			places[kind].tag.setup(kind, d.sign_text(kind, data), "place")
+	if district() != null:
+		_say_district()
 
-func _say_bay() -> void:
+func _say_district() -> void:
+	var here := district()
 	if _by_shop != "":
-		hud.say(business.story(_by_shop, figures), "Open %s" % PLACES[_by_shop].name.to_lower())
-		return
-	var waiting := int(figures.get("suggestions", 0))
-	if not figures.get("connected", true):
-		hud.say("This is Business Bay. Sign in to your Zuri account and the shops fill up with your real business.")
-	elif waiting > 0:
-		hud.say("Welcome to Business Bay. I have %d suggestion%s for you at the Money house." % [waiting, "" if waiting == 1 else "s"])
+		hud.say(here.story(_by_shop, figures), "Open %s" % about[_by_shop].name.to_lower())
 	else:
-		hud.say("Welcome to Business Bay. Walk up to a shop to hear how it's doing.")
+		hud.say(here.welcome(figures))
 
-## Notices which shop you're standing by, and when you cross the bridge.
-func _watch_bay() -> void:
+## Notices which building you're standing by, and when you cross a bridge.
+func _watch_districts() -> void:
 	if state != State.OVERVIEW:
 		return
+	var here := district()
 	var near := ""
-	if on_bay():
+	if here != null:
 		var best := 2.5
-		for kind in Business.SHOPS:
+		for kind in here.shops:
 			var d: float = player.position.distance_to(places[kind].node.position + Vector3(0, 0, 1.2))
 			if d < best:
 				best = d
 				near = kind
-	if on_bay() != _greeted_bay:
-		_greeted_bay = on_bay()
+	if here != _greeted:
+		_greeted = here
 		_by_shop = near
 		bridge.request_business()
 		_say_next()
@@ -467,31 +473,36 @@ func _watch_bay() -> void:
 		_say_next()
 
 func _on_pip_button() -> void:
-	if on_bay():
-		if _by_shop != "":
-			go_to(_by_shop)
-	else:
+	if district() == null:
 		_visit_next()
+	elif _by_shop != "":
+		go_to(_by_shop)
 
 ## The nearest spot you can stand on.
 func _walkable(p: Vector3) -> Vector3:
+	var ground: Array[Rect2] = [TOWN_GROUND]
+	for d in districts:
+		ground.append_array(d.ground())
 	var best := p
 	var best_d := INF
-	for r in GROUND:
+	for r in ground:
 		var q := Vector3(clampf(p.x, r.position.x, r.end.x), p.y, clampf(p.z, r.position.y, r.end.y))
 		if p.distance_to(q) < best_d:
 			best_d = p.distance_to(q)
 			best = q
 	return best
 
-## The bridge ends to pass through on the way from one x to another.
-func _crossing(from_x: float, to_x: float) -> Array[Vector3]:
+## The bridge ends to pass through on the way from one island (or town) to another.
+func _crossing(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var here := district(from)
+	var there := district(to)
 	var ends: Array[Vector3] = []
-	for x in BRIDGE_ENDS:
-		if x > minf(from_x, to_x) and x < maxf(from_x, to_x):
-			ends.append(Vector3(x, 0, 0))
-	if to_x < from_x:
-		ends.reverse()
+	if here == there:
+		return ends
+	if here != null:
+		ends.append_array([here.far_end, here.town_end])
+	if there != null:
+		ends.append_array([there.town_end, there.far_end])
 	return ends
 
 # ── Visiting ─────────────────────────────────────────────────────────────────
@@ -516,9 +527,9 @@ func visit(id: String) -> void:
 	_feedback("open", "tick")
 	var house: House = people[id].house
 	house.bounce()
-	if on_bay():
+	if district() != null:
 		# Home across the water: start from the town end of the bridge.
-		player.position = Vector3(BRIDGE_ENDS[0], 0, 0)
+		player.position = district().town_end
 	_route = _route_to(player.position, house.doorstep())
 	player.walk_speed = 8.0
 	_next_waypoint()
@@ -706,8 +717,8 @@ func _update_camera(delta: float) -> void:
 	if map_view or state != State.OVERVIEW:
 		fov = FOV
 	if map_view:
-		var middle := Business.CENTRE.x if on_bay() else 0.0
-		target = Vector3(middle + clampf((player.position.x - middle) * 0.25, -0.5, 0.5) + _pan.x, 0, clampf(player.position.z - 7.0, -3.5, 1.0) + _pan.y)
+		var middle: Vector3 = Vector3.ZERO if district() == null else district().centre
+		target = Vector3(middle.x + clampf((player.position.x - middle.x) * 0.25, -0.5, 0.5) + _pan.x, 0, middle.z + clampf(player.position.z - middle.z - 7.0, -3.5, 1.0) + _pan.y)
 		dist = DIST_OVERVIEW / _zoom
 		pitch = PITCH_OVERVIEW
 	match state:
@@ -749,7 +760,7 @@ func _process(delta: float) -> void:
 	_walk_with_stick(delta)
 	_update_camera(delta)
 	scenery.follow(player.position)
-	_watch_bay()
+	_watch_districts()
 	treasures.collect(player.position)
 	if critters.goat_friend != Vector3.INF:
 		critters.goat_friend = player.position
@@ -795,7 +806,8 @@ func _clear_view(delta: float) -> void:
 	houses.append_array(_own_houses)
 	for p in people.values():
 		houses.append(p.house)
-	houses.append_array(business.buildings.values())
+	for d in districts:
+		houses.append_array(d.buildings.values())
 	for h in houses:
 		var near := 0.6 if walking else 1.0
 		var blocking: bool = focus != Vector3.INF and h.position.z > focus.z + near and h.position.z < focus.z + 7.5 and absf(h.position.x - focus.x) < 2.4
@@ -808,7 +820,10 @@ func _keep_out_of_walls() -> void:
 	var boxes: Array[Vector3] = [HOME, POST]
 	for p in people.values():
 		boxes.append(p.house.position)
-	for kind in ["studio", "memory"] + Business.SHOPS.keys():
+	var solid: Array = ["studio", "memory"]
+	for d in districts:
+		solid.append_array(d.shops.keys())
+	for kind in solid:
 		boxes.append(places[kind].node.position)
 	for b in boxes:
 		var dx := player.position.x - b.x
@@ -839,7 +854,7 @@ func _place_tags(delta: float) -> void:
 		var tag: Control = p.tag
 		var show := state == State.OVERVIEW
 		var waiting: bool = p.state == "waiting" or p.state == "promise"
-		if show and on_bay():
+		if show and district() != null:
 			show = false
 		elif show and not map_view:
 			show = waiting or _close(p.house.position)
@@ -880,7 +895,7 @@ func _close(at: Vector3) -> bool:
 ## Neighbours' signs come first.
 func _place_spot(kind: String, size: Vector2, taken: Array[Rect2], bounds: Vector2, view: Vector2, scale_to_ui: Vector2) -> Variant:
 	var node: Node3D = places[kind].node
-	for anchor in [Vector3(0, PLACES[kind].height + 0.3, 0), Vector3(0, 0, 1.0)]:
+	for anchor in [Vector3(0, about[kind].height + 0.3, 0), Vector3(0, 0, 1.0)]:
 		var at := camera.unproject_position(node.position + anchor) * scale_to_ui
 		var pos := at - Vector2(size.x * 0.5, size.y if anchor.y > 0.0 else 0.0)
 		if pos.y < bounds.x or pos.y + size.y > bounds.y or at.x <= 0.0 or at.x >= view.x:
@@ -908,9 +923,9 @@ func go_to(kind: String) -> void:
 	await get_tree().create_timer(0.35).timeout
 	_leaving_for = ""
 	if bridge.is_sample():
-		hud.stamp("Preview", "In the app this opens %s." % PLACES[kind].opens, 1.6)
+		hud.stamp("Preview", "In the app this opens %s." % about[kind].opens, 1.6)
 		return
-	bridge.open_place("studio" if kind == "money" else kind)
+	bridge.open_place(about[kind].get("place", kind))
 
 # ── Touch ────────────────────────────────────────────────────────────────────
 func _unhandled_input(event: InputEvent) -> void:
@@ -1029,7 +1044,7 @@ func tap(at: Vector2) -> void:
 			return
 	for kind in places:
 		var node: Node3D = places[kind].node
-		if _near(at, node.position + Vector3(0, PLACES[kind].height * 0.45, 0), 0.85):
+		if _near(at, node.position + Vector3(0, about[kind].height * 0.45, 0), 0.85):
 			go_to(kind)
 			return
 	if _near(at, critters.pip.position, 0.55):
@@ -1072,7 +1087,7 @@ func tap(at: Vector2) -> void:
 	if dir.y < -0.01:
 		var spot := origin - dir * (origin.y / dir.y)
 		spot = _walkable(spot)
-		_route = _crossing(player.position.x, spot.x)
+		_route = _crossing(player.position, spot)
 		_route.append(spot)
 		_pan = Vector2.ZERO
 		player.walk_speed = 3.4
