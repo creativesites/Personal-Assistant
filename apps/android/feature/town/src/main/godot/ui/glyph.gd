@@ -38,6 +38,23 @@ func _draw() -> void:
 				var a := i * TAU / 6.0 - PI / 2.0
 				draw_circle(c + Vector2(cos(a), sin(a)) * r * 0.55, r * 0.36, petal)
 			draw_circle(c, r * 0.34, Color("fff3c4") if filled else Color(1, 1, 1, 0.9))
+		"map":
+			var fold := PackedVector2Array([c + Vector2(-r * 0.7, -r * 0.4), c + Vector2(-r * 0.24, -r * 0.62), c + Vector2(r * 0.24, -r * 0.4), c + Vector2(r * 0.7, -r * 0.62), c + Vector2(r * 0.7, r * 0.42), c + Vector2(r * 0.24, r * 0.64), c + Vector2(-r * 0.24, r * 0.42), c + Vector2(-r * 0.7, r * 0.64), c + Vector2(-r * 0.7, -r * 0.4)])
+			draw_polyline(fold, colour, r * 0.14, true)
+			draw_line(c + Vector2(-r * 0.24, -r * 0.62), c + Vector2(-r * 0.24, r * 0.42), colour, r * 0.11, true)
+			draw_line(c + Vector2(r * 0.24, -r * 0.4), c + Vector2(r * 0.24, r * 0.64), colour, r * 0.11, true)
+		"walk":
+			draw_circle(c + Vector2(0, -r * 0.3), r * 0.3, colour)
+			draw_arc(c + Vector2(0, r * 0.55), r * 0.46, PI, TAU, 16, colour, r * 0.24, true)
+		"hop":
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.5, -r * 0.02), c + Vector2(0, -r * 0.55), c + Vector2(r * 0.5, -r * 0.02)]), colour, r * 0.22, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.5, r * 0.5), c + Vector2(0, -r * 0.02), c + Vector2(r * 0.5, r * 0.5)]), colour, r * 0.22, true)
+		"star":
+			var points := PackedVector2Array()
+			for i in 10:
+				var a := i * TAU / 10.0 - PI / 2.0
+				points.append(c + Vector2(cos(a), sin(a)) * r * (0.92 if i % 2 == 0 else 0.42))
+			draw_colored_polygon(points, colour)
 		"letter":
 			var w := r * 1.5
 			var h := r * 1.05

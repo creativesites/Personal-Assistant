@@ -6,6 +6,20 @@ up with people feels warm and a bit playful, never like an inbox or a telling-of
 
 Open it from **Today → Your town → Walk in**.
 
+## Moving around
+
+| Do this | And |
+|---|---|
+| Drag anywhere | A stick appears under your thumb and you walk; push further to run |
+| Tap the ground | You stroll there |
+| The arrows button, or a second finger | Hop |
+| The map button | The whole town from above; drag to look around, pinch to zoom |
+| Walk into a gold star | Picks it up. Ten are hidden; nothing is saved, timed or lost |
+| Tap the goat | It follows you |
+
+While walking, the camera follows you low enough to see the sea, the far islands and the sky. Signs
+show only for places nearby and for people who are waiting.
+
 ## What you see
 
 | In the town | Means |
@@ -69,7 +83,7 @@ building the app needs no Godot editor. To open or run it on a desktop, use Godo
 ```bash
 cd apps/android
 ./gradlew :townpreview:assembleDebug          # the town alone, sample people, installs beside Zuri
-GODOT=/path/to/Godot feature/town/tools/run.sh   # 19 checks driven by real touches on desktop
+GODOT=/path/to/Godot feature/town/tools/run.sh   # 24 checks driven by real touches on desktop
 ./gradlew :feature:town:testDebugUnitTest :arch-tests:test
 ```
 

@@ -14,6 +14,8 @@ var _t := 0.0
 var _goat_target := Vector3.ZERO
 var _goat_wait := 2.0
 var _goat_hop := 0.0
+## Once you've made friends, the goat tags along.
+var goat_friend := Vector3.INF
 
 func build() -> void:
 	_rng.seed = 23
@@ -199,16 +201,22 @@ func _update_goat(delta: float) -> void:
 		return
 	body.position.y = 0.0
 	_goat_wait -= delta
+	var speed := 0.55
+	if goat_friend != Vector3.INF:
+		var gap := goat_friend - goat.position
+		gap.y = 0
+		_goat_target = goat_friend - gap.normalized() * 1.1 if gap.length() > 1.2 else goat.position
+		speed = clampf(gap.length() * 1.2, 0.8, 4.0)
 	var to := _goat_target - goat.position
 	to.y = 0
 	if to.length() > 0.05:
 		var dir := to.normalized()
-		goat.position += dir * 0.55 * delta
+		goat.position += dir * speed * delta
 		goat.rotation.y = lerp_angle(goat.rotation.y, atan2(dir.x, dir.z), delta * 5.0)
 		body.position.y = absf(sin(_t * 8.0)) * 0.03
 		head.rotation.x = 0.0
 	else:
 		head.rotation.x = 0.75 if _goat_wait > 1.5 else 0.0
-		if _goat_wait <= 0.0:
+		if _goat_wait <= 0.0 and goat_friend == Vector3.INF:
 			_goat_wait = _rng.randf_range(3.0, 7.0)
 			_goat_target = Vector3(_rng.randf_range(-5.6, -4.0), 0, _rng.randf_range(-1.3, -0.7))

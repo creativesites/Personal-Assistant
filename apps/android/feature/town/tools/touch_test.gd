@@ -32,6 +32,15 @@ func button(at: Vector2, down: bool):
 func click(at: Vector2):
 	await button(at, true)
 	await button(at, false)
+func move(from: Vector2, to: Vector2):
+	for i in 8:
+		var m := InputEventMouseMotion.new()
+		m.position = from.lerp(to, (i + 1) / 8.0)
+		m.global_position = m.position
+		m.relative = (to - from) / 8.0
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(m)
+		await get_tree().process_frame
 func to_window(view_point: Vector2) -> Vector2:
 	return get_viewport().get_final_transform() * view_point
 func on_screen(world: Vector3) -> Vector2:
@@ -60,6 +69,27 @@ func _run():
 	await wait(1.5)
 	expect(town.player.position.distance_to(p) > 1.0, "tapping the ground walks you there")
 	await shot("t1_walk")
+	p = town.player.position
+	await button(Vector2(270, 700), true)
+	await move(Vector2(270, 700), Vector2(270, 600))
+	await wait(1.2)
+	await shot("t1_stick")
+	await button(Vector2(270, 600), false)
+	expect(town.player.position.z < p.z - 1.0 and town.state == 0, "dragging up walks you north without visiting")
+	await wait(0.3)
+	var rest: Vector3 = town.player.position
+	await wait(0.8)
+	expect(town.player.position.distance_to(rest) < 0.05, "letting go stops you")
+	town.player.position = Vector3(0, 0, 7.4)
+	await wait(0.6)
+	expect(town.treasures.count > 0, "walking into a star picks it up")
+	town.hop()
+	await wait(0.15)
+	expect(town.player._air > 0.2, "hop leaves the ground")
+	await click(centre(town.hud.map_button))
+	await wait(2.0)
+	expect(town.map_view, "the map button shows the whole town")
+	await shot("t1_map")
 	var pan: Vector2 = town._pan
 	await button(Vector2(270, 500), true)
 	for i in 10:
@@ -71,7 +101,7 @@ func _run():
 		Input.parse_input_event(m)
 		await get_tree().process_frame
 	await button(Vector2(270, 640), false)
-	expect(town._pan != pan and town.state == 0, "dragging looks around without walking or visiting")
+	expect(town._pan != pan and town.state == 0, "dragging the map looks around without walking or visiting")
 	town._pan = Vector2.ZERO
 	await wait(1.5)
 	await click(on_screen(Vector3(0, 0.6, 0)))

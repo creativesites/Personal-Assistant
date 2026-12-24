@@ -51,8 +51,8 @@ func _lights() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin = 42.0
-	environment.fog_depth_end = 95.0
+	environment.fog_depth_begin = 34.0
+	environment.fog_depth_end = 110.0
 	environment.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = environment
@@ -98,7 +98,7 @@ void fragment() {
 	_water = ShaderMaterial.new()
 	_water.shader = shader
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(120, 120)
+	plane.size = Vector2(420, 420)
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
 	mi.material_override = _water

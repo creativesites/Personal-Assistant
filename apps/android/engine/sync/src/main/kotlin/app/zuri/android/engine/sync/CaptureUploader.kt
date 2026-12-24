@@ -27,19 +27,22 @@ class CaptureUploader(private val db: ZuriDatabase, private val api: CloudApi, p
             // WhatsApp's own notices ("Backup in progress"...) are not messages: never offered again.
             val (system, rows) = candidates.partition { r -> isSystemNotice(db.conversationDao().byId(r.message.conversationId)?.title) }
             system.forEach { dao.setSyncState(it.message.id, SyncState.SYNCED.name) }
-            if (rows.isEmpty()) return@repeat
-            val items = rows.map { r ->
+            val items = rows.mapNotNull { r ->
                 val m = r.message
                 val jid = r.chatKey.removePrefix("s:").takeIf { r.chatKey.startsWith("s:") && it.contains('@') }
-                CloudApi.DeviceItem(
+                val item = CloudApi.DeviceItem(
                     clientId = m.id, source = "whatsapp",
                     chatKey = jid ?: db.conversationDao().byId(m.conversationId)?.title.orEmpty(), chatKeyKind = if (jid != null) "jid" else "title",
                     isGroup = r.isGroup, senderKey = m.senderKey, senderName = m.senderName, fromMe = m.direction == "OUTGOING",
                     text = m.text, placeholderKind = placeholder(m.placeholderKind), sentAt = m.sentAt, fingerprint = m.fingerprint,
                 )
+                fitToServer(item).also { if (it == null) dao.setSyncState(m.id, SyncState.SYNCED.name) }
             }
+            if (items.isEmpty()) return@repeat
             val results = runCatching { api.uploadCaptures(CloudApi.DeviceBatch(account.deviceId, items)) }.getOrElse {
-                ZuriLog.w("SYNC", "upload_failed", "detail" to (it.message ?: "")); return done
+                // The server's reason comes after a long preamble that the log would cut off.
+                val detail = it.message.orEmpty()
+                ZuriLog.w("SYNC", "upload_failed", "detail" to detail.take(40), "reason" to detail.substringAfter("\"fieldErrors\":", "")); return done
             }
             for (res in results) {
                 val state = when (res.status) {
@@ -69,6 +72,18 @@ class CaptureUploader(private val db: ZuriDatabase, private val api: CloudApi, p
         /** The app whose WhatsApp account is linked to Zuri; other WhatsApp apps on the phone are other numbers. */
         val LINKED_PACKAGES = listOf("com.whatsapp")
         private val SYSTEM_TITLES = setOf("whatsapp", "whatsapp business", "backup in progress", "couldn't complete backup", "couldn’t complete backup")
+        /**
+         * The server checks a whole batch at once, so one item outside its limits would hold back every
+         * other. Long values are cut to fit; an item with no chat or no time can never be placed (null).
+         */
+        fun fitToServer(item: CloudApi.DeviceItem): CloudApi.DeviceItem? {
+            if (item.chatKey.isBlank() || item.sentAt <= 0) return null
+            return item.copy(
+                chatKey = item.chatKey.take(255), senderKey = item.senderKey?.take(255), senderName = item.senderName?.take(255),
+                text = item.text?.take(20_000), fingerprint = item.fingerprint?.take(128),
+            )
+        }
+
         fun isSystemNotice(title: String?): Boolean = title == null || title.trim().lowercase() in SYSTEM_TITLES
     }
 }

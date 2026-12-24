@@ -7,6 +7,8 @@ const Island := preload("res://world/island.gd")
 const House := preload("res://world/house.gd")
 const Props := preload("res://world/props.gd")
 const Places := preload("res://world/places.gd")
+const Scenery := preload("res://world/scenery.gd")
+const Treasures := preload("res://world/treasures.gd")
 const Folk := preload("res://actors/folk.gd")
 const Critters := preload("res://actors/critters.gd")
 const Courier := preload("res://actors/courier.gd")
@@ -37,6 +39,14 @@ const PITCH_OVERVIEW := 50.0
 const PITCH_VISIT := 45.0
 const DIST_OVERVIEW := 27.5
 const DIST_VISIT := 14.0
+## Walking the town: a wider lens, low enough to see the sea and sky over the roofs.
+const FOV_WALK := 36.0
+const PITCH_WALK := 26.5
+const DIST_WALK := 13.0
+## Signs further than this from you stay hidden while walking, unless someone is waiting.
+const SIGN_REACH := 6.5
+const WALK_SPEED := 3.4
+const RUN_SPEED := 4.8
 
 var state: State = State.OVERVIEW
 var island: Island
@@ -78,6 +88,12 @@ var _own_houses: Array[House] = []
 ## kind -> {node, tag}
 var places := {}
 var _leaving_for := ""
+var scenery: Scenery
+var treasures: Treasures
+## The bird's-eye view of the whole town, instead of walking in it.
+var map_view := false
+var _stick := Vector2.ZERO
+var _still_for := 10.0
 
 func _ready() -> void:
 	_config.load("user://town.cfg")
@@ -90,11 +106,18 @@ func _ready() -> void:
 	critters = Critters.new()
 	add_child(critters)
 	critters.build()
+	scenery = Scenery.new()
+	add_child(scenery)
+	scenery.build(island.environment)
+	treasures = Treasures.new()
+	add_child(treasures)
+	treasures.build()
+	treasures.found.connect(_on_star)
 	_own_places()
 	camera = Camera3D.new()
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.fov = FOV
-	camera.far = 140.0
+	camera.far = 260.0
 	add_child(camera)
 	synth = Synth.new()
 	add_child(synth)
@@ -112,6 +135,9 @@ func _ready() -> void:
 	hud.sheet.chat_pressed.connect(_open_chat)
 	hud.sheet.later_pressed.connect(_later)
 	hud.sheet.picked.connect(func(): _feedback("select", "tick"))
+	hud.map_pressed.connect(toggle_map)
+	hud.hop_pressed.connect(hop)
+	hud.set_stars(0, treasures.total())
 	bridge = Bridge.new()
 	add_child(bridge)
 	bridge.snapshot.connect(apply)
@@ -295,6 +321,7 @@ func _apply_light(hour: int) -> void:
 	var mood := Island.mood_for_hour(hour)
 	if island.mood_name != mood or hud != null:
 		island.set_mood(mood)
+		scenery.set_mood(mood)
 	props.set_lamps(mood == "night" or mood == "evening" or _all_done())
 
 func _progress() -> float:
@@ -357,7 +384,7 @@ func _intro() -> void:
 	_cam_pitch = 64.0
 	_say_next()
 	if not _config.get_value("town", "met_pip", false) and _next_door() != "":
-		hud.say("Hello, I'm Pip! Tap the ground to stroll, or let me take you to someone who's waiting.", "Take me there")
+		hud.say("Hello, I'm Pip! Drag your thumb to walk, or let me take you to someone who's waiting.", "Take me there")
 		_config.set_value("town", "met_pip", true)
 		_config.save("user://town.cfg")
 	synth.play("chirp")
@@ -375,6 +402,7 @@ func visit(id: String) -> void:
 		if visiting == id:
 			return
 		_leave_house()
+	_let_go()
 	visiting = id
 	state = State.APPROACH
 	_approach_time = 0.0
@@ -439,7 +467,7 @@ func _leave_house() -> void:
 func _end_visit() -> void:
 	_route.clear()
 	player.stop()
-	player.walk_speed = 3.4
+	player.walk_speed = WALK_SPEED
 	_leave_house()
 	state = State.OVERVIEW
 	hud.show_chrome(true)
@@ -562,15 +590,22 @@ func _festival() -> void:
 
 # ── Camera and movement ──────────────────────────────────────────────────────
 func _update_camera(delta: float) -> void:
-	var target := Vector3(clampf(player.position.x * 0.25, -0.5, 0.5) + _pan.x, 0, clampf(player.position.z - 7.0, -3.5, 1.0) + _pan.y)
-	var dist := DIST_OVERVIEW / _zoom
-	var pitch := PITCH_OVERVIEW
+	var target := Vector3(player.position.x * 0.8, 1.1, player.position.z - 2.2)
+	var dist := DIST_WALK / _zoom
+	var pitch := PITCH_WALK
+	var fov := FOV_WALK
 	var rate := 3.2
+	if map_view or state != State.OVERVIEW:
+		fov = FOV
+	if map_view:
+		target = Vector3(clampf(player.position.x * 0.25, -0.5, 0.5) + _pan.x, 0, clampf(player.position.z - 7.0, -3.5, 1.0) + _pan.y)
+		dist = DIST_OVERVIEW / _zoom
+		pitch = PITCH_OVERVIEW
 	match state:
 		State.APPROACH, State.VISIT:
 			if people.has(visiting):
 				var h: Vector3 = people[visiting].house.position
-				target = Vector3(h.x * 0.95, 0.6, h.z + 3.5)
+				target = Vector3(h.x * 0.95, 0.6, h.z + 4.6)
 				dist = DIST_VISIT
 				pitch = PITCH_VISIT
 				rate = 4.2
@@ -593,6 +628,7 @@ func _update_camera(delta: float) -> void:
 			pitch = 46.0
 			rate = 2.0
 	var k := 1.0 - exp(-delta * rate)
+	camera.fov = lerpf(camera.fov, fov, k)
 	_cam_target = _cam_target.lerp(target, k)
 	_cam_dist = lerpf(_cam_dist, dist, k)
 	_cam_pitch = lerpf(_cam_pitch, pitch, k)
@@ -601,7 +637,12 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(_cam_target)
 
 func _process(delta: float) -> void:
+	_walk_with_stick(delta)
 	_update_camera(delta)
+	scenery.follow(player.position)
+	treasures.collect(player.position)
+	if critters.goat_friend != Vector3.INF:
+		critters.goat_friend = player.position
 	_keep_out_of_walls()
 	critters.follow(player.position + (Vector3(-1.7, 0.2, 0.3) if state == State.VISIT else Vector3.ZERO), delta)
 	if player.mood == Folk.Mood.WALK:
@@ -637,12 +678,16 @@ func _clear_view(delta: float) -> void:
 	var focus := Vector3.INF
 	if (state == State.APPROACH or state == State.VISIT or state == State.DELIVERING) and people.has(visiting):
 		focus = people[visiting].house.position
+	var walking := state == State.OVERVIEW and not map_view
+	if walking:
+		focus = player.position
 	var houses: Array = []
 	houses.append_array(_own_houses)
 	for p in people.values():
 		houses.append(p.house)
 	for h in houses:
-		var blocking: bool = focus != Vector3.INF and h.position.z > focus.z + 1.0 and h.position.z < focus.z + 7.5 and absf(h.position.x - focus.x) < 2.4
+		var near := 0.6 if walking else 1.0
+		var blocking: bool = focus != Vector3.INF and h.position.z > focus.z + near and h.position.z < focus.z + 7.5 and absf(h.position.x - focus.x) < 2.4
 		h.scale.y = lerpf(h.scale.y, 0.05 if blocking else 1.0, minf(1.0, delta * 9.0))
 		h.visible = h.scale.y > 0.16
 
@@ -662,6 +707,12 @@ func _keep_out_of_walls() -> void:
 				player.position.x = b.x + 1.25 * (1.0 if dx >= 0 else -1.0)
 			else:
 				player.position.z = b.z + 1.1 * (1.0 if dz >= 0 else -1.0)
+	for tree in props.trees:
+		var away := Vector2(player.position.x - tree.position.x, player.position.z - tree.position.z)
+		if away.length() < 0.4:
+			away = away.normalized() * 0.4
+			player.position.x = tree.position.x + away.x
+			player.position.z = tree.position.z + away.y
 	var flat := Vector2(player.position.x, player.position.z)
 	if flat.length() < 1.35:
 		flat = flat.normalized() * 1.35
@@ -676,11 +727,16 @@ func _place_tags(delta: float) -> void:
 		var p: Dictionary = people[id]
 		var tag: Control = p.tag
 		var show := state == State.OVERVIEW
+		var waiting: bool = p.state == "waiting" or p.state == "promise"
+		if show and not map_view:
+			show = waiting or _close(p.house.position)
 		tag.visible = show
 		if not show:
 			continue
 		var anchor: Vector3 = p.house.position + Vector3(0, p.house.top_height + 0.35, 0)
 		var at := camera.unproject_position(anchor) * scale_to_ui
+		if camera.is_position_behind(anchor):
+			at = Vector2(view.x * 0.5, bounds.y)
 		var pos := at - Vector2(tag.size.x * 0.5, tag.size.y - tag.bob(delta))
 		# Someone waiting off-screen keeps their sign at the edge so you can't miss them.
 		var off := pos.y < bounds.x or pos.y + tag.size.y > bounds.y
@@ -697,11 +753,15 @@ func _place_tags(delta: float) -> void:
 	for kind in places:
 		var tag: Control = places[kind].tag
 		# Decide first, assign once: hiding a button even for a moment cancels a press on it.
-		var spot: Variant = _place_spot(kind, tag.size, taken, bounds, view, scale_to_ui) if state == State.OVERVIEW else null
+		var show: bool = state == State.OVERVIEW and (map_view or _close(places[kind].node.position))
+		var spot: Variant = _place_spot(kind, tag.size, taken, bounds, view, scale_to_ui) if show else null
 		tag.visible = spot != null
 		if spot != null:
 			tag.position = spot
 			taken.append(Rect2(spot, tag.size))
+
+func _close(at: Vector3) -> bool:
+	return player.position.distance_to(at) < SIGN_REACH
 
 ## Above the roof if there's room, otherwise on the ground in front; null if neither is free.
 ## Neighbours' signs come first.
@@ -746,13 +806,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches[event.index] = event.position
 		else:
 			_touches.erase(event.index)
-		if _touches.size() >= 2:
+		if _touches.size() >= 2 and not map_view:
+			# While one thumb walks, a second tap hops.
+			if event.pressed and state == State.OVERVIEW:
+				hop()
+		elif _touches.size() >= 2:
 			_pinching = true
 		elif _touches.is_empty():
 			_pinching = false
 		return
 	if event is InputEventScreenDrag:
-		if _touches.size() >= 2 and _touches.has(event.index) and state == State.OVERVIEW:
+		if map_view and _touches.size() >= 2 and _touches.has(event.index) and state == State.OVERVIEW:
 			var others: Array = _touches.keys().filter(func(k): return k != event.index)
 			var other: Vector2 = _touches[others[0]]
 			var before: float = other.distance_to(_touches[event.index])
@@ -770,11 +834,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			if _pressed and not _dragging and not _pinching:
 				tap(event.position)
-			_pressed = false
+			_let_go()
 	elif event is InputEventMouseMotion and _pressed and state == State.OVERVIEW and not _pinching:
 		if not _dragging and event.position.distance_to(_press) > 28.0:
 			_dragging = true
-		if _dragging:
+		if _dragging and not map_view:
+			_stick = hud.stick.push(_press, event.position)
+			_route.clear()
+		elif _dragging:
 			var per_pixel := _cam_dist * 2.0 * tan(deg_to_rad(FOV * 0.5)) / get_viewport().get_visible_rect().size.x
 			_pan.x = clampf(_pan.x - event.relative.x * per_pixel, -4.0, 4.0)
 			_pan.y = clampf(_pan.y - event.relative.y * per_pixel / sin(deg_to_rad(_cam_pitch)), -9.0, 7.0)
@@ -785,6 +852,56 @@ func _near(at: Vector2, world: Vector3, radius: float) -> bool:
 	var centre := camera.unproject_position(world)
 	var edge := camera.unproject_position(world + camera.global_transform.basis.x * radius)
 	return at.distance_to(centre) < centre.distance_to(edge)
+
+func _let_go() -> void:
+	_pressed = false
+	if _stick != Vector2.ZERO:
+		player.stop()
+		player.walk_speed = WALK_SPEED
+	_stick = Vector2.ZERO
+	hud.stick.rest()
+
+## Walks while the stick is held. Pip's card tucks away so you can see where you're going.
+func _walk_with_stick(delta: float) -> void:
+	var held := _stick.length() > 0.12 and state == State.OVERVIEW
+	_still_for = 0.0 if held else _still_for + delta
+	if state == State.OVERVIEW:
+		hud.show_pip(_still_for > 0.9)
+	if not held:
+		return
+	var direction := Vector3(_stick.x, 0, _stick.y).normalized()
+	var ahead := player.position + direction * 0.6
+	ahead.x = clampf(ahead.x, -6.1, 6.1)
+	ahead.z = clampf(ahead.z, -10.0, 10.0)
+	player.walk_speed = lerpf(1.6, RUN_SPEED, clampf(_stick.length(), 0.0, 1.0))
+	if ahead.distance_to(player.position) > 0.1:
+		player.walk_to(ahead)
+
+func hop() -> void:
+	if state == State.OVERVIEW and player.hop():
+		_feedback("tap", "tick")
+
+func toggle_map() -> void:
+	if state != State.OVERVIEW:
+		return
+	map_view = not map_view
+	_pan = Vector2.ZERO
+	_zoom = 1.0
+	_let_go()
+	hud.set_map(map_view)
+	_feedback("select", "tick")
+
+func _on_star(count: int, total: int, at: Vector3) -> void:
+	props.burst(at, Kit.MARIGOLD, 26, 2.2, 0.09)
+	hud.set_stars(count, total)
+	synth.play("chirp", 1.0 + count * 0.05)
+	bridge.haptic("tick")
+	if count == total:
+		var middle := hud.root.get_viewport_rect().size * 0.5
+		hud.confetti.rain(120)
+		hud.confetti.hearts(middle, 8)
+		hud.stamp("All found!", "Every star in town is yours.", 2.6)
+		_feedback("festival", "success")
 
 ## A tap on the world: visit someone, play with something, or stroll there.
 func tap(at: Vector2) -> void:
@@ -810,6 +927,7 @@ func tap(at: Vector2) -> void:
 		return
 	if _near(at, critters.goat.position + Vector3(0, 0.45, 0), 0.6):
 		critters.poke_goat()
+		critters.goat_friend = player.position
 		hud.confetti.hearts(at, 5)
 		_feedback("goat", "tick")
 		return

@@ -25,6 +25,8 @@ var _zzz: Array[Label3D] = []
 var _blink := 2.0
 var _spin := 0.0
 var _joy_left := 0.0
+var _air := 0.0
+var _rise := 0.0
 
 signal arrived
 
@@ -80,6 +82,14 @@ func _hair(rng: RandomNumberGenerator, style: int) -> void:
 		_:  # cap
 			Kit.add(_head, Kit.dome(0.285, 0.22), accent, Vector3(0, 0.085, 0), Vector3(-8, 0, 0))
 			Kit.add(_head, Kit.cylinder(0.17, 0.17, 0.03), accent.darkened(0.1), Vector3(0, 0.12, 0.23), Vector3(8, 0, 0), Vector3(1, 1, 0.8))
+
+## A little jump. Ignored while already in the air.
+func hop() -> bool:
+	if _air > 0.0:
+		return false
+	_rise = 4.6
+	_air = 0.001
+	return true
 
 func walk_to(point: Vector3) -> void:
 	_target = Vector3(point.x, position.y, point.z)
@@ -161,6 +171,12 @@ func _process(delta: float) -> void:
 				mood = Mood.IDLE
 		Mood.WALK:
 			_step(delta)
+	if _air > 0.0:
+		_rise -= 16.0 * delta
+		_air += _rise * delta
+		if _air <= 0.0:
+			_air = 0.0
+		_body.position.y += _air
 
 func _step(delta: float) -> void:
 	var to := _target - position

@@ -6,12 +6,15 @@ const Glyph := preload("res://ui/glyph.gd")
 const Tag := preload("res://ui/tag.gd")
 const Sheet := preload("res://ui/sheet.gd")
 const Confetti := preload("res://ui/confetti.gd")
+const Stick := preload("res://ui/stick.gd")
 
 signal back_pressed
 signal sound_pressed
 signal next_pressed
 signal tag_pressed(person_id: String)
 signal place_pressed(kind: String)
+signal map_pressed
+signal hop_pressed
 
 var root: Control
 var tags: Control
@@ -19,6 +22,12 @@ var sheet: Sheet
 var confetti: Confetti
 var safe_top := 40.0
 var safe_bottom := 30.0
+var stick: Stick
+var map_button: Button
+var hop_button: Button
+
+var _stars: PanelContainer
+var _stars_line: Label
 
 var _top: HBoxContainer
 var _greeting: Label
@@ -47,6 +56,7 @@ func _ready() -> void:
 	root.add_child(tags)
 	_build_top()
 	_build_doors()
+	_build_play()
 	_build_pip()
 	_build_stamp()
 	sheet = Sheet.new()
@@ -159,6 +169,55 @@ func _build_stamp() -> void:
 	_stamp.visible = false
 	root.add_child(_stamp)
 
+## The stick, the hop and map buttons, and how many stars you've found.
+func _build_play() -> void:
+	stick = Stick.new()
+	root.add_child(stick)
+	hop_button = _round_button("hop")
+	hop_button.button_down.connect(func(): hop_pressed.emit())
+	root.add_child(hop_button)
+	map_button = _round_button("map")
+	map_button.pressed.connect(func(): map_pressed.emit())
+	root.add_child(map_button)
+	_stars = PanelContainer.new()
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := Style.box(Style.PAPER, 60, 14)
+	s.content_margin_left = 30
+	s.content_margin_right = 36
+	s.content_margin_top = 16
+	s.content_margin_bottom = 16
+	_stars.add_theme_stylebox_override("panel", s)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_stars.add_child(row)
+	row.add_child(Glyph.make("star", 62, Style.MARIGOLD))
+	_stars_line = Style.label("", 36, Style.INK, 750, true)
+	_stars_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_stars_line)
+	root.add_child(_stars)
+
+func set_stars(count: int, total: int) -> void:
+	_stars_line.text = "%d / %d" % [count, total]
+	_stars.reset_size()
+	_stars.position.x = root.get_viewport_rect().size.x - _stars.size.x - 36
+	_stars.pivot_offset = _stars.size * 0.5
+	if count > 0:
+		_stars.scale = Vector2(1.18, 1.18)
+		create_tween().tween_property(_stars, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+func set_map(on: bool) -> void:
+	var g := map_button.get_node("glyph")
+	g.kind = "walk" if on else "map"
+	g.queue_redraw()
+	hop_button.visible = not on
+
+func _process(_delta: float) -> void:
+	# The play buttons ride just above Pip's card, wherever it is.
+	var view := root.get_viewport_rect().size
+	var floor_y := minf(_pip.position.y, view.y - safe_bottom)
+	hop_button.position = Vector2(view.x - 164, floor_y - 164)
+	map_button.position = Vector2(36, floor_y - 164)
+
 ## Keeps clear of notches and the gesture bar.
 func _layout() -> void:
 	var view := root.get_viewport_rect().size
@@ -173,6 +232,8 @@ func _layout() -> void:
 	_doors.position = Vector2(36, safe_top + 156)
 	_doors.reset_size()
 	sheet.set_bottom_inset(safe_bottom)
+	_stars.reset_size()
+	_stars.position = Vector2(view.x - _stars.size.x - 36, safe_top + 156)
 	_place_pip(false)
 
 func _place_pip(animated: bool) -> void:
@@ -229,7 +290,11 @@ func show_pip(on: bool) -> void:
 func show_chrome(on: bool) -> void:
 	show_pip(on)
 	var tween := create_tween().set_parallel()
-	tween.tween_property(_doors, "modulate:a", 1.0 if on else 0.0, 0.2)
+	for c in [_doors, _stars, map_button, hop_button]:
+		tween.tween_property(c, "modulate:a", 1.0 if on else 0.0, 0.2)
+	for b in [map_button, hop_button]:
+		b.disabled = not on
+		b.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 
 func stamp(title: String, line: String, seconds := 2.2) -> void:
 	if _stamp_tween:
